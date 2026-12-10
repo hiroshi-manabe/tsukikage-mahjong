@@ -8,13 +8,24 @@ function tool(cmd, glyph, label, cls = '') {
 }
 export function railHTML() {
   return `<div class="rail-name"><img src="${import.meta.env.BASE_URL}moon.svg" alt=""><h1>月影麻雀</h1></div>
-    <div class="table-type"></div><div class="rail-prefs">${['自動和了', '鳴きなし'].map((name, i) => `<button role="switch" data-pref="${['autoWin', 'noCalls'][i]}" aria-checked="false"><i></i>${name}</button>`).join('')}</div>
+    <div class="table-type"></div><div class="rail-prefs" role="group" aria-label="対局アシスト">
+      <button role="switch" data-pref="noCalls" aria-checked="false"><i></i><span>鳴有</span></button>
+      <button role="switch" data-pref="autoWin" aria-checked="false" aria-label="自動和了" title="ロン・ツモを自動で宣言"><span>自動和了</span><small aria-hidden="true">切</small></button></div>
     <div class="rail-tools">${tool('rivers', 'layers', '捨て牌')}${tool('rules', 'scroll-text', '卓のルール', 'wide-tool')}${tool('yaku', 'book-open', '役一覧', 'wide-tool')}${tool('expand', 'maximize', '卓を拡大', 'symbol-tool')}${tool('table-menu', 'sliders-horizontal', '卓上メニュー', 'symbol-tool')}</div>`;
 }
 export function updateRail(prefs) {
-  for (const control of document.querySelectorAll('.rail-prefs button')) {
-    control.setAttribute('aria-checked', String(prefs[control.dataset.pref]));
-  }
+  const calls = document.querySelector('.rail-prefs [data-pref="noCalls"]');
+  const label = prefs.noCalls ? '鳴無' : prefs.valueCallsOnly ? '役鳴' : '鳴有';
+  const description = prefs.noCalls ? 'チー・ポン・大明槓を見送ります'
+    : prefs.valueCallsOnly ? '役牌のポン・大明槓を確認します' : 'チー・ポン・大明槓を確認します';
+  calls.querySelector('span').textContent = label;
+  calls.setAttribute('aria-label', '鳴きなし（鳴有・役鳴・鳴無）');
+  calls.setAttribute('aria-checked', String(prefs.noCalls));
+  calls.setAttribute('aria-description', `現在は${label}。${description}。`);
+  calls.title = label + ' · ' + description;
+  const win = document.querySelector('.rail-prefs [data-pref="autoWin"]');
+  win.querySelector('small').textContent = prefs.autoWin ? '入' : '切';
+  win.setAttribute('aria-checked', String(prefs.autoWin));
 }
 export function menuHTML(name, state, prefs, log, tab, seat) {
   if (name === 'journal') return scoresHTML(state, log, tab);
@@ -36,6 +47,7 @@ export function menuHTML(name, state, prefs, log, tab, seat) {
   }
   return `<div class="salon-menu"><div class="menu-grid">${tool('rivers', 'layers', '捨て牌')}${tool('journal', 'history', '対局記録')}${tool('rules', 'scroll-text', '卓のルール')}${tool('yaku', 'book-open', '役一覧')}${tool('help', 'circle-help', '遊び方')}${tool('settings', 'settings', '環境設定')}</div>
   <div class="speed-label"><span>${icon('fast-forward')}対局速度</span><div class="segments">${['ゆっくり', '標準', '速い'].map((v, i) => `<button data-speed="${i}" aria-pressed="${prefs.speed === i}">${v}</button>`).join('')}</div></div>
+  ${switchRow('valueCallsOnly', '鳴有を役牌だけにする', prefs.valueCallsOnly, '役鳴では、白・發・中と場風・自風のポン、大明槓を確認します。鳴無の間はすべて見送ります。')}
   ${switchRow('muted', '消音', prefs.muted)}
   <button class="table-exit" data-cmd="title">${icon('door-open')}保存してタイトルへ</button></div>`;
 }

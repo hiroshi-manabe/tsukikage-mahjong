@@ -174,6 +174,7 @@ export function mountScoreShow(dialog, name, s, { autoplay = true } = {}) {
     ink.style.setProperty('--glyphs', [...text].length);
     value.textContent = amount;
     ordinal.textContent = label;
+    delete ordinal.dataset.loading;
     if (!media.matches) {
       stage.getAnimations().forEach((a) => a.cancel());
       stage.animate([{ opacity: 0.18, transform: 'translate(8px, 2px) scale(1.045)' },
@@ -185,6 +186,22 @@ export function mountScoreShow(dialog, name, s, { autoplay = true } = {}) {
     sequence?.abort();
     sequence = new AbortController();
     const { signal } = sequence;
+    // Keep the caption quiet during normal playback. Show it only while a cue is waiting for audio.
+    async function withLoadingCaption(start) {
+      const original = ordinal.textContent;
+      const timer = setTimeout(() => {
+        if (signal.aborted) return;
+        ordinal.dataset.loading = '';
+        ordinal.textContent = '役の音声を読み込み中…';
+      }, 1000);
+      function ready() {
+        clearTimeout(timer);
+        if (signal.aborted || !ordinal.hasAttribute('data-loading')) return;
+        delete ordinal.dataset.loading;
+        ordinal.textContent = original;
+      }
+      try { await start(ready); } finally { ready(); }
+    }
     const replayFocused = scene.querySelector('[data-score="replay"]') === document.activeElement;
     scene.dataset.show = 'reading';
     scene.querySelector('.score-scroll').scrollTop = 0;
@@ -196,14 +213,14 @@ export function mountScoreShow(dialog, name, s, { autoplay = true } = {}) {
     if (intro) {
       const ron = s.result.kind === 'ron';
       showInk(ron ? '栄和' : '自摸', ron ? 'ロン' : 'ツモ', '和了');
-      await Promise.all([dwell(1150, signal), sound.waitForOpeningYaku(s.result.yaku[0], signal)]);
+      await Promise.all([dwell(1150, signal), withLoadingCaption(() => sound.waitForOpeningYaku(s.result.yaku[0], signal))]);
     }
     for (const [i, yaku] of s.result.yaku.entries()) {
       if (signal.aborted) return;
       sound.prepareYaku(s.result.yaku.slice(i, i + 2));
       showInk(yaku.name, yakuValue(yaku), `成立役　${i + 1} ／ ${track.length}`);
       track[i].classList.add('lit');
-      await Promise.all([dwell(900, signal), sound.narrateYaku(yaku, { signal }).catch(() => {})]);
+      await Promise.all([dwell(900, signal), withLoadingCaption(onReady => sound.narrateYaku(yaku, { signal, onReady }).catch(() => {}))]);
     }
     if (!signal.aborted) settle();
   }

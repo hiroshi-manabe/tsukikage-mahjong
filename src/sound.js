@@ -1,13 +1,14 @@
 import { yakuClip } from './yaku-voice.js';
+import tableTilesURL from './audio/table-tiles.wav?inline';
+import { createTableMusic } from './music.js';
 
 // Each player's recording holds six one-second slots in this order.
 const calls = ['chi', 'pon', 'kan', 'riichi', 'ron', 'tsumo'];
 const seatPans = [0, 0.38, 0, -0.38];
 
 const impacts = {
-  // Pairs of tiles have a brighter, longer ring than a tile landing on felt.
-  discard: { modes: [510, 1450, 3280], decay: 0.016, gain: 0.46, noise: 0.28 },
-  draw:    { modes: [730, 2060, 4260], decay: 0.010, gain: 0.20, noise: 0.42 },
+  discard: { gain: 0.88 },
+  draw:    { gain: 0.16 },
   stick:   { modes: [850, 2370, 3860], decay: 0.030, gain: 0.33, noise: 0.16 },
   meld:    { modes: [625, 1610, 3690], decay: 0.020, gain: 0.37, noise: 0.27 },
 };
@@ -86,7 +87,7 @@ function makeRiichiAccent() {
   return buffer;
 }
 
-const options = { muted: false, volume: 0.68, voice: true, effects: true };
+const options = { muted: false, volume: 0.68, voice: true, effects: true, music: true, musicVolume: 0.36 };
 const recordings = new Map();
 const impactBuffers = new Map();
 const menuBuffers = new Map();
@@ -98,6 +99,8 @@ const cueWaitMs = 3000;
 const openingWaitMs = 9000;
 let context;
 let master;
+let music;
+let atTable = false;
 let resuming;
 let menuRequest = 0;
 let lastSelect = -Infinity;
@@ -106,12 +109,35 @@ let generation = 0;
 let voiceGeneration = 0;
 let cancelNarration;
 let riichiAccent;
+let tableTiles;
+let lastDiscard = 0;
+
+// The bundled WAV contains three individual strikes and one softer contact, in equal slots.
+function loadTableTiles() {
+  tableTiles ??= fetch(tableTilesURL).then(response => response.arrayBuffer())
+    .then(bytes => context.decodeAudioData(bytes)).catch(() => { tableTiles = null; return null; });
+  return tableTiles;
+}
+
+function updateMusic() {
+  if (!music) return;
+  const active = atTable && !document.hidden && context.state === 'running' && options.music &&
+    !options.muted && options.volume > 0 && options.musicVolume > 0;
+  music.update(active, options.musicVolume, atTable);
+}
+
+function setTableActive(active) {
+  atTable = active;
+  updateMusic();
+}
 
 function configure(next = {}) {
-  for (const key of ['muted', 'voice', 'effects']) {
+  for (const key of ['muted', 'voice', 'effects', 'music']) {
     if (typeof next[key] === 'boolean') options[key] = next[key];
   }
-  if (Number.isFinite(next.volume)) options.volume = Math.max(0, Math.min(1, next.volume));
+  for (const key of ['volume', 'musicVolume']) {
+    if (Number.isFinite(next[key])) options[key] = Math.max(0, Math.min(1, next[key]));
+  }
   if (master) {
     master.gain.setTargetAtTime(options.muted ? 0 : options.volume, context.currentTime, 0.008);
   }
@@ -128,6 +154,7 @@ function configure(next = {}) {
     stopSources('effect');
     stopSources('menu');
   }
+  updateMusic();
 }
 
 function loadRecording(name, priority = name.startsWith('yaku/') ? 'high' : 'low') {
@@ -203,12 +230,21 @@ function unlock() {
     master = context.createGain();
     master.gain.value = options.muted ? 0 : options.volume;
     master.connect(context.destination);
-    document.addEventListener('visibilitychange', () => { if (document.hidden) clear(); });
-    context.addEventListener('statechange', () => { if (context.state !== 'running') clear(); });
+    music = createTableMusic(context, master);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) clear();
+      updateMusic();
+    });
+    context.addEventListener('statechange', () => {
+      if (context.state !== 'running') clear();
+      updateMusic();
+    });
+    updateMusic();
   }
   if (context.state !== 'running' && !resuming) {
     resuming = context.resume().catch(() => {}).finally(() => { resuming = null; });
   }
+  if (options.effects && !options.muted && options.volume) loadTableTiles();
   if (options.voice && !options.muted && options.volume && !document.hidden) {
     seatPans.forEach((_, seat) => loadRecording(`seat-${seat}`, seat === 0 ? 'auto' : 'low'));
   }
@@ -247,8 +283,10 @@ function play(buffer, { group, seat, gain, time, offset = 0, duration, rate = 1 
     level.connect(master);
   }
   live.add(source);
+  if (group === 'voice') music.duck(true);
   source.onended = () => {
     live.delete(source);
+    if (group === 'voice') music.duck([...live].some(other => other.group === 'voice'));
     source.disconnect();
     level.disconnect();
     pan?.disconnect();
@@ -301,7 +339,7 @@ function declare(call, seat = 0) {
   return scheduled;
 }
 
-function narrateYaku(yaku, { signal } = {}) {
+function narrateYaku(yaku, { signal, onReady } = {}) {
   cancelNarration?.();
   const clip = yakuClip(yaku);
   if (!clip || signal?.aborted || !options.voice || options.muted || !options.volume ||
@@ -323,6 +361,7 @@ function narrateYaku(yaku, { signal } = {}) {
     signal?.addEventListener('abort', finish, { once: true });
     readyForCue(Promise.all([loadYaku(clip), ...pendingWinCalls])).then(ready => {
       if (finished) return;
+      onReady?.();
       const voice = ready?.[0];
       if (!voice || context.state !== 'running' || document.hidden) return finish();
       // A cold cache can delay a player's win declaration past the visual stamp.
@@ -336,6 +375,21 @@ function narrateYaku(yaku, { signal } = {}) {
 
 function tap(kind, seat, delay, scale = 1) {
   const profile = impacts[kind];
+  if (kind === 'discard' || kind === 'draw') {
+    const slot = kind === 'draw' ? 3 : (lastDiscard + 1 + Math.floor(Math.random() * 2)) % 3;
+    if (kind === 'discard') lastDiscard = slot;
+    const request = generation;
+    const time = context.currentTime + delay;
+    loadTableTiles().then(buffer => {
+      if (!buffer || request !== generation || document.hidden || !options.effects || options.muted ||
+          !options.volume || context.state !== 'running' || context.currentTime - time > 0.1) return;
+      const duration = buffer.duration / 4;
+      play(buffer, { group: 'effect', seat, gain: scale * profile.gain,
+        time: Math.max(time, context.currentTime), offset: slot * duration, duration,
+        rate: 0.97 + Math.random() * 0.06 });
+    });
+    return;
+  }
   if (!impactBuffers.has(kind)) {
     impactBuffers.set(kind, Array.from({ length: 3 }, () => makeImpact(context, profile)));
   }
@@ -355,7 +409,8 @@ function effect(kind, seat = 0) {
   if (kind === 'deal') {
     [0, 0.046, 0.095, 0.18, 0.222, 0.27].forEach((t, i) => tap('draw', i % 4, t, 0.9));
   } else if (kind === 'riichi') {
-    tap('stick', seat, 0);
+    tap('discard', seat, 0);
+    tap('stick', seat, 0.10);
     riichiAccent ??= makeRiichiAccent();
     play(riichiAccent, { group: 'effect', seat, gain: 0.21, time: context.currentTime });
   } else if (kind === 'result') {
@@ -366,4 +421,4 @@ function effect(kind, seat = 0) {
   }
 }
 
-export const sound = { unlock, declare, prepareYaku, waitForOpeningYaku, narrateYaku, effect, menu, configure, clear };
+export const sound = { unlock, declare, prepareYaku, waitForOpeningYaku, narrateYaku, effect, menu, configure, clear, setTableActive };

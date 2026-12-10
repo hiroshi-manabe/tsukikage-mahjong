@@ -28,13 +28,14 @@ function storage(url, opponent) {
 // Observe the real decoded buffers at the browser's audio output, including scheduled stops.
 // The observer also records each visible inscription without taking control of animation timing.
 function watchPerformance() {
-  const played = [], readings = [], accents = [], decoded = [];
-  window.performanceLog = { played, readings, accents, decoded };
+  const played = [], readings = [], accents = [], decoded = [], tiles = [], music = [];
+  window.performanceLog = { played, readings, accents, decoded, tiles, music };
   const files = new WeakMap();
   const read = Response.prototype.arrayBuffer;
   Response.prototype.arrayBuffer = async function() {
     const bytes = await read.call(this);
     if (this.url.includes('/audio/')) files.set(bytes, this.url.split('/audio/').pop());
+    if (this.url.startsWith('data:audio/') || this.url.endsWith('/table-tiles.wav')) files.set(bytes, 'table-tiles.wav');
     return bytes;
   };
   const decode = BaseAudioContext.prototype.decodeAudioData;
@@ -46,6 +47,12 @@ function watchPerformance() {
   };
   const original = AudioBufferSourceNode.prototype.start;
   AudioBufferSourceNode.prototype.start = function(time, offset, duration) {
+    if (this.group === 'music') {
+      music.push({ loop: this.loop, channels: this.buffer.numberOfChannels, seconds: this.buffer.duration });
+    }
+    if (this.group === 'effect' && files.get(this.buffer) === 'table-tiles.wav') {
+      tiles.push(Math.round(offset / duration));
+    }
     if (this.group === 'effect' && this.buffer?.duration > 1) accents.push(this.buffer.duration);
     if (this.group === 'voice') {
       const file = files.get(this.buffer);
@@ -110,6 +117,7 @@ async function delayFirstReading(page) {
     try {
       await replay.click();
       await fetching;
+      await page.getByText('役の音声を読み込み中…', { exact: true }).waitFor();
       await skip.click();
       assert.equal(await page.evaluate(() => window.performanceLog.played.filter(c => c.narrator).length), 0);
 
@@ -144,6 +152,7 @@ async function skipColdOpening(page, url) {
     await discardDraw(page);
     await page.getByRole('button', { name: 'ツモ', exact: true }).click();
     await page.locator('[data-ink]').filter({ hasText: '自摸' }).waitFor();
+    await page.getByText('役の音声を読み込み中…', { exact: true }).waitFor();
     await page.locator('[data-score="skip"]:visible').click();
     await page.locator(scene + '[data-show="settled"]').waitFor({ timeout: 1500 });
     release();
@@ -237,6 +246,12 @@ async function desktop(page, url, directory, delayedSprite = false) {
   }
   assert(clips.every(cue => cue.ended && !cue.stopped));
   assert(log.accents.some(duration => duration >= 1.25 && duration <= 1.37));
+  const strikes = log.tiles.filter(slot => slot < 3);
+  assert(strikes.length >= 2 && strikes.slice(1).every((slot, i) => slot !== strikes[i]),
+    'Discards and the riichi declaration should use distinct recorded tile strikes');
+  assert(log.tiles.includes(3), 'Drawing a tile should use the softer contact');
+  assert(log.music.some(cue => cue.loop && cue.channels === 2 && cue.seconds === 72),
+    'The table must start the full stereo score after a player gesture');
   for (const slot of [3, 5]) assert(log.played.some(cue => !cue.narrator && cue.offset === slot));
   for (const file of ['seat-0.mp3', 'yaku-ja.mp3']) assert(requests.has(file), 'Missing audio response: ' + file);
 
@@ -262,11 +277,15 @@ async function desktop(page, url, directory, delayedSprite = false) {
 async function reducedMotion(page, url, touch) {
   await resume(page, url);
   await discardDraw(page, touch);
-  const cutIn = page.locator('#table-fx .riichi-sweep.actor-1');
-  await cutIn.waitFor();
-  assert.match(await cutIn.innerText(), /南家.*紅狐/);
-  assert.match(await cutIn.locator('img').getAttribute('src'), /duel-1\.webp$/);
-  assert.equal(await cutIn.evaluate(el => getComputedStyle(el).animationName), 'none');
+  // Capture the temporary overlay and its computed style in the same frame.
+  const cutIn = await (await page.waitForFunction(() => {
+    const el = document.querySelector('#table-fx .riichi-sweep.actor-1');
+    return el && { text: el.innerText, art: el.querySelector('img').getAttribute('src'),
+      animation: getComputedStyle(el).animationName };
+  })).jsonValue();
+  assert.match(cutIn.text, /南家.*紅狐/);
+  assert.match(cutIn.art, /duel-1\.webp$/);
+  assert.equal(cutIn.animation, 'none');
   await page.locator('.bet-anchor.seat-1 .bet').waitFor({ state: 'attached' });
   await discardDraw(page, touch);
   const sheet = page.locator(scene + '[data-show="settled"]');

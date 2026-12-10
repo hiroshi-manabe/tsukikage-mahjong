@@ -17,7 +17,6 @@
   clip-path: polygon(1.4% 0, 98.6% 0, 100% 2.5%, 100% 97.5%, 98.6% 100%, 1.4% 100%, 0 97.5%, 0 2.5%);
   pointer-events: none;
 }
-.loading { position: absolute; inset: 47% 0 auto; text-align: center; color: var(--gold); }
 .dora, .nameplate {
   position: absolute;
   z-index: 2;

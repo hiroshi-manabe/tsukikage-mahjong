@@ -2,7 +2,7 @@ export { DEFAULT_RULES } from './rules.js'
 
 // All rule adjudication and AI search run off the rendering thread. The view receives
 // only public table information plus the human hand. Checkpoints are local save data.
-export function createMatch(options, onState, onCheckpoint = () => {}, onError = console.error) {
+export function createMatch(options, onState, onCheckpoint = () => {}, onError = console.error, onReady = () => {}) {
   let worker = null
   let ids = new Set()
   let disposed = false
@@ -30,6 +30,7 @@ export function createMatch(options, onState, onCheckpoint = () => {}, onError =
         worker.onmessageerror = () => fail(new Error('Could not read the mahjong worker response'))
         worker.onmessage = ({ data }) => {
           if (disposed) return
+          if (data.ready) return onReady()
           if (data.suspended) return onSuspended?.()
           if ('checkpoint' in data) return onCheckpoint(data.checkpoint)
           ids = new Set(data.state.actions.map(action => action.id))

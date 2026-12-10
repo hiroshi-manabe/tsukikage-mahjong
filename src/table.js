@@ -121,7 +121,7 @@ export function feltHTML(s, last) {
     ${players.filter((p) => p.riichi).map((p) => `<div class="bet-anchor seat-${p.id}"><i class="stick bet"></i></div>`).join('')}</div>`;
 }
 
-export function rackHTML(s, { riichi, selected, confirm, showHints }) {
+export function rackHTML(s, { riichi, selected, confirm, showHints, automatic }) {
   const self = s.players[0];
   const standard = s.actions.filter((a) => a.type === (riichi ? 'riichi' : 'discard'));
   const active = standard.length > 0;
@@ -137,10 +137,13 @@ export function rackHTML(s, { riichi, selected, confirm, showHints }) {
     .join('');
   let message = '他家の手番';
   if (s.phase === 'result' || s.phase === 'finished') message = '対局結果';
+  else if (automatic?.type === 'ron' || automatic?.type === 'tsumo') message = '和了を宣言中';
   else if (riichi) message = '立直の宣言牌を選択';
+  else if (s.actions.some(a => a.type === 'tsumo')) message = 'ツモできます';
+  else if (s.actions.some(a => a.type === 'ron')) message = 'ロンできます';
   else if (active)
     message = selected != null ? 'もう一度押して打牌' : confirm ? '打つ牌を選択' : '牌を選んで打牌';
-  else if (s.actions.length) message = '鳴き・和了を選択';
+  else if (s.actions.length) message = '鳴くか選択';
   const calls = s.actions.filter((a) => !['discard', 'riichi', 'next'].includes(a.type));
   const hasRiichi = s.actions.some((a) => a.type === 'riichi');
   const callBar = [

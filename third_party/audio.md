@@ -1,4 +1,4 @@
-# Japanese declarations and winning-hand narration
+# Table audio
 
 **Voice synthesis · VOICEVOX Nemo**
 
@@ -16,4 +16,8 @@ The announcer uses familiar Japanese table readings such as チャンタ and メ
 
 Use and redistribution of the voice clips are subject to the VOICEVOX Nemo terms. Credit **VOICEVOX Nemo** when using them, follow the voice library terms, and require anyone you authorize to use the clips to follow those terms and pass the same obligations on. [VOICEVOX Nemo terms](https://voicevox.hiroshiba.jp/nemo/term/)
 
-The game synthesizes its tile, stick and felt impacts, menu notes, and the brushed two-note riichi cue with Web Audio.
+## Mahjong tiles
+
+The discards and draws in `src/audio/table-tiles.wav` use a recording of mahjong tiles landing on corkboard by **Detective_Lemons**. Four contacts were isolated, equalized and packed into one mono WAV. Three alternate on discards. Each combines the initial crack with a lower-pitched contact and a short table thump. A quieter fourth contact accompanies draws and the deal. [Original recording](https://freesound.org/people/Detective_Lemons/sounds/785585/) · [CC0 1.0 dedication](https://creativecommons.org/publicdomain/zero/1.0/)
+
+The game synthesizes the meld and riichi-stick impacts, menu notes, and the brushed two-note riichi cue with Web Audio.

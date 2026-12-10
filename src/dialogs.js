@@ -61,7 +61,9 @@ function settings(p) {
   return `<div class="settings-list">
     ${switchRow('voice', '日本語の発声', p.voice, '鳴き・立直・和了の発声と、成立役の読み上げ')}
     ${switchRow('effects', '打牌音・卓上音', p.effects)}
-    <label class="volume-label"><span>音量</span><input aria-label="音量" type="range" data-volume min="0" max="100" value="${Math.round(p.volume * 100)}"><output>${Math.round(p.volume * 100)}%</output></label>
+    <label class="volume-label"><span>全体音量</span><input aria-label="全体音量" type="range" data-volume min="0" max="100" value="${Math.round(p.volume * 100)}"><output>${Math.round(p.volume * 100)}%</output></label>
+    ${switchRow('music', '対局BGM', p.music, '「水面の月」')}
+    <label class="volume-label"><span>BGM音量</span><input aria-label="BGM音量" type="range" data-music-volume min="0" max="100" value="${Math.round(p.musicVolume * 100)}"><output>${Math.round(p.musicVolume * 100)}%</output></label>
     ${switchRow('confirm', '打牌を確認', p.confirm, '選んだ牌をもう一度押すと打牌')}
     ${switchRow('showHints', '向聴数・待ち牌を表示', p.showHints)}
     ${switchRow('shadeDiscards', 'ツモ切りを暗く表示', p.shadeDiscards, '手出しとツモ切りを河で見分ける')}

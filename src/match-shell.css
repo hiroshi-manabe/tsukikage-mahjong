@@ -82,6 +82,17 @@ body[data-screen='table'] {
   height: 7px;
   border-radius: 50%;
 }
+.rail-prefs button small {
+  padding: 1px 4px;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+  font-size: 10px;
+  line-height: 1.1;
+}
+.rail-prefs [data-pref='noCalls'] {
+  min-width: 4.2em;
+  justify-content: center;
+}
 .rail-prefs button[aria-checked='true'] {
   background: #274c41;
   color: #e5f3d4;
@@ -90,6 +101,15 @@ body[data-screen='table'] {
 .rail-prefs button[aria-checked='true'] i {
   background: #a9d89a;
   box-shadow: 0 0 6px #b9eab980;
+}
+.rail-prefs [data-pref='noCalls'][aria-checked='true'] {
+  color: #f3d397;
+  border-color: #a58a59;
+  background: #453928;
+}
+.rail-prefs [data-pref='noCalls'][aria-checked='true'] i {
+  background: currentColor;
+  box-shadow: none;
 }
 .rail-tools,
 .rail-tool {

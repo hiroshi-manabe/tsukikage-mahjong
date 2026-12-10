@@ -5,26 +5,94 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#101a1e">
     <meta name="description" content="月明かりの卓で楽しむ、ひとり用の四人打ちリーチ麻雀。三人の相手と東風戦・半荘戦を遊べます。">
+    <style>
+      [hidden] { display: none !important; }
+      #boot-screen {
+        position: fixed; inset: 0; z-index: 100; display: grid; place-content: center; justify-items: center;
+        box-sizing: border-box; padding: 24px; text-align: center; color: #f4ebd3;
+        background: radial-gradient(ellipse at 50% 44%, #233c3c, #101c21 57%, #0d1519);
+        font: 16px/1.6 "Hiragino Kaku Gothic ProN", "Yu Gothic", system-ui, sans-serif;
+      }
+      #boot-screen::before { content: ""; position: absolute; inset: clamp(12px, 3vw, 36px); border: 1px solid #d4b97d35; pointer-events: none; }
+      .loading-moon {
+        width: 36px; height: 36px; border-radius: 50%; box-shadow: inset -8px -4px 0 1px #dec38a;
+        transform: rotate(-24deg); display: block;
+      }
+      #boot-screen h1 { margin: 13px 0 5px; font: 500 clamp(32px, 6vw, 48px)/1.3 "Hiragino Mincho ProN", "Yu Mincho", serif; letter-spacing: .13em; text-indent: .13em; }
+      #boot-status { margin: 6px 0 16px; }
+      .loading-track { display: block; position: relative; width: 108px; height: 3px; margin: 0 auto; overflow: hidden; background: #b49a6540; border-radius: 2px; }
+      .loading-track::after { content: ""; position: absolute; inset: 0 65% 0 0; background: #e8cd91; animation: loading-sweep 1.2s ease-in-out infinite alternate; }
+      @keyframes loading-sweep { to { transform: translateX(186%); } }
+      @media (prefers-reduced-motion: reduce) { .loading-track::after { animation: none; left: 32%; right: 32%; } }
+      #boot-slow, #boot-error, #boot-retry, #boot-no-script { display: none; }
+      [data-boot="slow"] #boot-slow, [data-boot="error"] #boot-error { display: block; }
+      [data-boot="error"] #boot-default, [data-boot="error"] #boot-screen .loading-track { display: none; }
+      #boot-slow { font-size: 14px; color: #d4cec0; }
+      [data-boot] #boot-retry { display: inline-block; margin-top: 16px; padding: 6px 14px; border: 1px solid #aa915e; border-radius: 3px; background: #172629; color: #ead29d; font: inherit; cursor: pointer; }
+    </style>
+    <noscript><style>#boot-status, #boot-screen .loading-track { display: none; } #boot-no-script { display: block; }</style></noscript>
+    <script>
+      (() => {
+        const root = document.documentElement;
+        const slow = setTimeout(() => { root.dataset.boot = 'slow'; }, 8000);
+        function fail() {
+          clearTimeout(slow);
+          root.dataset.boot = 'error';
+        }
+        function entryError(event) {
+          if (event.target?.matches?.('script[type="module"]')) fail();
+        }
+        window.addEventListener('error', entryError, true);
+        window.addEventListener('game-load-error', fail);
+        window.addEventListener('game-ready', () => {
+          clearTimeout(slow);
+          window.removeEventListener('error', entryError, true);
+          window.removeEventListener('game-load-error', fail);
+          const screen = document.getElementById('boot-screen');
+          if (screen.contains(document.activeElement)) document.querySelector('#foyer .salon-gold')?.focus();
+          screen.remove();
+          delete root.dataset.boot;
+        }, { once: true });
+      })();
+    </script>
     <link rel="icon" type="image/svg+xml" href="./moon.svg">
     <link rel="preload" as="image" href="./art/salon-night.webp">
     <title>月影麻雀 | Tsukikage Mahjong</title>
   </head>
-  <body data-screen="title">
-    <main id="foyer" aria-label="タイトル"></main>
+  <body data-screen="loading">
+    <section id="boot-screen" aria-labelledby="boot-title">
+      <span class="loading-moon" aria-hidden="true"></span>
+      <h1 id="boot-title">月影麻雀</h1>
+      <p id="boot-status" role="status" aria-atomic="true"><span id="boot-default">ゲームを読み込み中…</span><span id="boot-slow">読み込みに時間がかかっています。</span><span id="boot-error">ゲームを読み込めませんでした。</span></p>
+      <span class="loading-track" aria-hidden="true"></span>
+      <button type="button" id="boot-retry" onclick="location.reload()">再読み込み</button>
+      <p id="boot-no-script">月影麻雀を遊ぶにはブラウザのJavaScriptを有効にしてください。</p>
+    </section>
+    <main id="foyer" aria-label="タイトル" hidden></main>
     <div id="match-screen" hidden>
       <main class="game-panel" id="table" aria-label="麻雀卓" tabindex="-1">
         <a class="skip-link" href="#rack">手牌と対局操作へ</a>
         <header class="table-bar" id="game-rail"></header>
         <div class="table-surface">
-          <div id="felt" class="felt"><div class="loading">配牌中…</div></div>
+          <div id="felt" class="felt"></div>
+          <div id="table-loading" hidden>
+            <div class="loading-card">
+              <span class="loading-moon" aria-hidden="true"></span>
+              <div role="status" aria-atomic="true"><p data-loading-stage></p><p data-loading-detail></p></div>
+              <span class="loading-track" aria-hidden="true"></span>
+              <div class="loading-choices" hidden>
+                <button type="button" class="btn gold-btn" data-loading-retry hidden>もう一度試す</button>
+                <button type="button" class="btn" data-cmd="title">タイトルに戻る</button>
+              </div>
+            </div>
+          </div>
           <div id="table-fx" aria-hidden="true"></div>
         </div>
         <div id="rack" class="rack" tabindex="-1"></div>
       </main>
     </div>
-    <noscript>月影麻雀を遊ぶにはブラウザのJavaScriptを有効にしてください。</noscript>
     <p id="announce" class="sr-only" aria-live="polite"></p>
     <dialog id="dialog"><div class="dialog-shell"><header class="dialog-title"></header><div class="dialog-body"></div></div></dialog>
-    <script type="module" src="/src/main.js"></script>
+    <script type="module" src="/src/bootstrap.js"></script>
   </body>
 </html>

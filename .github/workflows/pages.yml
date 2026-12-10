@@ -24,6 +24,10 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npx playwright install --with-deps chromium
+      - name: Verify cold loading, retries and checkpoint recovery
+        run: node tests/loading.mjs
+        env:
+          BROWSERS: chromium
       - name: Verify gameplay, seating and save recovery
         run: node tests/browser-smoke.mjs
         env:

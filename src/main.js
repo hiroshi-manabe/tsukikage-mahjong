@@ -6,8 +6,10 @@ import './match-shell.css';
 import { mountScoreShow, stopScoreShow } from './win-show.js';
 import { clearEffects, playTableEvent, installInspection } from './table-effects.js';
 import { menuTitles, menuHTML, railHTML, updateRail } from './match-menu.js';
+import { callChoices } from './call-controls.js';
 import { selectionHTML, titleHTML, ruleSummary } from './foyer.js';
 import { createMatch, DEFAULT_RULES } from './engine/index.js';
+import { showTableLoading, engineReady, tableLoadFailed, hideTableLoading } from './loading.js';
 import { sound } from './sound.js';
 import { tileName } from './tiles.js';
 import { icon } from './icons.js';
@@ -40,6 +42,7 @@ const store = {
 const prefs = {
   autoWin: false,
   noCalls: false,
+  valueCallsOnly: false,
   confirm: matchMedia('(pointer: coarse)').matches,
   showHints: true,
   shadeDiscards: false,
@@ -47,6 +50,8 @@ const prefs = {
   muted: false,
   voice: true,
   effects: true,
+  music: true,
+  musicVolume: 0.36,
   volume: 0.74,
   ...store.read('prefs'),
 };
@@ -81,6 +86,7 @@ function completedMatch() {
 
 function setScreen(screen) {
   document.body.dataset.screen = screen;
+  sound.setTableActive(screen === 'table');
   $('#foyer').hidden = screen === 'table';
   $('#match-screen').hidden = screen !== 'table';
   window.scrollTo(0, 0);
@@ -115,8 +121,9 @@ async function leaveTable(destination = 'title') {
   clearEffects();
   if (document.body.classList.contains('table-expanded')) expandTable(false);
   // Flush a just-clicked discard before stopping the worker and reading its save.
-  await match?.suspend();
+  if (state) await match?.suspend();
   match?.dispose();
+  hideTableLoading();
   match = null;
   state = null;
   sound.clear();
@@ -154,19 +161,21 @@ function updateMute() {
 }
 
 function renderRack() {
-  if (state)
-    $('#rack').innerHTML = rackHTML(state, {
+  if (state) {
+    const { manual, automatic } = callChoices(state, prefs);
+    $('#rack').innerHTML = rackHTML({ ...state, actions: manual }, {
+      automatic,
       riichi,
       selected,
       confirm: prefs.confirm,
       showHints: prefs.showHints,
     });
+  }
 }
 
 function renderTable() {
   if (!state) return;
   $('.table-type').textContent = lengths[rules.length];
-  $('#felt').removeAttribute('aria-busy');
   $('#felt').classList.toggle('shade-discards', prefs.shadeDiscards);
   $('#felt').innerHTML = feltHTML(state, lastDiscard);
   renderRack();
@@ -238,9 +247,7 @@ function autoAction() {
     $('#dialog').open
   )
     return;
-  const winning = state.actions.find((a) => ['tsumo', 'ron'].includes(a.type));
-  const skip = state.actions.find((a) => a.type === 'pass');
-  const choice = prefs.autoWin && winning ? winning : prefs.noCalls && !winning ? skip : null;
+  const { automatic: choice } = callChoices(state, prefs);
   if (choice)
     autoTimer = setTimeout(() => {
       if (!$('#dialog').open) match.act(choice.id);
@@ -297,6 +304,7 @@ function reportEvent(s, resume) {
 }
 
 function receive(next) {
+  if (!state) hideTableLoading();
   const fresh = state?.event.seq !== next.event.seq;
   const wasRestored = restoring;
   state = next;
@@ -309,10 +317,11 @@ function receive(next) {
     riichi = false;
     reportEvent(next, restoring);
     restoring = false;
-    if (next.actions.length)
-      $('#announce').textContent = next.actions.some((a) => a.type === 'discard')
+    const { manual } = callChoices(next, prefs);
+    if (manual.length)
+      $('#announce').textContent = manual.some((a) => a.type === 'discard')
         ? 'あなたの手番です'
-        : next.actions
+        : manual
             .map((a) => a.label)
             .filter((v, i, a) => a.indexOf(v) === i)
             .join('、');
@@ -349,8 +358,8 @@ function start(resume) {
   clearTimeout(introTimer);
   delete $('#felt').dataset.intro;
   $('.table-type').textContent = lengths[(resume?.rules || rules).length];
-  $('#felt').setAttribute('aria-busy', 'true');
-  $('#felt').innerHTML = `<div class="loading">${resume ? '局面を復元中…' : '配牌中…'}</div>`;
+  $('#felt').replaceChildren();
+  showTableLoading(!!resume, () => start(resume));
   $('#rack').innerHTML = '';
   match = createMatch(
     { rules, names, speedMs: speedMs[prefs.speed], resume },
@@ -364,10 +373,14 @@ function start(resume) {
       }
       store.write('checkpoint', save);
     },
-    () => showDialog('error'),
+    () => {
+      if (state) showDialog('error');
+      else tableLoadFailed();
+    },
+    () => engineReady(!!resume),
   );
-  match.start();
   $('#table').focus({ preventScroll: true });
+  match.start();
   sound.menu('enter');
 }
 
@@ -559,8 +572,9 @@ document.addEventListener('change', (e) => {
   sound.menu('select');
 });
 document.addEventListener('input', (e) => {
-  if (!e.target.matches('[data-volume]')) return;
-  prefs.volume = +e.target.value / 100;
+  if (!e.target.matches('[data-volume], [data-music-volume]')) return;
+  const key = e.target.hasAttribute('data-music-volume') ? 'musicVolume' : 'volume';
+  prefs[key] = +e.target.value / 100;
   sound.configure(prefs);
   e.target.nextElementSibling.textContent = e.target.value + '%';
   store.write('prefs', prefs);

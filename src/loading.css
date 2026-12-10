@@ -1,0 +1,36 @@
+#table-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  padding: 12px;
+}
+.loading-card {
+  width: min(100%, 320px);
+  padding: clamp(14px, 3vh, 30px) 16px;
+  border: 1px solid #b8a06d;
+  border-radius: 3px;
+  background: linear-gradient(140deg, #283d38, #132427 75%);
+  box-shadow: inset 0 0 0 3px #172629, 0 6px 22px #06101355;
+  text-align: center;
+}
+.loading-card .loading-moon {
+  width: 25px;
+  height: 25px;
+  margin: 0 auto 10px;
+  box-shadow: inset -6px -3px 0 1px var(--gold);
+}
+[data-loading-stage] {
+  margin: 0;
+  font: 600 clamp(17px, 2.1vh, 24px)/1.5 var(--serif);
+  color: #f6ecd3;
+}
+[data-loading-detail] {
+  margin: 4px 0 0;
+  color: #d4d5ca;
+  font-size: 13px;
+}
+[data-loading-detail]:empty { display: none; }
+.loading-card .loading-track { margin-top: 16px; }
+.loading-choices { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; margin-top: 14px; }

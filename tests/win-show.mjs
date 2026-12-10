@@ -86,7 +86,8 @@ async function verify(browser, engine) {
       yaku: [{ name: '立直', han: 1 }, { name: '平和', han: 1 }, { name: 'ドラ', han: 1 }, { name: '裏ドラ', han: 1 }] };
     window.voices = [];
     // A long virtual recording verifies that one yaku cannot speak over the next.
-    sound.narrateYaku = async (y, { signal }) => {
+    sound.narrateYaku = async (y, { signal, onReady }) => {
+      onReady?.();
       const v = { name: y.name, ended: false, aborted: false };
       window.voices.push(v);
       await new Promise(resolve => {
@@ -122,6 +123,7 @@ async function verify(browser, engine) {
   assert((await page.locator('#dialog').boundingBox()).width >= 940);
   await page.waitForTimeout(1040);
   assert.equal(await take.textContent(), '立直');
+  assert.equal(await page.locator('.score-ordinal').textContent(), '成立役　1 ／ 4');
   await page.evaluate(() => window.endVoice());
   await expected('[data-ink]', '平和');
   await skip.click();

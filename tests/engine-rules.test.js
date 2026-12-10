@@ -3,8 +3,9 @@ import test from 'node:test'
 import Majiang from '@kobalab/majiang-core'
 import { TableGame } from '../src/engine/match.js'
 import { legalActions } from '../src/engine/actions.js'
-import { handTiles, meldInfo, riverTile, roundResult } from '../src/engine/presentation.js'
+import { handTiles, meldInfo, riverTile, roundResult, visibleTable } from '../src/engine/presentation.js'
 import { coreRuleOptions } from '../src/engine/rules.js'
+import { callChoices } from '../src/call-controls.js'
 
 function table(options) {
   const rule = Majiang.rule(coreRuleOptions(options))
@@ -23,6 +24,72 @@ function discardBy(game, seat, tile) {
   game._status = 'dapai'
   return legalActions(game, { dapai: { l: seat, p: tile } })
 }
+
+function assisted(game, actions, prefs) {
+  return callChoices({ ...visibleTable(game, game.model), actions }, prefs)
+}
+
+test('call filters preserve ron when a winning discard can also be called, including robbed kan', () => {
+  const game = table()
+  game.model.shoupai[0] = Majiang.Shoupai.fromString('m12456789p123s44')
+  const actions = discardBy(game, 3, 'm3')
+  assert(actions.some(a => a.type === 'chi') && actions.some(a => a.type === 'ron'))
+  assert.deepEqual(assisted(game, actions, {}).manual, actions)
+  for (const prefs of [{ noCalls: true }, { valueCallsOnly: true }]) {
+    const choices = assisted(game, actions, prefs)
+    assert.equal(choices.automatic, undefined)
+    assert.deepEqual(choices.manual.map(a => a.type), ['ron', 'pass'])
+    assert.equal(assisted(game, actions, { ...prefs, autoWin: true }).automatic.type, 'ron')
+  }
+  game._status = 'gang'
+  game._gang = 'm333=3'
+  const rob = legalActions(game, { gang: { l: 3, m: game._gang } })
+  assert.deepEqual(assisted(game, rob, { noCalls: true }).manual.map(a => a.type), ['ron', 'pass'])
+})
+
+test('value-honor calls follow both winds and all three dragons, and never declare a meld', () => {
+  const game = table()
+  game.model.zhuangfeng = 1 // South round, East seat.
+  for (let rank = 1; rank <= 7; rank++) {
+    game.model.shoupai[0] = Majiang.Shoupai.fromString('m129p134s289z' + String(rank).repeat(3) + 'm6')
+    const actions = discardBy(game, 1, 'z' + rank)
+    assert.deepEqual(actions.map(a => a.type), ['kan', 'pon', 'pass'])
+    const { manual, automatic } = assisted(game, actions, { valueCallsOnly: true })
+    if ([1, 2, 5, 6, 7].includes(rank)) {
+      assert.deepEqual(manual, actions)
+      assert.equal(automatic, undefined)
+    } else {
+      assert.deepEqual(manual, [])
+      assert.equal(automatic.type, 'pass')
+    }
+    assert.equal(assisted(game, actions, { valueCallsOnly: true, noCalls: true }).automatic.type, 'pass')
+  }
+  game.model.shoupai[0] = Majiang.Shoupai.fromString('m124689p123s134z2')
+  const chi = discardBy(game, 3, 'm3')
+  assert(chi.some(a => a.type === 'chi'))
+  assert.equal(assisted(game, chi, { valueCallsOnly: true }).automatic.type, 'pass')
+})
+
+test('call filters retain own-turn win, riichi, kan and nine-terminals decisions', () => {
+  const game = table()
+  game.model.lunban = 0
+  for (const [hand, drawn, expected] of [
+    ['m123456789p123s44', 's4', ['tsumo', 'riichi']],
+    ['m111p134s289z4567m1', 'm1', ['kan']],
+    ['p134s289z4567m1,m111+', 'm1', ['kan']],
+    ['m19p19s19z1234567m1', 'm1', ['abort']],
+  ]) {
+    game.model.shoupai[0] = Majiang.Shoupai.fromString(hand)
+    const actions = legalActions(game, { zimo: { l: 0, p: drawn } })
+    for (const type of expected) assert(actions.some(a => a.type === type), hand + ': ' + type)
+    for (const prefs of [{ noCalls: true }, { valueCallsOnly: true }]) {
+      assert.deepEqual(assisted(game, actions, prefs), { manual: actions })
+    }
+    if (expected.includes('tsumo')) {
+      assert.equal(assisted(game, actions, { autoWin: true, noCalls: true }).automatic.type, 'tsumo')
+    }
+  }
+})
 
 test('kuikae prevents both tile exchange and outside swap after chi', () => {
   const game = table()

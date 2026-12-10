@@ -3,6 +3,7 @@ import { createLocalMatch } from './match.js'
 let match
 self.onmessage = ({ data }) => {
   if (data.method === 'start') {
+    self.postMessage({ ready: true })
     match = createLocalMatch(data.options,
       state => self.postMessage({ state }),
       checkpoint => { if (checkpoint) self.postMessage({ checkpoint }) })
