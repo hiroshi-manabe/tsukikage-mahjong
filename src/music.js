@@ -105,7 +105,10 @@ export function createTableMusic(context, master) {
     media.loop = true;
     context.createMediaElementSource(media).connect(mix);
     media.addEventListener('loadedmetadata', restorePosition);
-    media.addEventListener('playing', () => { failures = 0; });
+    media.addEventListener('playing', () => {
+      if (!active || media.src !== recordings.get(track)) media.pause();
+      else failures = 0;
+    });
     media.addEventListener('error', () => {
       if (!media.error || media.src !== recordings.get(track)) return;
       if (media.currentTime > 0) seekTo = media.currentTime;
@@ -162,10 +165,14 @@ export function createTableMusic(context, master) {
         pending = undefined;
         failures = 0;
       }
-      if ((!active || changed) && media && !media.paused) {
+      if ((!active || changed) && media) {
         // Read before pausing: WebKit can roll its native clock back to its last seek.
-        seekTo = media.currentTime;
+        if (!media.paused) seekTo = media.currentTime;
         media.pause();
+        if ((!atTable || changed) && media.hasAttribute('src')) {
+          media.removeAttribute('src');
+          media.load();
+        }
       }
       if (!atTable || changed) seekTo = 0;
       track = nextTrack;
