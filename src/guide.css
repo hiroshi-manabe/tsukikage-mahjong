@@ -1,0 +1,97 @@
+.mj-guide {
+  --guide-muted: color-mix(in srgb, currentColor 74%, transparent);
+  --guide-line: color-mix(in srgb, currentColor 15%, transparent);
+  --guide-accent: var(--gold, #d7b577);
+  container-type: inline-size;
+  text-align: start;
+}
+
+.guide-groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 12px;
+}
+
+.guide-groups .guide-group {
+  appearance: none;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.78rem;
+  line-height: 1.3;
+  min-height: 34px;
+  padding: 6px 12px;
+  border: 1px solid var(--guide-line);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+}
+
+.guide-group[aria-pressed="true"] {
+  border-color: var(--guide-accent);
+  background: color-mix(in srgb, var(--guide-accent) 12%, transparent);
+  color: var(--guide-accent);
+}
+
+.guide-group:focus-visible {
+  outline: 2px solid var(--guide-accent);
+  outline-offset: 2px;
+}
+
+.guide-entry {
+  padding-block: 14px;
+  border-bottom: 1px solid var(--guide-line);
+}
+
+.guide-entry:last-child { border-bottom: 0; }
+
+.guide-entry header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+}
+
+.guide-entry h3 {
+  margin: 0;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 650;
+  line-height: 1.45;
+}
+
+.guide-entry .guide-reading {
+  color: var(--guide-muted);
+  font-size: 0.69rem;
+}
+
+.guide-entry .guide-value {
+  margin-inline-start: auto;
+  color: var(--guide-accent);
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+
+.guide-entry p {
+  margin: 5px 0 0;
+  max-width: 44em;
+  font-size: 0.84rem;
+  line-height: 1.8;
+  color: var(--guide-muted);
+}
+
+.guide-tiles {
+  --tile-w: clamp(13px, 5.35cqi, 26px);
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 10px;
+}
+
+.guide-tiles__set { display: inline-flex; }
+
+@container (max-width: 350px) {
+  .guide-groups .guide-group { padding-inline: 8px; }
+  .guide-entry header { column-gap: 5px; }
+}

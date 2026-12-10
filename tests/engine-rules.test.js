@@ -1,0 +1,160 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import Majiang from '@kobalab/majiang-core'
+import { TableGame } from '../src/engine/match.js'
+import { legalActions } from '../src/engine/actions.js'
+import { handTiles, meldInfo, riverTile, roundResult } from '../src/engine/presentation.js'
+import { coreRuleOptions } from '../src/engine/rules.js'
+
+function table(options) {
+  const rule = Majiang.rule(coreRuleOptions(options))
+  const noop = { action() {} }
+  const game = new TableGame([noop, noop, noop, noop], () => {}, rule)
+  game.onDeal = () => {}
+  game._sync = true
+  game.kaiju(0)
+  game.qipai()
+  return game
+}
+
+function discardBy(game, seat, tile) {
+  game.model.lunban = seat
+  game._dapai = tile
+  game._status = 'dapai'
+  return legalActions(game, { dapai: { l: seat, p: tile } })
+}
+
+test('kuikae prevents both tile exchange and outside swap after chi', () => {
+  const game = table()
+  game.model.lunban = 0
+  const hand = Majiang.Shoupai.fromString('m1234p123456s789').fulou('m1-23')
+  game.model.shoupai[0] = hand
+  const choices = legalActions(game, { fulou: { l: 0, m: 'm1-23' } })
+  assert(choices.length > 0)
+  assert(choices.every(a => a.type === 'discard' && !['m1', 'm4'].includes(a.tile)))
+})
+
+test('pon blocks same tile even when the red five was called', () => {
+  const game = table()
+  game.model.lunban = 0
+  game.model.shoupai[0] = Majiang.Shoupai.fromString('m555p123456s1234').fulou('m550+')
+  const choices = legalActions(game, { fulou: { l: 0, m: 'm550+' } })
+  assert(choices.length > 0)
+  assert(!choices.some(a => a.tile === 'm5' || a.tile === 'm0'))
+})
+
+test('a no-yaku open hand cannot ron, including when dora is present', () => {
+  const game = table({ openTanyao: false })
+  game.model.shoupai[0] = Majiang.Shoupai.fromString('m234p345s4555,p6-78')
+  game.model.shan._baopai = ['s4']
+  assert(!discardBy(game, 3, 's6').some(a => a.type === 'ron'))
+  game._rule['クイタンあり'] = true
+  assert(discardBy(game, 3, 's6').some(a => a.type === 'ron'))
+  game._neng_rong[0] = false
+  assert(!discardBy(game, 3, 's6').some(a => a.type === 'ron'))
+})
+
+test('chi is left-player only, after the final draw ron can still be legal', () => {
+  const game = table()
+  game.model.shoupai[0] = Majiang.Shoupai.fromString('m12456789p123s44')
+  assert(discardBy(game, 3, 'm3').some(a => a.type === 'chi'))
+  assert(!discardBy(game, 1, 'm3').some(a => a.type === 'chi'))
+  game.model.shan._pai.length = 14
+  const choices = discardBy(game, 3, 'm3')
+  assert(choices.some(a => a.type === 'ron'))
+  assert(!choices.some(a => ['chi', 'pon', 'kan'].includes(a.type)))
+})
+
+test('riichi, passing a possible win and the 1,000-point requirement', () => {
+  const game = table()
+  game.model.lunban = 0
+  game.model.shoupai[0] = Majiang.Shoupai.fromString('m123456789p123s44')
+  const msg = { zimo: { l: 0, p: 's4' } }
+  let choices = legalActions(game, msg)
+  assert(choices.some(a => a.type === 'tsumo'))
+  assert(choices.some(a => a.type === 'riichi' && a.drawn && a.tile === 's4'))
+  assert(choices.some(a => a.type === 'discard' && !a.drawn && a.tile === 's4'))
+  game.model.defen[0] = 900
+  assert(!legalActions(game, msg).some(a => a.type === 'riichi'))
+  game.model.shoupai[0] = Majiang.Shoupai.fromString('m123456789p123s4*')
+  choices = discardBy(game, 1, 's4')
+  assert.deepEqual(choices.map(a => a.type), ['ron', 'pass'])
+})
+
+test('red fives, source seats and called riichi discards retain their identities', () => {
+  const hand = Majiang.Shoupai.fromString('m12305p123s123z55m0')
+  assert.equal(handTiles(hand).drawn, 'm0')
+  assert.equal(handTiles(hand).tiles.filter(p => p === 'm0').length, 1)
+  assert.deepEqual(meldInfo('m40-6', 0), {
+    kind: 'chi', tiles: ['m4', 'm0', 'm6'], from: 3, calledIndex: 1, concealed: false, added: false,
+  })
+  assert.equal(meldInfo('p555=0', 3).added, true)
+  assert.equal(meldInfo('m1111', 1).concealed, true)
+  assert.equal(meldInfo('m5550', 2).tiles[1], 'm0')
+  assert.deepEqual(riverTile('m0_*='), { tile: 'm0', riichi: true, called: true, tsumogiri: true })
+})
+
+test('double yakuman and score transfers are shown against stable physical seats', () => {
+  const model = { player_id: [3, 0, 1, 2], defen: [25000, 25000, 25000, 25000] }
+  const result = roundResult(model, { hule: {
+    l: 2, baojia: 0, shoupai: 'm19p19s19z1234567m1',
+    defen: 64000, damanguan: 2, hupai: [{ name: '国士無双十三面', fanshu: '**' }],
+    fenpei: [-64000, 0, 64000, 0],
+  } })
+  assert.equal(result.winner, 1)
+  assert.equal(result.loser, 3)
+  assert.deepEqual(result.deltas, [0, 64000, 0, -64000])
+  assert.deepEqual(result.yaku, [{ name: '国士無双十三面', han: 0, yakuman: 2 }])
+  assert.equal(result.hand.at(-1), 'm1')
+})
+
+test('preset switches are carried into the adjudicator', () => {
+  const { _rule: rule } = table({ length: 'south', redFives: false, doubleRon: false, ippatsu: false, uraDora: false, kiriage: true })
+  assert.deepEqual(rule['赤牌'], { m: 0, p: 0, s: 0 })
+  assert.equal(rule['場数'], 2)
+  assert.equal(rule['最大同時和了数'], 1)
+  assert.equal(rule['一発あり'], false)
+  assert.equal(rule['裏ドラあり'], false)
+  assert.equal(rule['切り上げ満貫あり'], true)
+})
+
+test('passing a legal ron blocks further ron until a discard, or throughout riichi', () => {
+  for (const riichi of [false, true]) {
+    const game = table()
+    game.model.shoupai[0] = Majiang.Shoupai.fromString('m123456789p123s4' + (riichi ? '*' : ''))
+    for (const seat of [1, 2]) game.model.shoupai[seat] = Majiang.Shoupai.fromString('m123456p123456z1')
+    assert(discardBy(game, 3, 's4').some(a => a.type === 'ron'))
+    game._reply = [{}, {}, {}, {}]
+    game.delay = () => {}
+    game.reply_dapai()
+    assert(!discardBy(game, 2, 's4').some(a => a.type === 'ron'))
+    game.model.lunban = 0
+    game.model.shoupai[0].zimo('z4')
+    game.dapai('z4_')
+    assert.equal(discardBy(game, 3, 's4').some(a => a.type === 'ron'), !riichi)
+  }
+})
+
+test('a previous discard on one side of a two-sided wait prevents ron on both sides', () => {
+  const game = table()
+  game.model.lunban = 0
+  game.model.shoupai[0] = Majiang.Shoupai.fromString('m123456789p34s22z7')
+  game.model.he[0].dapai('p2')
+  game.dapai('z7_')
+  for (const tile of ['p2', 'p5']) {
+    assert(!discardBy(game, 3, tile).some(action => action.type === 'ron'))
+  }
+})
+
+test('triple ron on an added kan also observes the triple-ron draw rule', () => {
+  const game = table()
+  game.model.lunban = 0
+  game._status = 'gang'
+  game._gang = 's333=3'
+  for (const seat of [1, 2, 3]) {
+    game.model.shoupai[seat] = Majiang.Shoupai.fromString('m123456p234s12z44')
+  }
+  game._reply = [{}, { hule: '-' }, { hule: '-' }, { hule: '-' }]
+  game.reply_gang()
+  assert.equal(game._paipu.log[0].at(-1).pingju.name, '三家和')
+})
