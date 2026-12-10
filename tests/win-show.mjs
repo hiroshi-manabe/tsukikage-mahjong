@@ -71,6 +71,7 @@ async function verify(browser, engine) {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto(server.resolvedUrls.local[0]);
+  await page.locator('body[data-screen="title"] #foyer button').first().waitFor();
   await page.evaluate(async () => {
     const { dialogBody, dialogTitles } = await import('/src/dialogs.js');
     const { mountScoreShow } = await import('/src/win-show.js');

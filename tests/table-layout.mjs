@@ -85,6 +85,7 @@ try {
     try {
       const page = await browser.newPage();
       await page.goto(server.resolvedUrls.local[0]);
+      await page.locator('body[data-screen="title"] #foyer button').first().waitFor();
       await page.evaluate(mount);
       for (const [width, height] of sizes) {
         await page.setViewportSize({ width, height });
