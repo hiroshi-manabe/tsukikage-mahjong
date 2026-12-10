@@ -7,7 +7,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { chromium, firefox, webkit } from 'playwright';
 import { createServer } from 'vite';
 
-const songs = Object.fromEntries(await Promise.all(['table.mp3', 'aria.mp3'].map(async file =>
+const songs = Object.fromEntries(await Promise.all(['table.mp3', 'lounge.mp3'].map(async file =>
   [file, await readFile(new URL('../public/audio/music/' + file, import.meta.url))])));
 const engines = { chromium, firefox, webkit };
 let serveSong;
@@ -116,27 +116,27 @@ async function check(context, url) {
     assert.deepEqual(network, ['table.mp3', 'table.mp3']);
 
     await context.setOffline(false);
-    await page.evaluate(() => update(true, 'piano'));
+    await page.evaluate(() => update(true, 'lounge'));
     assert(await Promise.race([switched.promise.then(() => true), delay(15000, false, { ref: false })]),
-      'Switching to the piano track did not start its download');
+      'Switching to the lounge track did not start its download');
     await page.evaluate(() => update(true, 'japanese'));
     release(); // A slow obsolete choice must never replace the current track.
     await page.waitForFunction(() => !song.paused && song.duration < 150 && song.currentTime > 0.1);
-    await page.evaluate(() => update(true, 'piano'));
+    await page.evaluate(() => update(true, 'lounge'));
     await page.waitForFunction(() => !song.paused && song.duration > 290 && song.currentTime > 0.1);
     await page.evaluate(() => { song.currentTime = 12; });
     await page.waitForFunction(() => audible());
-    assert.deepEqual(network, ['table.mp3', 'table.mp3', 'aria.mp3', 'aria.mp3']);
+    assert.deepEqual(network, ['table.mp3', 'table.mp3', 'lounge.mp3', 'lounge.mp3']);
 
     // Open a fresh player in the same browser profile; the server now refuses every music request.
     serveSong = (name, res) => { network.push(name); res.writeHead(503).end(); };
     await prepare(page, url);
     await page.waitForFunction(() => window.song?.currentTime > 0.15);
-    await page.evaluate(() => update(true, 'piano'));
+    await page.evaluate(() => update(true, 'lounge'));
     await page.waitForFunction(() => song.duration > 290 && song.currentTime > 0.15);
-    await page.evaluate(() => update(false, 'piano', 0.36, false));
+    await page.evaluate(() => update(false, 'lounge', 0.36, false));
     await page.waitForFunction(() => song.paused);
-    await page.evaluate(() => update(true, 'piano'));
+    await page.evaluate(() => update(true, 'lounge'));
     await page.waitForFunction(() => !song.paused && song.currentTime > 0 && song.currentTime < 2);
     assert.equal(network.length, 4);
   } catch (error) {

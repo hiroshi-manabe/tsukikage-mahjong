@@ -101,6 +101,7 @@ let context;
 let master;
 let music;
 let atTable = false;
+let inPlay = false;
 let resuming;
 let menuRequest = 0;
 let lastSelect = -Infinity;
@@ -121,18 +122,19 @@ function loadTableTiles() {
 
 function updateMusic() {
   if (!music) return;
-  const active = atTable && !document.hidden && context.state === 'running' && options.music &&
+  const active = atTable && inPlay && !document.hidden && context.state === 'running' && options.music &&
     !options.muted && options.volume > 0 && options.musicVolume > 0;
   music.update(active, options.musicVolume, atTable, options.musicTrack);
 }
 
-function setTableActive(active) {
+function setTableActive(active, playing = false) {
   atTable = active;
+  inPlay = playing;
   updateMusic();
 }
 
 function configure(next = {}) {
-  if (next.musicTrack === 'japanese' || next.musicTrack === 'piano') options.musicTrack = next.musicTrack;
+  if (next.musicTrack === 'japanese' || next.musicTrack === 'lounge') options.musicTrack = next.musicTrack;
   for (const key of ['muted', 'voice', 'effects', 'music']) {
     if (typeof next[key] === 'boolean') options[key] = next[key];
   }

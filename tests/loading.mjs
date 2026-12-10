@@ -156,6 +156,17 @@ async function table(browser) {
       window.stages = [];
       new MutationObserver(() => window.stages.push(el.textContent)).observe(el, { childList: true });
     });
+    gate = hold(/audio\/music\/table\.mp3$/);
+    await cmd('resume').click();
+    await gate.waitForRequest();
+    assert.match(await panel.innerText(), /BGM/);
+    assert.equal(page.workers().length, 0, 'The match started before the recording finished downloading');
+    assert.equal(await page.locator('.hand-tile').count(), 0);
+    gate.release(503);
+    await panel.locator('[data-loading-retry]').waitFor();
+    await panel.getByRole('button', { name: 'タイトルに戻る' }).click();
+    assert.deepEqual(await checkpoint(), fixture.storage.checkpoint);
+
     gate = hold(asset.worker);
     await cmd('resume').click();
     await panel.waitFor();

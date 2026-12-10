@@ -54,7 +54,9 @@ function checkGeometry() {
   const controls = collect('#felt .nameplate,.dora,.compass');
   const collide = (a, b) => a.some(first => b.some(second => overlap(first, second)));
   const viewport = { left: 0, right: innerWidth, top: 0, bottom: innerHeight };
+  const handFaces = collect('.hand .mj-tile');
   const check = {
+    'the entire concealed hand shares one baseline': handFaces.every(face => Math.abs(face.bottom - handFaces[0].bottom) < 1),
     'all faces lie on felt': [...players, ...rivers].every(face => inside(face, felt)),
     'entire human hand is visible': playerTiles.every(face => inside(face, viewport)),
     'seat badges and indicators clear all racks': !collide(players, controls),

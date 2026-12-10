@@ -37,7 +37,7 @@
 
 打牌には、本物の麻雀牌がコルク板に当たったときの録音を使いました。一打ごとに三つの音を使い分け、ツモと配牌には小さく柔らかい音を当てています。[録音とライセンス](third_party/audio.md)
 
-卓に着くと、尺八と琴を使ったPeriTuneの「Oboro」が流れます。「環境設定」の「楽曲」で、キミコ・イシザカがピアノで弾くバッハの「ゴルトベルク変奏曲」よりアリアに切り替えられます。初めて選んだ曲は、対局中に一曲分をダウンロードしてから再生します。再生中の通信は不要です。ブラウザが録音を保存できた場合は次回もその録音を使います。選曲は次の対局にも引き継ぎます。BGMには専用の音量と入切があり、鳴きや役の読み上げの間は音楽が下がります。[録音とライセンス](third_party/music.md)
+対局BGMはPeriTuneの「Oboro」とKevin MacLeodの「Airport Lounge」から選べます。BGMが有効なら、着席・再開時に選択曲を一曲分読み込んでから開局します。再生中の通信は不要です。和了・流局・対局メニューではBGMを一時停止します。[録音とライセンス](third_party/music.md)
 
 ## 立直と和了
 
@@ -98,7 +98,7 @@ Set `BROWSERS=webkit` to select one browser or `SMOKE_URL` to test a deployed bu
 - Game logic and opponents use Satoshi Kobayashi’s [majiang-core](https://github.com/kobalab/majiang-core) and [majiang-ai](https://github.com/kobalab/majiang-ai). [Dependency notices](third_party/notices.md)
 - The Japanese calligraphy is adapted from Majandofu and the bamboo suit from FluffyStuff’s public-domain SVGs. The circle engravings were drawn for this game. [Tile credits](third_party/tiles.md)
 - The four seat voices and the Japanese yaku announcer use **VOICEVOX Nemo**. The audio files have separate usage and redistribution terms. [Audio credits and terms](third_party/audio.md)
-- Table music uses PeriTune’s “Oboro” (CC BY 4.0) and Kimiko Ishizaka’s Open Goldberg recording of Bach’s Aria (CC0 1.0). [Music credits and sources](third_party/music.md)
+- Table music uses “Oboro” by PeriTune and “Airport Lounge” by Kevin MacLeod, both under CC BY 4.0. [Music credits and sources](third_party/music.md)
 - The title illustration, room prints, woven table surface and player portraits were generated for this game. [Artwork details](docs/artwork.md)
 - The title uses Yuji Syuku. Yaku and calls use Yuji Boku with Ma Shan Zheng for the pon glyph. [Font source and license](third_party/notices.md#display-typeface)
 - Rule and interface references included [Tenhou’s manual](https://tenhou.net/man/), [Majiang’s configurable rules](https://kobalab.net/majiang/rule.html), and the [Japan Professional Mahjong Association’s competition regulations](https://npm2001.com/about/regulations/).

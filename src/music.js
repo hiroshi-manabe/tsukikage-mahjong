@@ -1,9 +1,9 @@
 const tracks = {
   japanese: { file: 'table.mp3', bytes: 3389857, gain: 0.30 },
-  piano: { file: 'aria.mp3', bytes: 7847216, gain: 2.30 },
+  lounge: { file: 'lounge.mp3', bytes: 4308591, gain: 0.74 },
 };
 
-async function download(track, url, request, retry) {
+async function download(track, url, request, retry, progress) {
   let idle;
   // A slow track can take minutes. Only a transfer that stops making progress times out.
   const watch = () => {
@@ -24,6 +24,7 @@ async function download(track, url, request, retry) {
       if (done) break;
       watch();
       received += value.byteLength;
+      progress?.(Math.floor(received * 100 / track.bytes));
       if (received > track.bytes) {
         request.abort();
         throw new Error('Unexpected music file size');
@@ -36,7 +37,7 @@ async function download(track, url, request, retry) {
   } finally { clearTimeout(idle); }
 }
 
-async function fullRecording(track, request, retry) {
+async function fullRecording(track, request, retry, progress) {
   const url = new URL('audio/music/' + track.file, document.baseURI);
   let cache;
   try {
@@ -48,11 +49,20 @@ async function fullRecording(track, request, retry) {
     }
   } catch { /* Private browsing and full storage can disable the disk cache. */ }
 
-  const recording = await download(track, url, request, retry);
+  const recording = await download(track, url, request, retry, progress);
   if (cache) {
     try { await cache.put(url, new Response(recording)); } catch { /* Playback can use the in-memory copy. */ }
   }
   return recording;
+}
+
+const prepared = new Map();
+
+export async function prepareTableMusic(selection, request, progress) {
+  const track = tracks[selection] || tracks.japanese;
+  if (prepared.has(track)) return;
+  const blob = await fullRecording(track, request, false, progress);
+  if (!request.signal.aborted) prepared.set(track, blob);
 }
 
 export function createTableMusic(context, master) {
@@ -123,9 +133,13 @@ export function createTableMusic(context, master) {
       const selected = track;
       const request = new AbortController();
       pending = request;
-      fullRecording(selected, request, failures > 0).then(blob => {
+      const recording = prepared.has(selected)
+        ? Promise.resolve(prepared.get(selected))
+        : fullRecording(selected, request, failures > 0);
+      recording.then(blob => {
         if (pending !== request) return;
         pending = undefined;
+        prepared.set(selected, blob);
         recordings.set(selected, URL.createObjectURL(blob));
         play();
       }).catch(() => {
@@ -156,7 +170,7 @@ export function createTableMusic(context, master) {
 
   return {
     update(nextActive, nextVolume, atTable, selection) {
-      const nextTrack = selection === 'piano' ? tracks.piano : tracks.japanese;
+      const nextTrack = selection === 'lounge' ? tracks.lounge : tracks.japanese;
       const changed = nextTrack !== track;
       active = nextActive;
       if (!active || changed) clearRetry();

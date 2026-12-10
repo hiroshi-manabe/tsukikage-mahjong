@@ -480,13 +480,12 @@
   .table-counters { grid-column: 1; grid-row: 2; gap: 8px; }
   .table-counters .stick { width: 15px; }
 }
-@media (max-width: 500px) and (min-height: 690px) and (orientation: portrait) {
-  .rack { --hand-row: calc(2 * max(44px, min(12.2vw, 5.2svh, 49px) * 1.53) + 2px); }
-  .rack-pieces { display: flex; flex-wrap: wrap; gap: 2px; }
-  .rack-pieces .hand { display: contents; --tile-w: min(12.2cqw, 5.2svh, 49px); }
-  .rack-pieces .hand-tile { min-height: 44px; }
-  .own-melds { --tile-w: min(5.7cqw, 3.3svh); padding-inline: 4px; }
-  .rack .nameplate .portrait { height: 28px; width: 27px; }
+@media (max-width: 500px) and (orientation: portrait) {
+  .rack { --hand-row: max(44px, 10.4vw); }
+  .rack-pieces { flex-wrap: nowrap; gap: 3px; }
+  .hand { --tile-w: 6.8cqw; gap: .35px; }
+  .hand-tile { min-height: 44px; align-items: flex-end; }
+  .own-melds { --tile-w: 4.7cqw; }
 }
 @container (min-width: 621px) and (max-width: 960px) and (min-aspect-ratio: 6/5) and (min-height: 376px) {
   .dora-line { --tile-w: min(1.95cqw, 3.2cqh); }

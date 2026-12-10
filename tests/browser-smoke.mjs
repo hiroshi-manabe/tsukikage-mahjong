@@ -160,11 +160,11 @@ async function newPlayer(page, url) {
   await page.getByRole('switch', { name: /日本語の発声/ }).click();
   const music = page.getByRole('switch', { name: /対局BGM/ });
   const track = page.locator('[data-music-track]');
-  await track.selectOption('piano');
+  await track.selectOption('lounge');
   await music.click();
   await page.getByRole('button', { name: '閉じる', exact: true }).click();
   assert.equal((await saved(page, 'prefs')).voice, false);
-  assert.equal((await saved(page, 'prefs')).musicTrack, 'piano');
+  assert.equal((await saved(page, 'prefs')).musicTrack, 'lounge');
   await tabTo(page, command(page, 'choose'));
   await page.keyboard.press('Enter');
   await screen(page, 'select');
@@ -195,22 +195,23 @@ async function newPlayer(page, url) {
   await command(page, 'table-menu').click();
   await command(page, 'settings').click();
   await music.click();
+  await page.keyboard.press('Escape');
   await page.waitForFunction(() => window.tableRecording?.currentSrc.startsWith('blob:')
     && window.tableRecording.currentTime > 1.2);
-  assert.deepEqual([...tracks], ['aria.mp3']);
+  assert.deepEqual([...tracks], ['lounge.mp3']);
   const firstRecording = await page.evaluate(() => window.tableRecording.currentSrc);
-  const beforePause = await page.evaluate(() => window.tableRecording.currentTime);
-  await music.click();
+  await command(page, 'table-menu').click();
   await page.waitForFunction(() => window.tableRecording.paused);
-  await music.click();
-  assert(await page.evaluate(position => window.tableRecording.currentTime >= position - 0.05, beforePause),
-    'Resuming restarted the recording');
+  const beforePause = await page.evaluate(() => window.tableRecording.currentTime);
+  await page.keyboard.press('Escape');
   await page.waitForFunction(position => window.tableRecording.currentTime > position + 0.1, beforePause);
+  await command(page, 'table-menu').click();
+  await command(page, 'settings').click();
   await track.selectOption('japanese');
+  await page.keyboard.press('Escape');
   await page.waitForFunction(previous => window.tableRecording.currentSrc.startsWith('blob:')
     && window.tableRecording.currentSrc !== previous && window.tableRecording.currentTime > 0.1, firstRecording);
-  assert.deepEqual([...tracks], ['aria.mp3', 'table.mp3']);
-  await page.keyboard.press('Escape');
+  assert.deepEqual([...tracks], ['lounge.mp3', 'table.mp3']);
   await page.locator('.table-type').filter({ hasText: '一局戦' }).waitFor();
   await checkLayout(page, 'table');
   await page.locator('[data-cmd="rules"]:visible').click();

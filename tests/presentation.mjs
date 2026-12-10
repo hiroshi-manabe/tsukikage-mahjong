@@ -48,6 +48,7 @@ function watchPerformance() {
   const original = AudioBufferSourceNode.prototype.start;
   const attachMedia = AudioContext.prototype.createMediaElementSource;
   AudioContext.prototype.createMediaElementSource = function(media) {
+    window.tableRecording = media;
     media.addEventListener('playing', () => {
       music.push({ file: media.currentSrc, loop: media.loop });
     });
@@ -236,6 +237,7 @@ async function desktop(page, url, directory, delayedSprite, expectedFailures) {
   await tsumo.click();
   const reading = page.locator(scene + '[data-show="reading"]');
   await reading.waitFor();
+  assert(await page.evaluate(() => window.tableRecording?.paused), 'Table music continued into the winning hand');
   assert.match(await reading.locator('[data-ink]').innerText(), /自摸/);
   if (delayedSprite) {
     const waiting = reading.locator('.score-ordinal[data-loading]');

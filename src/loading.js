@@ -25,7 +25,7 @@ export function showTableLoading(restoring, retryStart) {
   felt.setAttribute('aria-busy', 'true');
   panel.hidden = false;
   slowTimer = setTimeout(() => {
-    detail.textContent = '準備に時間がかかっています。';
+    if (!detail.textContent.includes('BGM')) detail.textContent = '準備に時間がかかっています。';
     choices.hidden = false;
     focusWaitingControl(choices.querySelector('[data-cmd="title"]'));
   }, 8000);
@@ -36,10 +36,10 @@ export function engineReady(restoring) {
   if (choices.hidden) detail.textContent = '';
 }
 
-export function tableLoadFailed() {
+export function tableLoadFailed(reason = '') {
   clearTimeout(slowTimer);
   stage.textContent = '対局を開始できませんでした';
-  detail.textContent = 'もう一度読み込んでください。';
+  detail.textContent = reason + 'もう一度読み込んでください。';
   track.hidden = true;
   choices.hidden = false;
   retry.hidden = false;

@@ -10,6 +10,7 @@ import { callChoices } from './call-controls.js';
 import { selectionHTML, titleHTML, ruleSummary } from './foyer.js';
 import { createMatch, DEFAULT_RULES } from './engine/index.js';
 import { showTableLoading, engineReady, tableLoadFailed, hideTableLoading } from './loading.js';
+import { prepareTableMusic } from './music.js';
 import { sound } from './sound.js';
 import { bonusTile } from './dora.js';
 import { tile, tileName } from './tiles.js';
@@ -57,6 +58,11 @@ const prefs = {
   volume: 0.74,
   ...store.read('prefs'),
 };
+if (prefs.musicTrack !== 'lounge') prefs.musicTrack = 'japanese';
+let musicLoad;
+function syncMusic() {
+  sound.setTableActive(document.body.dataset.screen === 'table', state?.phase === 'playing' && !$('#dialog').open && !leaving);
+}
 const speedMs = [380, 195, 55];
 const declarations = { chi: 'チー', pon: 'ポン', kan: 'カン', riichi: 'リーチ', ron: 'ロン', tsumo: 'ツモ' };
 let rules = { ...DEFAULT_RULES, ...store.read('rules') };
@@ -119,6 +125,8 @@ function chooseTable() {
 async function leaveTable(destination = 'title') {
   if (leaving) return;
   leaving = true;
+  musicLoad?.abort();
+  syncMusic();
   pendingSheet = false;
   closeDialog();
   clearTimeout(autoTimer);
@@ -218,6 +226,7 @@ function showDialog(name, selectedGroup, opener, autoplay = !opener) {
       });
   $('.dialog-body').scrollTop = 0;
   if (!dialog.open) dialog.showModal();
+  syncMusic();
   mountScoreShow(dialog, name, dialogState, { autoplay, onSeats: (count, settled = false) => {
     drawSettled = settled;
     announcedSeats = count;
@@ -316,6 +325,7 @@ function receive(next) {
   const fresh = state?.event.seq !== next.event.seq;
   const wasRestored = restoring;
   state = next;
+  syncMusic();
   rules = next.rules || rules;
   if (fresh) {
     if (!wasRestored && !leaving && next.phase === 'result' && next.result?.yaku.length) {
@@ -348,7 +358,9 @@ function receive(next) {
   autoAction();
 }
 
-function start(resume) {
+async function start(resume) {
+  musicLoad?.abort();
+  const request = musicLoad = new AbortController();
   setScreen('table');
   void document.fonts.load("32px 'Tsukikage Ink'", '立直').catch(() => {});
   $('#foyer').replaceChildren();
@@ -390,6 +402,23 @@ function start(resume) {
     () => engineReady(!!resume),
   );
   $('#table').focus({ preventScroll: true });
+  try {
+    while (prefs.music && !prefs.muted && prefs.volume > 0 && prefs.musicVolume > 0) {
+      const selection = prefs.musicTrack;
+      const progress = percent => {
+        if (!request.signal.aborted) $('#table-loading [data-loading-detail]').textContent = '対局BGMを準備中… ' + percent + '%';
+      };
+      progress(0);
+      await prepareTableMusic(selection, request, progress);
+      if (request.signal.aborted) return;
+      if (prefs.musicTrack === selection) break;
+    }
+  } catch {
+    if (!request.signal.aborted) tableLoadFailed('対局BGMを読み込めませんでした。');
+    return;
+  }
+  if (request.signal.aborted) return;
+  $('#table-loading [data-loading-detail]').textContent = '対局エンジンを読み込み中…';
   match.start();
   sound.menu('enter');
 }
@@ -582,6 +611,7 @@ $('#dialog').addEventListener('close', () => {
   }
   stopScoreShow();
   dialogName = '';
+  syncMusic();
   // Safari does not always focus a button clicked with a pointer.
   const owner = dialogOpener?.dataset.riverOwner;
   const source = dialogOpener?.dataset.cmd === 'dora' ? $('.dora-inspect')
