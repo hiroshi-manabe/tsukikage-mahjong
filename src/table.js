@@ -8,6 +8,7 @@ export const names = ['あなた', '紅狐', '白鶴', '夜梟'];
 export const lengths = { single: '一局戦', east: '東風戦', south: '半荘戦' };
 export const format = (value) => Number(value).toLocaleString('ja-JP');
 export const roundName = (state) => state.roundWind + kanji[state.handNumber] + '局';
+export const openingTitle = (s) => s.honba ? roundName(s) + '　' + (kanji[s.honba] ?? s.honba) + '本場' : roundName(s);
 export const escape = (value) =>
   String(value).replace(
     /[&<>"']/g,

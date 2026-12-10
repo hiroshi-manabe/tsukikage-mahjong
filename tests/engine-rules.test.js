@@ -47,6 +47,15 @@ test('call filters preserve ron when a winning discard can also be called, inclu
   assert.deepEqual(assisted(game, rob, { noCalls: true }).manual.map(a => a.type), ['ron', 'pass'])
 })
 
+test('five honba still allows one yaku and never turns red dora into a yaku', () => {
+  const game = table()
+  game.model.changbang = 5
+  game.model.shoupai[0] = Majiang.Shoupai.fromString('m123p406s78z55,z666-')
+  assert(discardBy(game, 3, 's9').some(a => a.type === 'ron'))
+  game.model.shoupai[0] = Majiang.Shoupai.fromString('m123p406s78z55,m777-')
+  assert(!discardBy(game, 3, 's9').some(a => a.type === 'ron'))
+})
+
 test('value-honor calls follow both winds and all three dragons, and never declare a meld', () => {
   const game = table()
   game.model.zhuangfeng = 1 // South round, East seat.

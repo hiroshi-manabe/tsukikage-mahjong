@@ -985,15 +985,15 @@
     var(--serif);
   letter-spacing: 0.13em;
   white-space: nowrap;
-  animation: round-opening 0.9s ease both;
+  animation: round-opening 1.9s ease both;
 }
 @keyframes round-opening {
   0% {
     opacity: 0;
     transform: translate(-50%, -44%);
   }
-  19%,
-  63% {
+  10%,
+  90% {
     opacity: 1;
     transform: translate(-50%, -50%);
   }
@@ -1009,6 +1009,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   #felt[data-intro]::after {
-    display: none;
+    animation: none;
+    transform: translate(-50%, -50%);
   }
 }

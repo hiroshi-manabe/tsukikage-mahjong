@@ -14,7 +14,7 @@ import { sound } from './sound.js';
 import { bonusTile } from './dora.js';
 import { tileName } from './tiles.js';
 import { icon } from './icons.js';
-import { feltHTML, lengths, names, rackHTML, roundName } from './table.js';
+import { feltHTML, lengths, names, openingTitle, rackHTML, roundName } from './table.js';
 import { dialogBody, dialogTitles, readRules } from './dialogs.js';
 
 const $ = (selector) => document.querySelector(selector);
@@ -265,11 +265,11 @@ function reportEvent(s, resume) {
     lastDiscard = null;
     if (!resume) {
       const felt = $('#felt');
-      felt.dataset.intro = roundName(s);
+      felt.dataset.intro = openingTitle(s);
       clearTimeout(introTimer);
       introTimer = setTimeout(() => {
         delete felt.dataset.intro;
-      }, 900);
+      }, 1900);
     }
   }
   if (e.type === 'discard' || e.type === 'riichi') {
