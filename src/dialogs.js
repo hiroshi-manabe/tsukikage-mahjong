@@ -85,7 +85,7 @@ export function dialogBody(name, { state, rules, prefs, group }) {
   if (name === 'final') return finalHTML(state);
   if (name === 'error')
     return '<p>対局データを読み込めませんでした。ページを再読み込みして再開するか、新しい対局を開始してください。</p><button data-cmd="reload" class="btn">再読み込み</button> <button data-cmd="choose" class="btn gold-btn">卓を選ぶ</button>';
-  return `<p class="credit-brand">月影麻雀</p><p>対局エンジン・思考ルーチン　電脳麻将 / Satoshi Kobayashi<br>牌画　FluffyStuff「Riichi Mahjong Tiles」<br>アイコン　Lucide<br>卓の風景・肖像　ImageGen</p><p>音声合成　<a href="https://voicevox.hiroshiba.jp/nemo/" target="_blank" rel="noreferrer">VOICEVOX Nemo</a></p>
+  return `<p class="credit-brand">月影麻雀</p><p>対局エンジン・思考ルーチン　電脳麻将 / Satoshi Kobayashi<br>牌画　<a href="https://majandofu.com/mahjong-images" target="_blank" rel="noreferrer">麻雀豆腐</a>（萬子・字牌・一索を加工）、月影麻雀（筒子・索子）<br>アイコン　Lucide<br>卓の風景・肖像　ImageGen</p><p>音声合成　<a href="https://voicevox.hiroshiba.jp/nemo/" target="_blank" rel="noreferrer">VOICEVOX Nemo</a></p>
     <p>対局BGM<br>「Oboro」　<a href="https://peritune.com/blog/2019/04/08/oboro/" target="_blank" rel="noreferrer">PeriTune（むつき醒）</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a><br>
     「ゴルトベルク変奏曲」よりアリア　J.S. バッハ作曲、<a href="https://kimikoishizaka.bandcamp.com/track/aria" target="_blank" rel="noreferrer">Kimiko Ishizaka</a> ピアノ · <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noreferrer">CC0</a></p>
     <div class="credit-links"><a href="https://github.com/hiroshi-manabe/tsukikage-mahjong" target="_blank" rel="noreferrer">GitHubでソースを見る</a><a href="https://github.com/hiroshi-manabe/tsukikage-mahjong/tree/main/third_party" target="_blank" rel="noreferrer">ライセンス・素材の詳細</a></div>`;

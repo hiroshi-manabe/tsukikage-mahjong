@@ -184,3 +184,18 @@
     padding: 12px 14px 16px;
   }
 }
+
+.dora-guide {
+  --tile-w: clamp(28px, 6vw, 40px);
+  width: min(100%, 390px);
+  margin: 0 auto;
+  border-collapse: collapse;
+  color: #f6ebd1;
+}
+.dora-guide th { font: 600 14px var(--serif); text-align: left; color: #dac391; }
+.dora-guide :is(th, td) { padding: 7px 4px; }
+.dora-guide tbody tr { border-top: 1px solid #a996642f; }
+.dora-guide .mj-tile { vertical-align: middle; margin-right: 9px; }
+.dora-guide td:nth-child(2) { padding-inline: 9px; color: #c5a973; }
+.dora-guide strong { color: #ffe29a; }
+.dora-note { max-width: 390px; color: #d3cfbe; line-height: 1.8; font-size: 13px; margin: 14px auto 3px; }

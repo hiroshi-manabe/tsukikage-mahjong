@@ -114,7 +114,7 @@ async function visibleState(page) {
       round: document.querySelector('.round-display').innerText,
       hand: labels('.hand .mj-tile'),
       rivers: [...document.querySelectorAll('.river')].map(el => [...el.querySelectorAll('.mj-tile')].map(t => t.ariaLabel)),
-      indicators: labels('.dora-line .mj-tile'),
+      bonuses: labels('.dora-line .mj-tile'),
       scores: [0, 1, 2, 3].map(id => document.querySelector(`.nameplate.seat-${id} .table-score`).innerText),
       choices: [...document.querySelectorAll('.hand-tile[data-action]')].map(el => el.dataset.action),
     };
@@ -288,6 +288,12 @@ async function returningPlayer(page, url) {
   await calls.click();
   assert.equal(await calls.innerText(), '鳴無');
   await setSwitch(page, '自動和了', true);
+  const inspectDora = command(page, 'dora');
+  await inspectDora.click();
+  assert.deepEqual(await page.locator('.dora-guide [data-face]').evaluateAll(faces => faces.map(t => t.dataset.face)), ['z5', 'z6']);
+  assert.equal(await page.locator('.dora-guide [data-face="z5"] .mj-tile__face').innerHTML(), '');
+  await command(page, 'close').click();
+  await page.waitForFunction(() => document.activeElement?.dataset.cmd === 'dora');
   const matching = page.locator('.hand-tile [data-face="p2"]').first();
   await matching.hover();
   assert.equal(await page.locator('#table [data-face="p2"].tile-match').count(),

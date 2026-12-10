@@ -242,8 +242,7 @@ body.table-expanded #game-rail .rail-name img {
   padding: 0 3px;
 }
 #table .tile-match .mj-tile__face {
-  box-shadow: inset 0 0 0 2px #df9a22;
-  background: linear-gradient(145deg, #fff6c9, #f8dda3);
+  background: linear-gradient(145deg, #ffeeb1, #f4d08a);
 }
 @media (max-width: 760px) {
   #game-rail {

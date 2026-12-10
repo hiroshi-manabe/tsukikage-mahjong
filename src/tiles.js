@@ -5,7 +5,7 @@ const suits = { m: '萬', p: '筒', s: '索' };
 const honors = ['東', '南', '西', '北', '白', '發', '中'];
 const sizes = new Set(['hand', 'river', 'indicator', 'mini', 'back']);
 const validCode = /^(?:[mps][0-9]|z[1-7])$/;
-const faces = `${import.meta.env.BASE_URL}tiles/faces.svg`;
+const faces = `${import.meta.env.BASE_URL}tiles/faces.svg?edition=2`;
 
 /** Get a Japanese label for a Majiang tile, including a red five or a concealed tile. */
 export function tileName(code) {
@@ -31,6 +31,9 @@ export function tile(code, { size = 'hand', sideways = false, classes = '' } = {
   for (const name of String(classes).split(/\s+/)) {
     if (/^[a-zA-Z0-9_-]+$/.test(name)) classNames.push(name);
   }
-  const face = (back || value === 'z5') ? '' : `<svg class="mj-tile__ink" viewBox="0 0 300 400" aria-hidden="true" focusable="false"><use href="${faces}#${value}"></use></svg>`;
+  // Fewer engraved lines keep the closely spaced pips and stalks distinct in rivers.
+  const compact = ['river', 'indicator', 'mini'].includes(size) && /^(?:p[0-9]|s[02-9])$/.test(value);
+  const symbol = compact ? `${value}-small` : value;
+  const face = (back || value === 'z5') ? '' : `<svg class="mj-tile__ink" viewBox="0 0 72 96" aria-hidden="true" focusable="false"><use href="${faces}#${symbol}"></use></svg>`;
   return `<span class="${classNames.join(' ')}" role="img" aria-label="${tileName(value)}"${back ? '' : ` data-face="${value}"`}><span class="mj-tile__face">${face}</span></span>`;
 }

@@ -180,7 +180,7 @@ function renderTable() {
   $('#felt').classList.toggle('shade-discards', prefs.shadeDiscards);
   $('#felt').innerHTML = feltHTML(state, lastDiscard);
   renderRack();
-  if (['journal', 'rivers'].includes(dialogName) && $('#dialog').open) {
+  if (['journal', 'rivers', 'dora'].includes(dialogName) && $('#dialog').open) {
     const focused = document.activeElement?.dataset;
     $('.dialog-body').innerHTML = menuHTML(dialogName, state, prefs, journal, scoreTab, riverSeat);
     if (focused?.seat || focused?.tab) {
@@ -192,7 +192,7 @@ function renderTable() {
 }
 
 function showDialog(name, selectedGroup, opener, autoplay = !opener) {
-  if (!state && ['journal', 'rivers'].includes(name)) return;
+  if (!state && ['journal', 'rivers', 'dora'].includes(name)) return;
   if (name === 'result' || name === 'final') pendingSheet = false;
   const dialogState = name === 'final' ? completedMatch() || state : state;
   if ((name === 'result' || name === 'final') && !dialogState) return;
@@ -532,7 +532,8 @@ $('#dialog').addEventListener('close', () => {
   dialogName = '';
   // Safari does not always focus a button clicked with a pointer.
   const owner = dialogOpener?.dataset.riverOwner;
-  const source = owner != null ? $(`[data-river-owner="${owner}"]`) : dialogOpener;
+  const source = dialogOpener?.dataset.cmd === 'dora' ? $('.dora-inspect')
+    : owner != null ? $(`[data-river-owner="${owner}"]`) : dialogOpener;
   dialogOpener = null;
   if (pendingSheet && !leaving && state && state.phase !== 'playing') {
     showDialog(state.phase === 'finished' ? 'final' : 'result', undefined, source, false);

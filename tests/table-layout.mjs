@@ -18,7 +18,7 @@ async function mount() {
     { tiles: ['s4', 's4', 's4', 's4'], concealed: true },
     { tiles: ['z1', 'z1', 'z1', 'z1'], calledIndex: 1 },
   ];
-  window.showTable = (discards, openSeat) => {
+  window.showTable = (discards, openSeat, remaining = discards < 6 ? 69 : 7) => {
     const players = ['あなた', '紅狐', '白鶴', '夜梟'].map((name, id) => ({
       id, name, wind: '東南西北'[id], score: 25000, riichi: id === 0 && openSeat !== 0,
       concealedCount: id === openSeat ? 1 : 14,
@@ -31,8 +31,8 @@ async function mount() {
     }));
     const hand = sample.slice(0, openSeat === 0 ? 1 : 13);
     const state = {
-      hand, players, turn: 1, roundWind: '東', handNumber: 1, remaining: discards < 6 ? 69 : 7,
-      dora: ['z5'], honba: 1, riichiSticks: 2, drawn: 'z1', phase: 'playing',
+      hand, players, turn: 1, roundWind: '東', handNumber: 1, remaining,
+      dora: discards < 6 ? ['z5'] : ['z7', 'm9', 'p0', 's4', 's4'], honba: 1, riichiSticks: 2, drawn: 'z1', phase: 'playing',
       actions: hand.map((tile, i) => ({ tile, type: 'discard', id: 'discard-' + i })),
     };
     document.querySelector('#felt').innerHTML = feltHTML(state, { player: 2 });
@@ -51,20 +51,18 @@ function checkGeometry() {
   const playerTiles = collect('.hand .mj-tile,.own-melds .mj-tile');
   const players = collect('.opponent-hand i,.opponent-hand .meld .mj-tile');
   const rivers = collect('.river .mj-tile');
-  const walls = collect('.wall-stack i');
   const controls = collect('#felt .nameplate,.dora,.compass');
   const collide = (a, b) => a.some(first => b.some(second => overlap(first, second)));
   const viewport = { left: 0, right: innerWidth, top: 0, bottom: innerHeight };
   const check = {
-    'all faces lie on felt': [...players, ...rivers, ...walls].every(face => inside(face, felt)),
+    'all faces lie on felt': [...players, ...rivers].every(face => inside(face, felt)),
     'entire human hand is visible': playerTiles.every(face => inside(face, viewport)),
     'seat badges and indicators clear all racks': !collide(players, controls),
     'rivers clear the centre console and badges': !collide(rivers, controls),
     'opponents and discards are distinct': !collide(rivers, players),
-    'walls have their own space': !collide(walls, players) && !collide(walls, rivers),
     'each seat has a visible score': nodes('.table-score').length === 4 && collect('.table-score').length === 4,
     'opponents reveal only public melds': !document.querySelector('.concealed [data-face],.concealed svg'),
-    'all five indicator slots remain visible': collect('.dora-line .mj-tile').length === 5,
+    'every revealed dora fits in its panel': collect('.dora-line .mj-tile').every(face => inside(face, bounds(document.querySelector('.dora')))),
   };
   const seats = nodes('.river');
   for (let a = 0; a < seats.length; a++) {
@@ -87,16 +85,18 @@ try {
       await page.goto(server.resolvedUrls.local[0]);
       await page.locator('body[data-screen="title"] #foyer button').first().waitFor();
       await page.evaluate(mount);
+      for (const remaining of [70, 35, 34, 1, 0]) {
+        await page.evaluate(n => window.showTable(2, -1, n), remaining);
+        assert.equal(await page.locator('.round-display strong').innerText(), String(remaining));
+      }
       for (const [width, height] of sizes) {
         await page.setViewportSize({ width, height });
         for (const [count, openSeat] of [[2, -1], [23, 0], [23, 1], [23, 2], [23, 3]]) {
           await page.evaluate(([n, seat]) => window.showTable(n, seat), [count, openSeat]);
           assert.deepEqual(await page.evaluate(checkGeometry), [], name + ' ' + width + '×' + height + ' / open seat ' + openSeat);
-          if (count === 2) {
-            const liveCount = await page.locator('.wall-stack').evaluateAll(nodes =>
-              nodes.reduce((sum, el) => sum + Number(el.style.getPropertyValue('--depth')), 0));
-            assert.equal(liveCount, 69);
-          }
+          assert.equal(await page.locator('.round-display strong').innerText(), count === 2 ? '69' : '7');
+          assert.deepEqual(await page.locator('.dora-line [data-face]').evaluateAll(nodes => nodes.map(n => n.dataset.face)),
+            count === 2 ? ['z6'] : ['z5', 'm1', 'p6', 's5', 's5']);
         }
       }
       console.log(name + ' passed upright, called, stacked and four-row table layouts at ' + sizes.length + ' viewport sizes');

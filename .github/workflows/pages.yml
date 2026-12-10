@@ -23,7 +23,7 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps chromium firefox webkit
       - name: Verify cold loading, retries and checkpoint recovery
         run: node tests/loading.mjs
         env:
@@ -33,9 +33,11 @@ jobs:
         env:
           BROWSERS: chromium
       - name: Verify riichi, winning hands and narration
-        run: node tests/presentation.mjs && node tests/win-show.mjs && node tests/table-layout.mjs
+        run: node tests/presentation.mjs && node tests/win-show.mjs
         env:
           BROWSERS: chromium
+      - name: Verify tile art, melds, discards and table geometry across browsers
+        run: node tests/tile-art.mjs && node tests/meld-layout.mjs && node tests/river-stability.mjs && node tests/table-layout.mjs
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:

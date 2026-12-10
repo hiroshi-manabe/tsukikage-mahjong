@@ -29,6 +29,7 @@
 - 卓の上の「鳴有」を押すと「鳴無」になり、チー・ポン・大明槓を見送ります。ロンやツモは引き続き選べます。「自動和了」を入れると和了を自動で宣言します。
 - 白・發・中や自風・場風だけを鳴きたいときは、卓上メニューで「鳴有を役牌だけにする」を入れます。卓のスイッチで「役鳴」と「鳴無」を切り替えられます。
 - 「役一覧」には翻数、門前条件、食い下がり、牌姿の例を収録しています。「遊び方」ではフリテンや食い替えも確認できます。
+- 卓の中央に残り枚数、左上に実際のドラを表示します。左上を押すと、めくれた表示牌と対応するドラを見比べられます。手牌の金色の印は赤ドラを含むドラです。
 - 「捨て牌」または各席の点数を押すと、その席の河を拡大して、鳴かれた牌も含めて順番に確認できます。
 - 卓の右上の拡大ボタンで手牌と卓を画面いっぱいに表示できます。キーボードでは Tab で手牌へ移り、左右キーで牌を選び、Enter で打牌します。
 
@@ -55,6 +56,8 @@
 ## 参考にした麻雀ゲーム
 
 鳴き設定について、セガNET麻雀 MJ、雀魂、電脳麻将の操作を比較しました。鳴無と役鳴で見送る牌の範囲、ロンが重なったときの扱いをまとめています。[鳴き設定の比較と操作](docs/call-controls.md)
+
+牌画、鳴いた牌の向き、河の固定配置、山とドラの見せ方は[牌と卓の比較](docs/tiles-and-table.md)にまとめました。
 
 牌の遠近感、河の見やすさ、役名と音声のタイミングについては、公式の対局・和了画面を比較し、旧版からの牌サイズの変化を測りました。[対局卓と和了演出の比較](docs/table-presentation.md)
 
@@ -89,7 +92,7 @@ Set `BROWSERS=webkit` to select one browser or `SMOKE_URL` to test a deployed bu
 ## Credits
 
 - Game logic and opponents use Satoshi Kobayashi’s [majiang-core](https://github.com/kobalab/majiang-core) and [majiang-ai](https://github.com/kobalab/majiang-ai). [Dependency notices](third_party/notices.md)
-- Tile faces are adapted from FluffyStuff’s public-domain artwork. [Tile credits](third_party/tiles.md)
+- Japanese calligraphy and the peacock on the one of bamboo are adapted from Majandofu. The coin and bamboo engravings were drawn for this game. [Tile credits](third_party/tiles.md)
 - The four seat voices and the Japanese yaku announcer use **VOICEVOX Nemo**. The audio files have separate usage and redistribution terms. [Audio credits and terms](third_party/audio.md)
 - Table music uses PeriTune’s “Oboro” (CC BY 4.0) and Kimiko Ishizaka’s Open Goldberg recording of Bach’s Aria (CC0 1.0). [Music credits and sources](third_party/music.md)
 - The title illustration, room prints, woven table surface and player portraits were generated for this game. [Artwork details](docs/artwork.md)

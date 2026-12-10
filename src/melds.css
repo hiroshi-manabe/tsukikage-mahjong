@@ -1,0 +1,73 @@
+/* Exposed sets rest on the same table plane as the standing racks. Rotating
+   the complete solid keeps the upper face above the viewer-facing edge at
+   every seat. The scoring sheet uses the unprojected tile illustrations. */
+.opponent-hand { --meld-width: calc(var(--tile-w) * .91); }
+/* Leave a sightline past the last upright tile to the first exposed face. */
+.opponent-hand .concealed:not(:empty) + .meld { margin-inline-start: calc(var(--tile-w) * .5); }
+.own-melds { --meld-width: var(--tile-w); }
+.own-melds .meld {
+  transform: rotateX(38deg);
+  transform-origin: bottom center;
+  transform-style: preserve-3d;
+}
+.own-melds:has(.stacked-kan) { min-height: calc(var(--meld-width) * 1.82); }
+.meld .stacked-kan { transform-style: preserve-3d; }
+.meld-piece {
+  --length: calc(var(--meld-width) * 1.34);
+  --thickness: calc(var(--meld-width) * .63);
+  --sole: #bc823b;
+  --backing: #deb16a;
+  --seam: #a47f4b;
+  --body: #d9d1b6;
+  --rim: #f0ead3;
+  --profile: var(--sole) 0%, var(--backing) 27%, var(--seam) 30%, var(--body) 33%, var(--rim) 95%, #cbc2a7 100%;
+  display: block;
+  flex: none;
+  position: relative;
+  width: var(--meld-width);
+  height: var(--length);
+  transform-style: preserve-3d;
+  border-radius: calc(var(--meld-width) * .075);
+  box-shadow: 0 1px 3px #06191380;
+}
+.meld-piece.face-down {
+  --profile: #c8c0a4 0%, #ede7d0 57%, #d8cdb0 68%, var(--seam) 71%, var(--backing) 75%, #dca047 100%;
+}
+.meld-piece.sideways { width: var(--length); height: var(--meld-width); }
+.meld .meld-piece > .mj-tile {
+  --mj-width: var(--meld-width);
+  --mj-depth: 0px;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: translateZ(var(--thickness));
+  background: none;
+  box-shadow: none;
+}
+.meld-piece > i {
+  display: block;
+  position: absolute;
+  box-sizing: border-box;
+  border-radius: max(.65px, calc(var(--meld-width) * .048));
+  box-shadow: inset 0 0 1px #877a58;
+}
+.meld-edge {
+  bottom: 0;
+  width: 100%;
+  height: var(--thickness);
+  transform-origin: bottom;
+  transform: rotateX(-90deg);
+  background: linear-gradient(0deg, var(--profile));
+}
+.meld-edge.far { bottom: 100%; }
+.meld-end {
+  top: 0;
+  width: var(--thickness);
+  height: 100%;
+  transform-origin: left center;
+  transform: rotateY(-90deg);
+  background: linear-gradient(#695b4214, #695b4214), linear-gradient(90deg, var(--profile));
+}
+.meld-end.left { left: 0; }
+.meld-end.right { left: 100%; }

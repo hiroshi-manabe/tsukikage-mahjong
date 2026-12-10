@@ -1,7 +1,5 @@
 ## Tile faces
 
-The 37 tile faces in `public/tiles/faces.svg` are adapted from the “Regular” design in [Riichi Mahjong Tiles by FluffyStuff](https://github.com/FluffyStuff/riichi-mahjong-tiles/tree/26e127ba2117f45cdce5ea0225748cc0cfad3169/Regular). The vector artwork was optimized, recolored and assembled into SVG symbols. The tile bodies and backs are drawn with CSS.
+The character-suit inscriptions, the six inked honors and the peacock on the one of bamboo are adapted from the large, flat Japanese tiles in the Majandofu (麻雀豆腐) vector sheet. Their Bézier outlines were extracted from the PDF, optically centered and recolored for the game. Majandofu retains the copyright and expressly permits image editing and both personal and commercial use. The publisher welcomes attribution. [Source and usage terms](https://majandofu.com/mahjong-images) · [Original vector sheet](https://majandofu.com/docs/mahjong-images/pai-simple.pdf)
 
-The [original license](https://github.com/FluffyStuff/riichi-mahjong-tiles/blob/26e127ba2117f45cdce5ea0225748cc0cfad3169/LICENSE.md) reads:
-
-> This work is in the public domain. For more information, visit https://creativecommons.org/publicdomain/zero/1.0/.
+The chrysanthemum on the one of circles, the small coin rosettes, the jointed bamboo stems and the red-five dimples were drawn for this game. Rivers, indicators and exposed sets use simpler engravings so their small circles and bamboo joints remain distinct. The white dragon has an entirely unmarked playing surface. The ivory body and amber backing are rendered separately in CSS. The vector atlas is self-hosted in `public/tiles/faces.svg`.

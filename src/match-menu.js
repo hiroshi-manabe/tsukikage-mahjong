@@ -1,8 +1,9 @@
 import { icon } from './icons.js';
 import { escape, scoresHTML, switchRow } from './table.js';
-import { tile } from './tiles.js';
+import { tile, tileName } from './tiles.js';
+import { bonusTile } from './dora.js';
 
-export const menuTitles = { 'table-menu': '卓上メニュー', rivers: '捨て牌', journal: '対局記録' };
+export const menuTitles = { 'table-menu': '卓上メニュー', rivers: '捨て牌', dora: 'ドラと表示牌', journal: '対局記録' };
 function tool(cmd, glyph, label, cls = '') {
   return `<button class="rail-tool ${cls}" data-cmd="${cmd}" aria-label="${label}" title="${label}">${icon(glyph)}<span>${label}</span></button>`;
 }
@@ -29,6 +30,14 @@ export function updateRail(prefs) {
 }
 export function menuHTML(name, state, prefs, log, tab, seat) {
   if (name === 'journal') return scoresHTML(state, log, tab);
+  if (name === 'dora') {
+    const rows = state.dora.map(indicator => {
+      const bonus = bonusTile(indicator);
+      return `<tr><td>${tile(indicator)}<span>${tileName(indicator)}</span></td><td aria-hidden="true">→</td><td>${tile(bonus)}<strong>${tileName(bonus)}</strong></td></tr>`;
+    }).join('');
+    return `<table class="dora-guide"><thead><tr><th scope="col">表示牌</th><td></td><th scope="col">ドラ</th></tr></thead><tbody>${rows}</tbody></table>
+      <p class="dora-note">手牌の金色の印は赤ドラを含むドラです。表示牌の次の牌は1枚につき1翻。同じ表示牌が2枚なら、そのドラは1枚で2翻になります。和了には別に役が必要です。</p>`;
+  }
   if (name === 'rivers') {
     const player = state.players[seat];
     const tabs = state.players

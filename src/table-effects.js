@@ -11,37 +11,21 @@ export function clearEffects() {
   document.getElementById('table-fx').replaceChildren();
 }
 
-function placeTile(state) {
+function animateDraw(player) {
   if (reduce.matches) return;
-  const { type, player } = state.event;
-  const dropped = type === 'discard' || type === 'riichi';
-  const selector = dropped
-    ? `.river-anchor.seat-${player} .latest-tile`
-    : player === 0
-      ? '.hand .drawn .mj-tile'
-      : `.rack-anchor.seat-${player} .concealed .mj-tile:last-child`;
-  const target = document.querySelector(selector);
-  if (!target) return;
-  // Individual translate leaves the seat's camera and tile orientation intact.
-  target.animate(
-    dropped
-      ? [
-          { translate: '6px 25px', opacity: 0.6 },
-          { translate: '0 -2px', offset: 0.76 },
-          { translate: '0 0', opacity: 1 },
-        ]
-      : [
-          { translate: '9px -7px', opacity: 0.25 },
-          { translate: '0 0', opacity: 1 },
-        ],
-    { duration: dropped ? 170 : 150, easing: 'ease-out' },
+  const selector = player === 0
+    ? '.hand .drawn .mj-tile'
+    : `.rack-anchor.seat-${player} .concealed .mj-tile:last-child`;
+  document.querySelector(selector)?.animate(
+    [{ translate: '9px -7px', opacity: 0.25 }, { translate: '0 0', opacity: 1 }],
+    { duration: 150, easing: 'ease-out' },
   );
 }
 
 export function playTableEvent(state) {
   const { type, player } = state.event;
   if (type === 'deal' || state.phase !== 'playing') clearEffects();
-  if (['draw', 'discard', 'riichi'].includes(type)) placeTile(state);
+  if (type === 'draw') animateDraw(player);
   if (!calls[type] || document.hidden) return;
   clearEffects();
   const fx = document.getElementById('table-fx');

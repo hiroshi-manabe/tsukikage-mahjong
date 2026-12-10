@@ -75,18 +75,20 @@
 .stick.honba::after { background: #363832; box-shadow: 4px 0 #363832, -4px 0 #363832; width: 2px; height: 2px; }
 
 /* The four rivers start at successive corners of the centre console.
-   Reserve the actual number of rows on each side before choosing tile size. */
+   Reserve space for five rows from the first discard. Only the viewport sizes the tiles. */
 .ground {
   --hub: clamp(74px, min(15.6cqw, 24cqh), 165px);
   --cy: 54cqh;
   --side-room: max(11.5cqw, 20cqh);
   --far-room: clamp(63px, 13.8cqh, 113px);
   --edge-gap: clamp(7px, 1.2cqh, 12px);
+  --across-rows: 5;
+  --across-banks: 1;
   --river-w: min(7.4cqw, 9cqh, 62px,
-    calc((50cqw - var(--side-room) - var(--hub) / 2 - 7px) / (var(--side-rows) * 1.46)),
-    calc((50cqw + var(--hub) / 2 - var(--side-room) - 7px) / 6.58),
-    calc((var(--cy) - var(--far-room) - var(--hub) * .42 - 11px) / (var(--far-rows) * 1.22)),
-    calc((100cqh - var(--cy) - var(--hub) * .42 - 13px) / (var(--near-rows) * 1.22)),
+    calc((50cqw - var(--side-room) - var(--hub) / 2 - 7px) / (5 * 1.49)),
+    calc((50cqw + var(--hub) / 2 - var(--side-room) - calc(var(--across-banks) * 8px)) / (var(--across-banks) * 6.34)),
+    calc((var(--cy) - var(--far-room) - var(--hub) * .42 - 11px) / (var(--across-rows) * 1.26)),
+    calc((100cqh - var(--cy) - var(--hub) * .42 - 13px) / (var(--across-rows) * 1.26)),
     calc((var(--cy) - var(--far-room) + var(--hub) * .42 - 8px) / 5.6),
     calc((100cqh - var(--cy) + var(--hub) * .42 - 10px) / 5.6));
   position: absolute;
@@ -160,7 +162,14 @@
   flex-direction: column;
   gap: 1px;
 }
-.river-row { display: flex; align-items: flex-end; gap: 1px; width: max-content; }
+.river-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 1px;
+  width: max-content;
+  /* A sideways first discard must keep the upright row pitch. */
+  height: calc(var(--tile-w) * 1.34 + max(1.6px, var(--tile-w) * .15));
+}
 .river .mj-tile {
   --mj-depth-ratio: .15;
   background: linear-gradient(108deg, #a99f7e, #dfd4b6 15%, #c6bca0 70%, #a3987b);
@@ -170,11 +179,10 @@
   box-shadow: inset 1px 1.5px 1px #fffdf3, inset -1px -1.5px 1px #aaa387;
   background: linear-gradient(142deg, #fffef1 5%, #f6f2dd 65%, #e5dfc4);
 }
-.river .latest-tile .mj-tile__face { box-shadow: inset 0 0 4px 2px #e7aa48; }
+.river .latest-tile { outline: 2px solid #e7aa48; outline-offset: 0; z-index: 1; }
 .river-anchor.seat-1 .mj-tile__face { inset: 0 0 0 var(--mj-depth); }
 .river-anchor.seat-2 .mj-tile__face { inset: var(--mj-depth) 0 0; }
 .river-anchor.seat-3 .mj-tile__face { inset: 0 var(--mj-depth) 0 0; }
-.latest-tile .mj-tile__face { outline: 2px solid #e7aa48; outline-offset: -1px; box-shadow: inset 0 0 6px #d18a3299; }
 .shade-discards .tsumogiri .mj-tile__face { filter: brightness(.83); }
 .bet-anchor > .stick { position: absolute; left: calc(var(--hub) * -.24); top: calc(var(--hub) / 2 + 2px); width: calc(var(--hub) * .48); height: max(3px, calc(var(--hub) * .032)); }
 
@@ -250,6 +258,11 @@
   z-index: 1;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
+  /* Calls, waits and exposed melds can change every turn. Give the felt a
+     fixed boundary so a rack update cannot displace the four rivers. */
+  --hand-row: calc(min(6.8vw, 8.9svh, 91px) * 1.53);
+  --action-row: 36px;
+  grid-template-rows: var(--action-row) var(--hand-row);
   align-items: center;
   gap: 7px 10px;
   padding: 7px clamp(8px, 2vw, 30px) max(7px, env(safe-area-inset-bottom));
@@ -289,7 +302,8 @@
 .hand-state .icon { color: #b9b69b; width: 14px; height: 14px; }
 .warning { color: #ecc38c; }
 .waits, .call-tiles { display: inline-flex; align-items: center; gap: 1px; --tile-w: 14px; }
-.call-actions { display: flex; gap: 5px; align-items: center; justify-content: flex-end; flex-wrap: wrap; }
+.call-actions { display: flex; gap: 5px; align-items: center; overflow-x: auto; min-width: 0; }
+.call-actions .call-btn { flex: none; white-space: nowrap; }
 .call-actions:empty { display: none; }
 .call-btn {
   display: inline-flex;
@@ -321,14 +335,6 @@
   gap: clamp(.4px, .12cqw, 1.8px);
   --tile-w: min(6.8cqw, 8.9svh, 91px);
   --mj-depth-ratio: .19;
-}
-.hand .mj-tile {
-  background: linear-gradient(0deg, #986632 0, #cc9a54 13%, #b28e56 20%, #d0c5a6 26%, #ebe2c7 66%, #e2d9bc);
-  box-shadow: inset 1px -1px 1px #867456ad, inset -2px 0 1px #a69979, 1px 3px 3px #081311bf;
-}
-.hand .mj-tile__face {
-  background: linear-gradient(145deg, #fffef5 9%, #faf8e9 50%, #eee8cf);
-  box-shadow: inset 1px 2px 1px #fffefa, inset -1px -1px 1px #b1a989;
 }
 .hand-tile {
   display: inline-flex;
@@ -374,28 +380,31 @@
   .call-actions { gap: 3px; }
   .call-btn { font-size: 12px; padding: 5px 7px; }
 }
+/* Wide tables have room beside the first eighteen near/far discards.
+   Reserve both banks even when only the first has tiles. */
+@container (min-aspect-ratio: 17/10) {
+  .ground { --across-rows: 3; --across-banks: 2; }
+  .river-anchor.seat-0 .river, .river-anchor.seat-2 .river {
+    display: grid;
+    grid-template-rows: repeat(3, auto);
+    grid-auto-flow: column;
+    gap: 1px 5px;
+  }
+}
 @container (max-height: 375px) and (min-aspect-ratio: 17/10) {
   .ground {
     --hub: clamp(51px, 21cqh, 80px);
     --side-room: 12.5cqw;
-    --far-room: clamp(29px, 13cqh, 47px);
+    --far-room: max(41px, 19cqh);
     --cy: 55cqh;
     --edge-gap: 5px;
     --river-w: min(4.5cqw, 10.5cqh, 35px,
-      calc((50cqw - var(--side-room) - var(--hub) / 2 - 7px) / (var(--side-rows) * 1.46)),
-      calc((50cqw + var(--hub) / 2 - var(--side-room) - 12px) / (var(--banks) * 6.65)),
-      calc((var(--cy) - var(--far-room) - var(--hub) * .42 - 6px) / (min(2, var(--far-rows)) * 1.22)),
-      calc((100cqh - var(--cy) - var(--hub) * .42 - 10px) / (min(2, var(--near-rows)) * 1.22)),
+      calc((50cqw - var(--side-room) - var(--hub) / 2 - 7px) / (5 * 1.49)),
+      calc((50cqw + var(--hub) / 2 - var(--side-room) - 12px) / (2 * 6.65)),
+      calc((var(--cy) - var(--far-room) - var(--hub) * .42 - 6px) / (3 * 1.26)),
+      calc((100cqh - var(--cy) - var(--hub) * .42 - 10px) / (3 * 1.26)),
       calc((var(--cy) - 17cqh + var(--hub) * .42) / 5.6),
       calc((100cqh - var(--cy) + var(--hub) * .42 - 8px) / 5.6));
-  }
-  /* Keep the six-tile order. In a very short window the next pair of rows
-     continues beside the first twelve, using the otherwise empty width. */
-  .river-anchor.seat-0 .river, .river-anchor.seat-2 .river {
-    display: grid;
-    grid-template-rows: repeat(2, auto);
-    grid-auto-flow: column;
-    gap: 1px 5px;
   }
   .rack-anchor.seat-2 { --tile-w: min(4cqw, 8cqh); top: calc(var(--tile-w) * 1.35 + 4px); }
   .rack-anchor.seat-1, .rack-anchor.seat-3 { --tile-w: min(4cqw, 5.8cqh); top: 52%; }
@@ -415,7 +424,7 @@
   .table-counters .stick { width: 12px; height: 3px; }
 }
 @media (orientation: landscape) and (max-height: 550px) {
-  .rack { padding: 3px 9px max(4px, env(safe-area-inset-bottom)); gap: 4px; }
+  .rack { --action-row: 25px; padding: 3px 9px max(4px, env(safe-area-inset-bottom)); gap: 4px; }
   .rack .nameplate .portrait { height: 20px; width: 19px; }
   .rack .table-score { font-size: 12px; }
   .rack .seat-name, .turn-message, .hand-state { font-size: 10px; }
@@ -424,8 +433,15 @@
 }
 @media (max-width: 620px) {
   .rack { gap: 5px; padding: 5px 5px max(7px, env(safe-area-inset-bottom)); }
-  .rack-foot:has(.call-btn) { grid-column: 1 / -1; grid-row: 2; justify-content: space-between; }
-  .rack:has(.call-btn) .rack-pieces { grid-row: 3; }
+}
+@media (max-width: 620px) and (orientation: portrait) {
+  .rack { grid-template-columns: auto minmax(0, 1fr); grid-template-rows: 28px 32px var(--hand-row); }
+  .rack-header, .rack-foot { display: contents; }
+  .rack-header .nameplate { grid-area: 1 / 1; }
+  .rack-foot .hand-state { grid-area: 1 / 2; justify-self: end; }
+  .turn-message { grid-area: 2 / 1; }
+  .call-actions { grid-area: 2 / 2; justify-self: end; max-width: 100%; }
+  .rack-pieces { grid-row: 3; }
 }
 @media (prefers-reduced-motion: reduce) {
   .hand-tile { transition: none; }
@@ -440,66 +456,22 @@
 @container (max-aspect-ratio: 6/5) {
   .ground {
     --side-room: min(16.6cqw, 113px);
-    --far-room: min(17cqh, 138px);
+    --far-room: clamp(106px, 17cqh, 138px);
     --river-w: min(7.4cqw, 8.5cqh, 54px,
-      calc((50cqw - var(--side-room) - var(--hub) / 2 - 8px) / (min(2, var(--side-rows)) * 1.56)),
+      calc((50cqw - var(--side-room) - var(--hub) / 2 - 8px) / (3 * 1.56)),
       calc((50cqw + var(--hub) / 2 - var(--side-room) - 10px) / 6.65),
-      calc((var(--cy) - var(--far-room) - var(--hub) * .42 - 11px) / (var(--far-rows) * 1.28)),
-      calc((100cqh - var(--cy) - var(--hub) * .42 - 13px) / (var(--near-rows) * 1.28)),
-      calc((var(--cy) - var(--far-room) + var(--hub) * .42 - 10px) / (var(--banks-v) * 5.64)),
-      calc((100cqh - var(--cy) + var(--hub) * .42 - 19px) / (var(--banks-v) * 5.64)));
+      calc((var(--cy) - var(--far-room) - var(--hub) * .42 - 11px) / (5 * 1.28)),
+      calc((100cqh - var(--cy) - var(--hub) * .42 - 13px) / (5 * 1.28)),
+      calc((var(--cy) - var(--far-room) + var(--hub) * .42 - 10px) / (2 * 5.64)),
+      calc((100cqh - var(--cy) + var(--hub) * .42 - 19px) / (2 * 5.64)));
   }
   .river-anchor.seat-1 .river, .river-anchor.seat-3 .river {
-    display: grid; grid-template-rows: repeat(2, auto); grid-auto-flow: column; gap: 1px 5px;
+    display: grid; grid-template-rows: repeat(3, auto); grid-auto-flow: column; gap: 1px 5px;
   }
   .rack-anchor.seat-2 { top: calc(clamp(53px, 9.5cqh, 82px) + var(--tile-w) * 1.32); }
   .rack-anchor.seat-1, .rack-anchor.seat-3 { --tile-w: min(4.8cqw, 6.1cqh, 35px); }
   .rack-anchor.seat-1 { right: min(8.8cqw, 70px); --rotation: -93deg; --side-tilt: 10deg; }
   .rack-anchor.seat-3 { left: min(8.8cqw, 70px); --rotation: 93deg; --side-tilt: -10deg; }
-}
-.wall { display: none; }
-@container (min-width: 960px) and (min-height: 376px) and (min-aspect-ratio: 9/5) {
-  .wall { display: block; --wall-w: min(2.4cqw, 3.5cqh, 31px); }
-  .ground.has-far-wall { --far-room: 23.7cqh; }
-  .wall-run {
-    position: absolute;
-    display: flex;
-    justify-content: flex-end;
-    width: calc(var(--wall-w) * 17);
-    transform: translate(-50%, -50%) rotateX(47deg) rotateZ(var(--wall-angle));
-    transform-style: preserve-3d;
-  }
-  .wall-run.seat-2 { --wall-angle: 180deg; left: 50%; top: 21.2%; }
-  .wall-run.seat-3 { --wall-angle: -82deg; left: 19.5%; top: 54%; }
-  .wall-run.seat-1 { --wall-angle: 82deg; left: 80.5%; top: 54%; }
-  .wall-stack {
-    --rise: calc(var(--wall-w) * .61 * var(--depth));
-    position: relative;
-    flex: none;
-    width: var(--wall-w);
-    height: calc(var(--wall-w) * 1.34);
-    transform-style: preserve-3d;
-    box-shadow: 1px 3px 4px #0a191286;
-  }
-  .wall-stack > i { position: absolute; display: block; border-radius: 2px; }
-  .wall-cap {
-    inset: 0;
-    transform: translateZ(var(--rise));
-    background: linear-gradient(145deg, #e4ac58, #cb8e40 85%);
-    box-shadow: inset 1px 1px 1px #f4cc83, inset -1px -1px 1px #94612b;
-  }
-  .wall-end, .wall-lip {
-    background: repeating-linear-gradient(0deg, #aa9c77 0, #d4c9aa calc(var(--wall-w) * .05), #e7dcbb calc(var(--wall-w) * .36), #a17b45 calc(var(--wall-w) * .37), #cf974c calc(var(--wall-w) * .46), #b7803c calc(var(--wall-w) * .61));
-    box-shadow: inset -1px 0 1px #796b4b9c;
-  }
-  .wall-lip { width: 100%; height: var(--rise); bottom: 0; transform-origin: bottom; transform: rotateX(-90deg); }
-  .wall-lip.back { bottom: 100%; }
-  .wall-end {
-    top: 0; width: var(--rise); height: 100%; transform-origin: left center; transform: rotateY(-90deg);
-    background: repeating-linear-gradient(90deg, #a29470 0, #d1c5a6 calc(var(--wall-w) * .05), #e0d6b4 calc(var(--wall-w) * .36), #946f3c calc(var(--wall-w) * .37), #bd843c calc(var(--wall-w) * .46), #bd833a calc(var(--wall-w) * .61));
-  }
-  .wall-end.left { left: 0; }
-  .wall-end.right { left: 100%; }
 }
 @container (min-width: 621px) and (min-height: 376px) {
   .dora { display: grid; grid-template-columns: auto auto; align-items: center; gap: 3px 8px; }
@@ -509,6 +481,7 @@
   .table-counters .stick { width: 15px; }
 }
 @media (max-width: 500px) and (min-height: 690px) and (orientation: portrait) {
+  .rack { --hand-row: calc(2 * max(44px, min(12.2vw, 5.2svh, 49px) * 1.53) + 2px); }
   .rack-pieces { display: flex; flex-wrap: wrap; gap: 2px; }
   .rack-pieces .hand { display: contents; --tile-w: min(12.2cqw, 5.2svh, 49px); }
   .rack-pieces .hand-tile { min-height: 44px; }
@@ -518,4 +491,32 @@
 @container (min-width: 621px) and (max-width: 960px) and (min-aspect-ratio: 6/5) and (min-height: 376px) {
   .dora-line { --tile-w: min(1.95cqw, 3.2cqh); }
   .dora { padding: 4px; column-gap: 5px; }
+}
+
+.dora-inspect {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+}
+.dora-name { color: #fff1c8; margin-inline-start: .25em; letter-spacing: normal; }
+.dora-inspect .icon { width: .85em; height: .85em; }
+.dora-inspect::after { content: ''; position: absolute; inset: 0; }
+.dora:has(.dora-inspect:focus-visible) { outline: 2px solid #ffe297; outline-offset: 2px; }
+.dora:hover .dora-inspect { color: #fff4ce; }
+.hand-tile.hand-dora::after {
+  content: '';
+  position: absolute;
+  inset: auto 19% 1.8%;
+  height: clamp(2px, .5cqw, 4px);
+  border-radius: 4px;
+  background: linear-gradient(90deg, #c08b36, #fff3a3 40%, #f7ce67 75%, #b17b2a);
+  box-shadow: 0 0 0 1px #75480e, 0 0 3px #ffd981;
+  pointer-events: none;
+}
+@container (max-width: 440px) {
+  .dora-line:has(> :nth-child(4)) { --tile-w: min(4.1cqw, 16px); gap: 0; }
 }
