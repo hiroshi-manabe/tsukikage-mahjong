@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import test from 'node:test';
 import { roundResult, WINDS } from '../src/engine/presentation.js';
 import { yakuClip } from '../src/yaku-voice.js';
@@ -29,6 +29,9 @@ test('every scored Japanese label and dora count has a distinct narration cue', 
     const cue = yakuClip(item);
     assert.ok(cue, `missing ${item.name} ${item.han}`);
     assert.ok(cue[0] >= 0 && cue[1] > 200, `empty cue for ${item.name}`);
+    const individual = new URL(`../public/audio/yaku/${cue[2]}.mp3`, import.meta.url);
+    const bytes = statSync(individual).size;
+    assert.ok(bytes > 1000 && bytes < 20000, `unexpected recording size for ${item.name}`);
     return cue;
   }).sort((a, b) => a[0] - b[0]);
   for (let i = 1; i < cues.length; i++) {

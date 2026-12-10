@@ -166,6 +166,7 @@ function renderRack() {
 function renderTable() {
   if (!state) return;
   $('.table-type').textContent = lengths[rules.length];
+  $('#felt').removeAttribute('aria-busy');
   $('#felt').classList.toggle('shade-discards', prefs.shadeDiscards);
   $('#felt').innerHTML = feltHTML(state, lastDiscard);
   renderRack();
@@ -301,6 +302,9 @@ function receive(next) {
   state = next;
   rules = next.rules || rules;
   if (fresh) {
+    if (!wasRestored && !leaving && next.phase === 'result' && next.result?.yaku.length) {
+      sound.prepareYaku(next.result.yaku);
+    }
     selected = null;
     riichi = false;
     reportEvent(next, restoring);
@@ -327,6 +331,7 @@ function receive(next) {
 
 function start(resume) {
   setScreen('table');
+  void document.fonts.load("32px 'Tsukikage Ink'", '立直').catch(() => {});
   $('#foyer').replaceChildren();
   match?.dispose();
   clearEffects();
@@ -343,7 +348,9 @@ function start(resume) {
   let awaitingNewDeal = !resume;
   clearTimeout(introTimer);
   delete $('#felt').dataset.intro;
-  $('#felt').innerHTML = '<div class="loading">配牌中…</div>';
+  $('.table-type').textContent = lengths[(resume?.rules || rules).length];
+  $('#felt').setAttribute('aria-busy', 'true');
+  $('#felt').innerHTML = `<div class="loading">${resume ? '局面を復元中…' : '配牌中…'}</div>`;
   $('#rack').innerHTML = '';
   match = createMatch(
     { rules, names, speedMs: speedMs[prefs.speed], resume },

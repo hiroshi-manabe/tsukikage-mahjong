@@ -1,4 +1,5 @@
 import './table-effects.css';
+import { duelArt } from './duel-art.js';
 import { escape } from './table.js';
 
 const calls = { chi: ['吃', 'チー'], pon: ['碰', 'ポン'], kan: ['槓', 'カン'], riichi: ['立直', 'リーチ'] };
@@ -48,7 +49,7 @@ export function playTableEvent(state) {
   const [brush, kana] = calls[type];
   if (type === 'riichi') {
     fx.innerHTML = `<div class="riichi-sweep actor-${player}"><div class="riichi-print">
-      <img src="${import.meta.env.BASE_URL}art/duel-${player}.webp" alt=""><div class="riichi-sumi"></div>
+      ${duelArt(player, 'riichi-art')}<div class="riichi-sumi"></div>
       <div class="riichi-writing"><small>${escape(actor.wind)}家　${escape(actor.name)}</small><strong>立直</strong><span>リーチ</span></div>
       <i class="riichi-stick"></i></div></div>`;
   } else {

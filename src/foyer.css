@@ -38,7 +38,11 @@
   pointer-events: none;
 }
 .title-landscape {
-  background: #0e2227 url('/art/salon-night.webp') 66% center/cover no-repeat;
+  background-color: #0e2227;
+  background-image: url('/art/salon-night.webp'), url('./art/salon-preview.webp?inline');
+  background-size: cover;
+  background-position: 66% center;
+  background-repeat: no-repeat;
   animation: salon-reveal 1.25s ease-out both;
 }
 .title-landscape::after {
@@ -425,14 +429,14 @@
   transition: transform 0.3s;
 }
 .room-art-single {
-  background-image: url('/art/room-single.webp');
+  background-image: url('/art/room-single.webp'), url('./art/room-single-preview.webp?inline');
   background-position: center 36%;
 }
 .room-art-east {
-  background-image: url('/art/room-east.webp');
+  background-image: url('/art/room-east.webp'), url('./art/room-east-preview.webp?inline');
 }
 .room-art-south {
-  background-image: url('/art/room-south.webp');
+  background-image: url('/art/room-south.webp'), url('./art/room-south-preview.webp?inline');
   background-position: center 36%;
 }
 .room-art::after {

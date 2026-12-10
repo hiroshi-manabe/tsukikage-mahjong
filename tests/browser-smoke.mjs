@@ -21,6 +21,7 @@ function command(page, name) {
 
 async function screen(page, name) {
   await page.locator(`body[data-screen="${name}"]`).waitFor();
+  if (name === 'table') await page.locator('.table-score').first().waitFor();
 }
 
 async function saved(page, key) {
@@ -130,7 +131,7 @@ async function discard(page) {
 }
 
 async function newPlayer(page, url) {
-  await page.goto(url);
+  await page.goto(url, { waitUntil: 'domcontentloaded' });
   await screen(page, 'title');
   assert.equal(page.workers().length, 0, 'The title began a match before a player chose to play');
   assert.equal(await command(page, 'resume').count(), 0, 'A fresh installation offered a saved hand');
@@ -222,7 +223,7 @@ async function replacement(page) {
 
 async function returningPlayer(page, url) {
   // This fixture was captured through the v1.0.0 UI after three manual discards.
-  await page.goto(url);
+  await page.goto(url, { waitUntil: 'domcontentloaded' });
   await screen(page, 'title');
   assert.equal(page.workers().length, 0);
   await tabTo(page, command(page, 'resume'));
@@ -231,7 +232,7 @@ async function returningPlayer(page, url) {
   await page.locator(handButton).first().waitFor();
   assert.deepEqual(await visibleState(page), v1.expected, 'Legacy save lost tiles, choices or scores');
 
-  await page.reload();
+  await page.reload({ waitUntil: 'domcontentloaded' });
   await screen(page, 'title');
   assert.equal(await page.locator('dialog[open]').count(), 0);
   await command(page, 'resume').click();
@@ -293,7 +294,7 @@ async function returningPlayer(page, url) {
   const standings = page.locator('dialog .standing');
   assert.equal(await standings.count(), 4);
   const ranks = await standings.allInnerTexts();
-  await page.reload();
+  await page.reload({ waitUntil: 'domcontentloaded' });
   await screen(page, 'title');
   assert.equal(await command(page, 'resume').count(), 0);
   await command(page, 'last-result').click();
@@ -305,7 +306,7 @@ async function returningPlayer(page, url) {
 }
 
 async function touchPlayer(page, url) {
-  await page.goto(url);
+  await page.goto(url, { waitUntil: 'domcontentloaded' });
   await screen(page, 'title');
   assert(await page.evaluate(() => matchMedia('(pointer: coarse)').matches));
   await command(page, 'choose').tap();
@@ -349,7 +350,7 @@ async function scenario(browser, name, url, options, play) {
       errors.push(`${response.status()} ${response.url()}`);
     }
   });
-  page.setDefaultTimeout(20000);
+  page.setDefaultTimeout(process.env.SMOKE_URL ? 60000 : 20000);
   try {
     await play(page, url);
     assert.deepEqual(errors, [], 'Page errors or missing game assets');

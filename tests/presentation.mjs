@@ -28,13 +28,28 @@ function storage(url, opponent) {
 // Observe the real decoded buffers at the browser's audio output, including scheduled stops.
 // The observer also records each visible inscription without taking control of animation timing.
 function watchPerformance() {
-  const played = [], readings = [], accents = [];
-  window.performanceLog = { played, readings, accents };
+  const played = [], readings = [], accents = [], decoded = [];
+  window.performanceLog = { played, readings, accents, decoded };
+  const files = new WeakMap();
+  const read = Response.prototype.arrayBuffer;
+  Response.prototype.arrayBuffer = async function() {
+    const bytes = await read.call(this);
+    if (this.url.includes('/audio/')) files.set(bytes, this.url.split('/audio/').pop());
+    return bytes;
+  };
+  const decode = BaseAudioContext.prototype.decodeAudioData;
+  BaseAudioContext.prototype.decodeAudioData = async function(bytes, ...args) {
+    const buffer = await decode.call(this, bytes, ...args);
+    files.set(buffer, files.get(bytes));
+    decoded.push(files.get(bytes));
+    return buffer;
+  };
   const original = AudioBufferSourceNode.prototype.start;
   AudioBufferSourceNode.prototype.start = function(time, offset, duration) {
     if (this.group === 'effect' && this.buffer?.duration > 1) accents.push(this.buffer.duration);
-    if (this.buffer?.duration > 5) {
-      const cue = { time, offset, duration, narrator: this.buffer.duration > 90, ended: false, stopped: false };
+    if (this.group === 'voice') {
+      const file = files.get(this.buffer);
+      const cue = { time, offset, duration, file, narrator: file?.startsWith('yaku'), ended: false, stopped: false };
       played.push(cue);
       const stop = this.stop.bind(this);
       this.stop = (...args) => { cue.stopped = true; return stop(...args); };
@@ -69,7 +84,7 @@ async function capture(page, directory, filename) {
 }
 
 async function resume(page, url) {
-  await page.goto(url);
+  await page.goto(url, { waitUntil: 'domcontentloaded' });
   await page.locator('[data-cmd="resume"]:visible').click();
   await page.locator('body[data-screen="table"]').waitFor();
 }
@@ -83,14 +98,89 @@ async function interruptReplay(page, selector) {
   await page.locator('[data-score="replay"]:visible').click();
 }
 
-async function desktop(page, url, directory) {
+async function delayFirstReading(page) {
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  const pattern = /\/audio\/(?:yaku-ja|yaku\/riichi)\.mp3$/;
+  await page.route(pattern, async route => { await gate; await route.continue(); });
+  return async () => {
+    const replay = page.locator('[data-score="replay"]:visible');
+    const skip = page.locator('[data-score="skip"]:visible');
+    const fetching = page.waitForRequest(request => request.url().endsWith('/yaku/riichi.mp3'));
+    try {
+      await replay.click();
+      await fetching;
+      await skip.click();
+      assert.equal(await page.evaluate(() => window.performanceLog.played.filter(c => c.narrator).length), 0);
+
+      await replay.click();
+      // When neither recording is available the first reading expires, and the next one speaks.
+      await page.locator('[data-ink]').filter({ hasText: '一発' }).waitFor({ timeout: 6000 });
+      await page.waitForFunction(() => window.performanceLog.played.some(c => c.file === 'yaku/ippatsu.mp3'));
+      release();
+      await page.waitForFunction(() => ['yaku-ja.mp3', 'yaku/riichi.mp3'].every(f => window.performanceLog.decoded.includes(f)));
+      await skip.click();
+      const voices = await page.evaluate(() => window.performanceLog.played.filter(c => c.narrator));
+      const [offset] = yakuClip({ name: '立直' });
+      assert(voices.every(c => c.file !== 'yaku/riichi.mp3' &&
+        !(c.file === 'yaku-ja.mp3' && Math.round(c.offset * 1000) === offset)), 'A delayed or cancelled riichi spoke over the next role');
+    } finally {
+      release();
+      await page.unroute(pattern);
+    }
+  };
+}
+
+async function skipColdOpening(page, url) {
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  const pattern = /\/audio\/(?:yaku-ja|yaku\/[^/]+)\.mp3$/;
+  await page.route(pattern, async route => { await gate; await route.continue(); });
+  try {
+    await page.evaluate(([key, value]) => localStorage.setItem(key, JSON.stringify(value)),
+      [prefix + 'checkpoint', presentationCheckpoint()]);
+    await resume(page, url);
+    await page.locator('[data-cmd="riichi"]').click();
+    await discardDraw(page);
+    await page.getByRole('button', { name: 'ツモ', exact: true }).click();
+    await page.locator('[data-ink]').filter({ hasText: '自摸' }).waitFor();
+    await page.locator('[data-score="skip"]:visible').click();
+    await page.locator(scene + '[data-show="settled"]').waitFor({ timeout: 1500 });
+    release();
+    await page.waitForFunction(() => window.performanceLog.decoded.includes('yaku/riichi.mp3'));
+    assert.deepEqual(await page.evaluate(() => window.performanceLog.readings), ['自摸']);
+    assert.equal(await page.evaluate(() => window.performanceLog.played.filter(c => c.narrator).length), 0);
+  } finally {
+    release();
+    await page.unroute(pattern);
+  }
+}
+
+async function desktop(page, url, directory, delayedSprite = false) {
   const requests = new Set();
-  page.on('response', response => {
-    if (response.ok()) requests.add(new URL(response.url()).pathname.split('/').pop());
-  });
+  page.on('request', request => requests.add(new URL(request.url()).pathname.split('/').pop()));
+  let spriteStarts = 0, releaseSprite, startedAt;
+  if (delayedSprite) {
+    const gate = new Promise(resolve => { releaseSprite = resolve; });
+    // Simulate the initial award requests queued behind art on a 32 KiB/s cold connection.
+    await page.route('**/audio/yaku/*.mp3', async route => {
+      const response = await route.fetch();
+      const bytes = await response.body();
+      const initialQueue = /\/(?:riichi|ippatsu)\.mp3$/.test(route.request().url()) ? 6200 : 0;
+      await new Promise(resolve => setTimeout(resolve, initialQueue + 200 + bytes.length / 32.768));
+      await route.fulfill({ response, body: bytes });
+    });
+    await page.route('**/audio/yaku-ja.mp3', async route => {
+      spriteStarts++;
+      startedAt ??= Date.now();
+      await gate;
+      await route.continue();
+    });
+  }
   await resume(page, url);
   const riichi = page.locator('[data-cmd="riichi"]');
   await riichi.waitFor();
+  if (delayedSprite) assert.equal(spriteStarts, 1, 'A cold resumed hand must preload its narrator on entry');
   assert.equal(await page.locator('.river .mj-tile').count(), 20);
   await riichi.click();
   assert.equal(await page.locator('.hand-tile.drawn[data-action] [data-face]').getAttribute('data-face'), 'z1');
@@ -128,8 +218,23 @@ async function desktop(page, url, directory) {
   const log = await page.evaluate(() => window.performanceLog);
   assert.deepEqual(log.readings, ['自摸', ...yaku.map(([name]) => name)]);
   const clips = log.played.filter(cue => cue.narrator);
-  assert.deepEqual(clips.map(cue => Math.round(cue.offset * 1000)),
-    yaku.map(([name, han]) => yakuClip({ name, han })[0]));
+  assert.equal(clips.length, yaku.length);
+  for (const [index, [name, han]] of yaku.entries()) {
+    const [start, , file] = yakuClip({ name, han });
+    const clip = clips[index];
+    if (clip.file === 'yaku-ja.mp3') assert.equal(Math.round(clip.offset * 1000), start);
+    else assert.equal(clip.file, `yaku/${file}.mp3`);
+  }
+  if (delayedSprite) {
+    assert(clips.every(cue => cue.file.startsWith('yaku/')));
+    assert(Date.now() - startedAt > 6000);
+    assert.equal(spriteStarts, 1, 'A pending sprite must be shared across the seven readings');
+    const completed = page.waitForResponse(response => response.url().endsWith('/audio/yaku-ja.mp3') && response.ok());
+    releaseSprite();
+    await completed;
+    await page.unroute('**/audio/yaku/*.mp3');
+    await page.unroute('**/audio/yaku-ja.mp3');
+  }
   assert(clips.every(cue => cue.ended && !cue.stopped));
   assert(log.accents.some(duration => duration >= 1.25 && duration <= 1.37));
   for (const slot of [3, 5]) assert(log.played.some(cue => !cue.narrator && cue.offset === slot));
@@ -141,14 +246,17 @@ async function desktop(page, url, directory) {
   assert(await page.evaluate(() => window.performanceLog.played.filter(c => c.narrator).at(-1).stopped));
 
   // A reopened result is a static score sheet. An explicit replay remains available.
+  const checkColdReplay = delayedSprite ? await delayFirstReading(page) : null;
   await resume(page, url);
   await sheet.waitFor();
   await page.waitForFunction(() => performance.now() > 1400);
   assert.deepEqual(await page.evaluate(() => window.performanceLog.readings), []);
   assert.equal(await page.evaluate(() => window.performanceLog.played.filter(c => c.narrator).length), 0);
+  if (checkColdReplay) await checkColdReplay();
   await interruptReplay(page, 'dialog[open] .score-controls [data-action]');
   await page.locator('dialog[open] .standings').waitFor();
-  assert(await page.evaluate(() => window.performanceLog.played.find(c => c.narrator).stopped));
+  assert(await page.evaluate(() => window.performanceLog.played.filter(c => c.narrator).at(-1).stopped));
+  if (delayedSprite) await skipColdOpening(page, url);
 }
 
 async function reducedMotion(page, url, touch) {
@@ -194,10 +302,11 @@ async function run(name, url) {
       const errors = [];
       page.on('pageerror', error => errors.push(error.message));
       page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
-      page.setDefaultTimeout(18000);
+      page.setDefaultTimeout(process.env.SMOKE_URL ? 60000 : 18000);
       try {
         if (opponent) await reducedMotion(page, url, touch);
-        else await desktop(page, url, name === captureEngine ? process.env.CAPTURES : null);
+        else await desktop(page, url, name === captureEngine ? process.env.CAPTURES : null,
+          name === 'chromium' && (!process.env.SMOKE_URL || process.env.SLOW_NARRATOR === '1'));
         assert.deepEqual(errors, []);
       } catch (error) {
         await mkdir('test-results', { recursive: true });

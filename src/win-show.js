@@ -1,4 +1,5 @@
 import './win-show.css';
+import { duelArt } from './duel-art.js';
 import { icon } from './icons.js';
 import { sound } from './sound.js';
 import { escape, format, meldHTML, portrait, roundName } from './table.js';
@@ -49,10 +50,6 @@ function payments(s) {
   }).join('')}</div></section>`;
 }
 
-function heroArt(id) {
-  return `<img class="score-art" src="${import.meta.env.BASE_URL}art/duel-${Number(id)}.webp" alt="">`;
-}
-
 function roundLabel(s) {
   return `<span class="score-round">${roundName(s)}<i></i>${s.honba} 本場</span>`;
 }
@@ -66,7 +63,7 @@ function winScene(s, rules) {
   const tileRow = handRow(r.hand, r.melds, r.winner, true);
   return `<div class="score-scroll">
     <div class="score-hero${r.yakuman || r.han >= 13 ? ' is-yakuman' : ''}">
-      ${heroArt(r.winner)}<span class="score-aureole" aria-hidden="true"></span>
+      ${duelArt(r.winner, 'score-art')}<span class="score-aureole" aria-hidden="true"></span>
       <div class="score-nameplate"><b>${escape(winner.name)}</b><span>${escape(winner.wind)}家 · ${seat}</span></div>
       ${roundLabel(s)}
       <div class="score-inscription"><span class="score-inkwash" aria-hidden="true"></span>
@@ -115,7 +112,7 @@ export function finalHTML(s) {
   const champion = s.standings.find((p) => p.rank === 1);
   const self = s.standings.find((p) => p.id === 0);
   return `<article class="score-scene"><div class="score-scroll"><div class="score-hero score-final-hero">
-    ${heroArt(champion.id)}<span class="score-aureole" aria-hidden="true"></span>
+    ${duelArt(champion.id, 'score-art')}<span class="score-aureole" aria-hidden="true"></span>
     <div class="score-nameplate"><b>${escape(s.players[champion.id].name)}</b><span>首位</span></div>
     <div class="score-final-title"><span>あなたの順位</span><h3 class="score-brush">${inkDigits[self.rank]}位</h3></div>
     </div><div class="score-details standings"><div class="score-standing-label"><h4>最終順位</h4><span>持ち点 ／ 成績</span></div>
@@ -195,13 +192,15 @@ export function mountScoreShow(dialog, name, s, { autoplay = true } = {}) {
       scene.querySelector('[data-score="skip"]').focus({ preventScroll: true });
     }
     track.forEach((dot) => dot.classList.remove('lit'));
+    sound.prepareYaku(s.result.yaku);
     if (intro) {
       const ron = s.result.kind === 'ron';
       showInk(ron ? '栄和' : '自摸', ron ? 'ロン' : 'ツモ', '和了');
-      await dwell(1150, signal);
+      await Promise.all([dwell(1150, signal), sound.waitForOpeningYaku(s.result.yaku[0], signal)]);
     }
     for (const [i, yaku] of s.result.yaku.entries()) {
       if (signal.aborted) return;
+      sound.prepareYaku(s.result.yaku.slice(i, i + 2));
       showInk(yaku.name, yakuValue(yaku), `成立役　${i + 1} ／ ${track.length}`);
       track[i].classList.add('lit');
       await Promise.all([dwell(900, signal), sound.narrateYaku(yaku, { signal }).catch(() => {})]);

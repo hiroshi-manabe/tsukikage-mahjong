@@ -92,6 +92,10 @@ const impactBuffers = new Map();
 const menuBuffers = new Map();
 const live = new Set();
 const pendingWinCalls = new Set();
+// Downloads are shared across the entire hand. A late voice may only join its own cue.
+const transferLimitMs = 120000;
+const cueWaitMs = 3000;
+const openingWaitMs = 9000;
 let context;
 let master;
 let resuming;
@@ -126,21 +130,68 @@ function configure(next = {}) {
   }
 }
 
-function loadRecording(name) {
+function loadRecording(name, priority = name.startsWith('yaku/') ? 'high' : 'low') {
   if (!recordings.has(name)) {
+    const recording = { buffer: null, ready: null };
     const url = new URL(`audio/${name}.mp3`, document.baseURI);
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 6000);
-    const pending = fetch(url, { signal: controller.signal }).then(response => {
+    const timeout = setTimeout(() => controller.abort(), transferLimitMs);
+    recording.ready = fetch(url, {
+      signal: controller.signal, priority,
+    }).then(response => {
       if (!response.ok) throw new Error(`Voice file unavailable (${response.status})`);
       return response.arrayBuffer();
-    }).then(data => context.decodeAudioData(data)).catch(() => {
+    }).then(data => context.decodeAudioData(data)).then(buffer => {
+      recording.buffer = buffer;
+      return buffer;
+    }).catch(() => {
       recordings.delete(name);
       return null;
     }).finally(() => clearTimeout(timeout));
-    recordings.set(name, pending);
+    recordings.set(name, recording);
   }
-  return recordings.get(name);
+  return recordings.get(name).ready;
+}
+
+function readyForCue(pending, limit = cueWaitMs, signal) {
+  if (signal?.aborted) return Promise.resolve(null);
+  return new Promise(resolve => {
+    const timer = setTimeout(cancel, limit);
+    function cancel() { finish(null); }
+    function finish(value) {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', cancel);
+      resolve(value);
+    }
+    signal?.addEventListener('abort', cancel, { once: true });
+    pending.then(finish, cancel);
+  });
+}
+
+function prepareYaku(yaku) {
+  if (!context || !options.voice || options.muted || !options.volume || document.hidden ||
+      recordings.get('yaku-ja')?.buffer) return;
+  for (const item of yaku.slice(0, 2)) {
+    const clip = yakuClip(item);
+    if (clip) loadRecording(`yaku/${clip[2]}`);
+  }
+}
+
+function loadYaku(clip) {
+  const offset = clip[0] / 1000;
+  const cached = recordings.get('yaku-ja')?.buffer;
+  if (cached) return Promise.resolve({ buffer: cached, offset });
+  const phrase = loadRecording(`yaku/${clip[2]}`).then(buffer => buffer && { buffer, offset: 0 });
+  const sprite = loadRecording('yaku-ja').then(buffer => buffer && { buffer, offset });
+  // A missing small file can still use the sprite, and a failed sprite can use individual files.
+  return Promise.race([phrase.then(result => result || sprite), sprite.then(result => result || phrase)]);
+}
+
+function waitForOpeningYaku(yaku, signal) {
+  const clip = yakuClip(yaku);
+  if (!clip || !context || context.state !== 'running' || signal.aborted || !options.voice ||
+      options.muted || !options.volume || document.hidden) return Promise.resolve();
+  return readyForCue(loadYaku(clip), openingWaitMs, signal);
 }
 
 // Call directly from a user gesture. Later gestures also resume interrupted iOS sessions.
@@ -159,7 +210,7 @@ function unlock() {
     resuming = context.resume().catch(() => {}).finally(() => { resuming = null; });
   }
   if (options.voice && !options.muted && options.volume && !document.hidden) {
-    seatPans.forEach((_, seat) => loadRecording(`seat-${seat}`));
+    seatPans.forEach((_, seat) => loadRecording(`seat-${seat}`, seat === 0 ? 'auto' : 'low'));
   }
   return resuming;
 }
@@ -207,6 +258,12 @@ function play(buffer, { group, seat, gain, time, offset = 0, duration, rate = 1 
 }
 
 async function menu(kind) {
+  // A resumed hand skips the deal event. Warm the narrator on every table entry,
+  // including with menu effects disabled, before the worker has reconstructed the hand.
+  if (kind === 'enter' && options.voice && !options.muted && options.volume && !document.hidden) {
+    unlock();
+    if (context) loadRecording('yaku-ja');
+  }
   if (!Object.hasOwn(menuPhrases, kind) || !options.effects || options.muted ||
       !options.volume || document.hidden) return;
   const now = performance.now();
@@ -227,7 +284,7 @@ async function scheduleDeclaration(call, seat) {
   const speaker = seatPans[seat] !== undefined ? seat : 0;
   const request = generation;
   const currentVoices = voiceGeneration;
-  const buffer = await loadRecording(`seat-${speaker}`);
+  const buffer = await readyForCue(loadRecording(`seat-${speaker}`, 'high'));
   if (!buffer || context.state !== 'running' || request !== generation ||
       currentVoices !== voiceGeneration || document.hidden) return;
   // Two players can win on the same discard. Leave room to hear both announcements.
@@ -264,13 +321,14 @@ function narrateYaku(yaku, { signal } = {}) {
     }
     cancelNarration = finish;
     signal?.addEventListener('abort', finish, { once: true });
-    Promise.all([loadRecording('yaku-ja'), ...pendingWinCalls]).then(([buffer]) => {
+    readyForCue(Promise.all([loadYaku(clip), ...pendingWinCalls])).then(ready => {
       if (finished) return;
-      if (!buffer || context.state !== 'running' || document.hidden) return finish();
+      const voice = ready?.[0];
+      if (!voice || context.state !== 'running' || document.hidden) return finish();
       // A cold cache can delay a player's win declaration past the visual stamp.
       const time = Math.max(context.currentTime, lastDeclaration + 1);
-      source = play(buffer, { group: 'voice', seat: 0, gain: 0.94, time,
-        offset: clip[0] / 1000, duration: clip[1] / 1000 });
+      source = play(voice.buffer, { group: 'voice', seat: 0, gain: 0.94, time,
+        offset: voice.offset, duration: clip[1] / 1000 });
       source.addEventListener('ended', finish, { once: true });
     }).catch(finish);
   });
@@ -308,4 +366,4 @@ function effect(kind, seat = 0) {
   }
 }
 
-export const sound = { unlock, declare, narrateYaku, effect, menu, configure, clear };
+export const sound = { unlock, declare, prepareYaku, waitForOpeningYaku, narrateYaku, effect, menu, configure, clear };

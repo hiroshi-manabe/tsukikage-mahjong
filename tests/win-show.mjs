@@ -10,6 +10,62 @@ await server.listen();
 const output = process.env.SCORE_SHOTS;
 if (output) await mkdir(output, { recursive: true });
 
+async function checkColdPortraits(page) {
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  const pattern = '**/art/duel-*.webp';
+  await page.route(pattern, async route => { await gate; await route.continue(); });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  async function checkPreview(selector, seat) {
+    const art = page.locator(selector);
+    const image = await art.evaluate(async el => {
+      const full = el.querySelector('img');
+      const background = getComputedStyle(el).backgroundImage;
+      const url = background.match(/url\(["']?(data:image\/webp;base64,[a-zA-Z0-9+/=]+)["']?\)/)?.[1];
+      if (!url) throw new Error('The scene has no bundled WebP preview');
+      const preview = new Image();
+      preview.src = url;
+      await preview.decode();
+      return { full: full.getAttribute('src'), loaded: full.complete, width: preview.naturalWidth,
+        height: preview.naturalHeight, visible: el.getBoundingClientRect().height > 0, url };
+    });
+    assert(image.full.endsWith('/duel-' + seat + '.webp'));
+    assert(!image.loaded && image.visible && image.width === 162 && image.height === 108);
+    return image.url;
+  }
+  try {
+    await page.evaluate(async () => {
+      const { playTableEvent } = await import('/src/table-effects.js');
+      document.getElementById('match-screen').hidden = false;
+      document.getElementById('foyer').hidden = true;
+      document.body.dataset.screen = 'table';
+      playTableEvent({ phase: 'playing', event: { type: 'riichi', player: 2 },
+        players: [null, null, { name: '白鶴', wind: '西' }] });
+    });
+    const crane = await checkPreview('.riichi-art', 2);
+    await page.evaluate(() => window.present('result', false, { winner: 0 }));
+    const traveler = await checkPreview('.score-art', 0);
+    await page.evaluate(() => window.present('result', false, { winner: 3 }));
+    const owl = await checkPreview('.score-art', 3);
+    await page.evaluate(() => window.present('final'));
+    const fox = await checkPreview('.score-art', 1);
+    assert.equal(new Set([traveler, fox, crane, owl]).size, 4, 'Each seat needs its own portrait');
+    const art = page.locator('.score-art');
+    const shown = await art.screenshot();
+    await art.evaluate(el => el.style.backgroundImage = 'none');
+    assert(!shown.equals(await art.screenshot()), 'Preview made no visible difference with the full portrait stalled');
+  } finally { release(); }
+  await page.locator('.score-art img').evaluate(img => img.decode());
+  assert.equal(await page.locator('.score-art img').evaluate(img => img.naturalWidth), 768);
+  await page.unroute(pattern);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.evaluate(() => {
+    document.getElementById('match-screen').hidden = true;
+    document.getElementById('foyer').hidden = false;
+    document.body.dataset.screen = 'title';
+  });
+}
+
 async function verify(browser, engine) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   const errors = [];
@@ -47,8 +103,9 @@ async function verify(browser, engine) {
       if (!dialog.open) dialog.showModal();
       mountScoreShow(dialog, name, state, { autoplay });
     };
-    window.present();
   });
+  await checkColdPortraits(page);
+  await page.evaluate(() => window.present());
   const expected = (selector, value) => page.waitForFunction(([s, v]) =>
     document.querySelector(s)?.textContent === v, [selector, value]);
   const snapshot = async label => {

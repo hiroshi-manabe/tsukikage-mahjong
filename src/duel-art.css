@@ -1,0 +1,15 @@
+/* Both images share a crop so the full portrait replaces its preview in place. */
+.duel-art {
+  --duel-focus: 50% 34%;
+  display: block;
+  background-size: cover;
+  background-position: var(--duel-focus);
+  background-repeat: no-repeat;
+}
+.duel-art > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--duel-focus);
+}

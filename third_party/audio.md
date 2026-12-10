@@ -10,7 +10,7 @@ The Japanese voice recordings in `public/audio/` were synthesized for this game 
 | `seat-1.mp3` | 男声1 | レナード・ジン |
 | `seat-2.mp3` | 女声2 | 透川ナナ |
 | `seat-3.mp3` | 男声2 | かちょゴリラ |
-| `yaku-ja.mp3` | 女声3 | ゆう |
+| `yaku-ja.mp3` and individual `yaku/*.mp3` clips | 女声3 | ゆう |
 
 The announcer uses familiar Japanese table readings such as チャンタ and メンゼンツモ. Seat and round winds, dragon tiles, double-yakuman variants and numbered dora awards have distinct recordings. The cue boundaries and kana are in [yaku-voice.js](../src/yaku-voice.js).
 

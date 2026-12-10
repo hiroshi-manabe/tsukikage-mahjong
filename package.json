@@ -1,6 +1,6 @@
 {
   "name": "tsukikage-mahjong",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": true,
   "description": "月影麻雀 — a single-player Japanese riichi mahjong table",
   "type": "module",

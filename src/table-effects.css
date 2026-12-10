@@ -53,14 +53,12 @@
   border-block: 2px solid #ddbb81;
   transform: rotate(-0.7deg);
 }
-.riichi-print img {
+.riichi-art {
   position: absolute;
   right: 0;
   top: -6%;
   width: 66%;
   height: 112%;
-  object-fit: cover;
-  object-position: 50% 34%;
   transform: skewY(3deg) scale(1.12);
   animation: riichi-pan 1400ms ease-out both;
 }
@@ -199,7 +197,7 @@
   .riichi-writing {
     left: 7%;
   }
-  .riichi-print img {
+  .riichi-art {
     width: 68%;
   }
   .riichi-writing strong {
@@ -211,7 +209,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .riichi-sweep,
-  .riichi-print img,
+  .riichi-art,
   .call-seal {
     animation: none !important;
   }
