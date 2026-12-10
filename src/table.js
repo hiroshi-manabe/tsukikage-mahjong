@@ -65,7 +65,7 @@ function opponent(p, current) {
   ).join('');
   const melding = p.melds.map((m) => meldHTML(m, p.id)).join('');
   return `<div class="opponent-hand seat-${p.id}" aria-label="${escape(p.name)}の手牌"><div class="concealed">${backs}</div>${melding}</div>
-    <div class="nameplate seat-${p.id} ${current ? 'current' : ''}">${windBadge(p)}<span>${escape(p.name)}</span>${p.riichi ? '<i class="riichi-pin" title="立直"></i>' : ''}</div>`;
+    <div class="nameplate seat-${p.id} ${current ? 'current' : ''}">${windBadge(p)}<span>${escape(p.name)}</span><strong class="table-score">${format(p.score)}</strong>${p.riichi ? '<i class="riichi-pin" title="立直"></i>' : ''}</div>`;
 }
 
 export function feltHTML(s, last, declaration) {
@@ -126,7 +126,7 @@ export function rackHTML(s, { riichi, selected, confirm, showHints }) {
       : []),
     s.phase !== 'playing' ? '<button class="call-btn primary" data-cmd="result">結果を見る</button>' : '',
   ].join('');
-  return `<div class="rack-header"><div class="self-label">${windBadge(self)}<b>あなた</b><small>YOU</small>${self.riichi ? '<span class="ready">立直</span>' : ''}</div>
+  return `<div class="rack-header"><div class="self-label">${windBadge(self)}<b>あなた</b><small>YOU</small><strong class="table-score">${format(self.score)}</strong>${self.riichi ? '<span class="ready">立直</span>' : ''}</div>
     <div class="turn-message ${active || s.actions.length ? 'active' : ''}"><i></i>${message}</div></div>
     <div class="rack-pieces"><div class="hand">${tiles}</div><div class="own-melds">${self.melds.map((m) => meldHTML(m, 0)).join('')}</div></div>
     <div class="rack-foot"><div class="hand-state">${icon('layers')}${s.furiten ? '<span class="warning">フリテン</span>' : ''}${showHints ? `<span>${s.shanten === -1 ? '和了形' : s.shanten === 0 ? '聴牌' : s.shanten + ' 向聴'}</span>${s.waits?.length ? '<span class="waits">待ち ' + s.waits.map((v) => tile(v, { size: 'mini' })).join('') + '</span>' : ''}` : '手牌'}</div>

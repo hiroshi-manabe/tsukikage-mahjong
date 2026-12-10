@@ -741,3 +741,16 @@
 .shade-discards .tsumogiri .mj-tile__face {
   filter: brightness(0.82);
 }
+
+.table-score {
+  display: none;
+  font: 600 12px/1.1 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: #e6d4a5;
+}
+.table-expanded .table-score { display: inline; }
+@media (max-width: 780px) {
+  .table-score { display: inline; font-size: 10px; }
+  .self-label .table-score { font-size: 12px; }
+  .self-label small { display: none; }
+}

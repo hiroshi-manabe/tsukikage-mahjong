@@ -125,6 +125,11 @@ async function checkTouch(browser, url) {
     const page = await mobile.newPage();
     await page.goto(url);
     assert(await page.evaluate(() => matchMedia('(pointer: coarse)').matches));
+    await page.locator('.table-score').first().waitFor();
+    assert.equal(await page.locator('.table-score:visible').count(), 4, 'All scores are visible on the mobile table');
+    await page.getByRole('button', { name: '卓を拡大', exact: true }).tap();
+    assert.equal(await page.locator('[data-cmd="expand"]').getAttribute('aria-pressed'), 'true');
+    await page.getByRole('button', { name: '拡大表示を終了', exact: true }).tap();
     await page.getByRole('switch', { name: '鳴きなし' }).tap();
     const tile = page.locator(handButton).last();
     await tile.waitFor();
