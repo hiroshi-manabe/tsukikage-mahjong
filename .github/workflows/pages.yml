@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -23,6 +23,13 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      - name: Ensure Ubuntu browser dependencies are available
+        run: |
+          sudo apt-get update -qq
+          if ! apt-cache show fonts-unifont >/dev/null 2>&1; then
+            . /etc/os-release
+            echo "deb https://archive.ubuntu.com/ubuntu ${VERSION_CODENAME} main universe" | sudo tee /etc/apt/sources.list.d/browser-dependencies.list
+          fi
       - run: npx playwright install --with-deps chromium firefox webkit
       - name: Verify music playback with a virtual audio output
         run: |
