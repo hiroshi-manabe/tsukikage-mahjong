@@ -1,6 +1,15 @@
-# Table artwork
+# Original artwork
 
-The table and four player portraits were generated with the built-in ImageGen tool for Tsukikage Mahjong. The [table image](../public/art/moon-lake.webp) was encoded as WebP. The [four portrait images](../public/art/) were cropped from a single 2 × 2 illustration.
+The built-in ImageGen tool generated the title illustration, three match-selection prints, table landscape and four player portraits for Tsukikage Mahjong.
+
+| Where it appears | Illustration |
+| --- | --- |
+| Title screen | Red fox at a moonlit table. [Salon at night](../public/art/salon-night.webp) |
+| Single-hand match | Red-crowned crane and pine. [Crane print](../public/art/room-single.webp) |
+| East-only match | A torii at sunset. [Torii print](../public/art/room-east.webp) |
+| East–South match | A castle beneath the moon. [Castle print](../public/art/room-south.webp) |
+| Mahjong table | Mountain lake beneath a full moon. [Table landscape](../public/art/moon-lake.webp) |
+| Player seats | The traveler, fox, crane and owl were cropped from a single 2 × 2 illustration. [Portrait assets](../public/art/) |
 
 ## Landscape prompt
 
@@ -9,3 +18,11 @@ The table and four player portraits were generated with the built-in ImageGen to
 ## Portrait prompt
 
 > A professional set of four beautifully detailed and immediately legible Japanese art portraits, placed on a strict 2 by 2 grid of 4 equal SQUARE quadrants filling the entire square canvas. Each panel is a full-bleed independent art piece, no gutters no borders no type no symbols! Japanese modern woodblock / shin-hanga aesthetic with textured matte paper and ink outlines, strong bold simple silhouettes, premium handcrafted quality, detailed, recognizable even as small game avatars. TOP LEFT: a Japanese traveler in a broad ochre straw kasa hat, seen in three-quarter profile, cool emerald-teal haori, face in shadow, solid muted blue teal background. TOP RIGHT: a gorgeous red fox with bright pointed ears and white cheeks looking left, reddish terracotta background. BOTTOM LEFT: a tranquil elegant white red-crowned Japanese crane head in profile, charcoal and white feathers, long beak, midnight denim muted sky-blue background. BOTTOM RIGHT: a beautiful brown eagle owl facing the viewer with golden eyes and feathery ear tufts, warm golden ochre background. All 4 portraits are close ups of head and upper shoulders, centered within each quadrant, harmonious ink print style. NO TEXT, no lettering, no white margins.
+
+## Salon title prompt
+
+> Use case: illustration-story. Create a premium, cinematic, original Japanese illustrated video game title-screen key art. Full bleed extra-wide landscape 16:9. An atmospheric evening at a Japanese mountainside mahjong salon, looking through its open veranda to a luminous large moon, layered midnight teal mountains, mist, a river glimmering under starlight. On the RIGHT side only, an elegant, expressive red fox with a real beautiful fox head, alert gentle eyes, white muzzle, wearing a sophisticated midnight indigo haori patterned with small muted gold botanical leaves and a terracotta inner kimono. The fox sits like a relaxed Japanese mahjong host behind a handsome dark lacquered wooden tabletop with orderly ivory and honey-backed mahjong tiles in a straight row. Focus on the host's expressive fox face in three-quarter view looking left toward the player, head centered at x=76%, y=42%; make this an iconic, charismatic character portrait, not cartoon mascots. Tail and draped kimono fabric, warm glancing light at the collar. Japanese maple leaves, vermilion and orange at upper right partially framing a large glowing pale ivory full moon at x=65%,y=22%, moon glow bounced off distant clouds. A hanging wooden lantern adds warm candlelit detail on far right. Left 42% mostly quiet deep forest/petrol blue shadows, soft atmospheric pines, and dim night sky with plenty of dark negative space for a real game menu overlay. Rich printmaking aesthetic: hand-painted gouache and fine Japanese woodblock line, subtle paper texture and bold painterly shapes, sophisticated contemporary Japanese key art, lyrical detail, strong dark/light separation, dramatic yet inviting moonlit scene. Fill entire frame including left side with landscape. No humans, no lettering, no typography, no logo, no seals, no UI panels, no mockup, no watermark, no border.
+
+## Table selection prints prompt
+
+> Create a single wide panoramic triptych illustration (3:2 landscape sheet) composed of THREE *exactly equal-width* side-by-side upright landscape prints, each stretching the entire height of the canvas, edge-to-edge with NO frame or gutters. Three original Japanese shin-hanga / hand-painted woodblock print scenes for a mahjong game mode selection screen. Left panel: close-up of a single beautiful red-crowned Japanese crane in a pale misty jade marsh, dark pine and soft turquoise mountains, subtle warm ivory dawn sun, elegant white feather shapes, a broad sharply legible silhouette centered in the panel. Middle panel: warm vermilion lacquered torii rising out of a mountain lake at twilight, glowing orange sun at the horizon, distant silhouettes, bronze pampas grasses in foreground and a few deep red maple leaves, deep petrol blue reflections. Right panel: silver full moon over a multi-tiered Japanese castle, dark indigo alpine ridgelines under the stars and a magenta wisteria branch framing the scene, luminous blue cool night. Each panel is composed to have its subject centered in its own middle 60%, to allow cropping at the top and bottom. Elegant strong silhouettes, ink contours, hand-colored gouache, beautiful paper grain, premium consistent print illustration for a sophisticated atmospheric Japanese board game. No text, no typography, no symbols, no UI, no seals, no people, no tiles, no margins, no border whatsoever.

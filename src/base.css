@@ -196,10 +196,7 @@ h1 {
   margin: 3px 0 0;
   letter-spacing: 0.11em;
 }
-.new-match {
-  color: #e3dfcf;
-  background: #1a272b;
-}
+
 .layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(244px, 21vw, 304px);
@@ -604,10 +601,7 @@ footer i {
   .room-title {
     padding: 13px 2px 12px;
   }
-  .new-match {
-    font-size: 12px;
-    padding: 7px 10px;
-  }
+
   .overline {
     font-size: 8px;
   }

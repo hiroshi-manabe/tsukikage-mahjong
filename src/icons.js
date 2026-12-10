@@ -8,7 +8,8 @@ import glyph6 from 'lucide/icons/layers.svg?raw';
 import glyph7 from 'lucide/icons/maximize.svg?raw';
 import glyph8 from 'lucide/icons/minimize.svg?raw';
 import glyph9 from 'lucide/icons/panels-top-left.svg?raw';
-import glyph10 from 'lucide/icons/plus.svg?raw';
+import glyph10 from 'lucide/icons/door-open.svg?raw';
+import check from 'lucide/icons/check.svg?raw';
 import glyph11 from 'lucide/icons/scroll-text.svg?raw';
 import glyph12 from 'lucide/icons/settings.svg?raw';
 import glyph13 from 'lucide/icons/sliders-horizontal.svg?raw';
@@ -28,7 +29,8 @@ const icons = {
   'maximize': glyph7,
   'minimize': glyph8,
   'panels-top-left': glyph9,
-  'plus': glyph10,
+  'door-open': glyph10,
+  check,
   'scroll-text': glyph11,
   'settings': glyph12,
   'sliders-horizontal': glyph13,

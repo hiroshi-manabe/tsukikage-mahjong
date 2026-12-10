@@ -1,51 +1,102 @@
 // npm ci && npx playwright install chromium firefox webkit && npm run test:browser
-// BROWSERS=webkit limits the test to one engine. SMOKE_URL can point at a deployed copy.
+// Set BROWSERS=webkit to select one engine, or SMOKE_URL for a deployed copy.
 import assert from 'node:assert/strict';
-import { mkdir } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import { chromium, devices, firefox, webkit } from 'playwright';
 import { preview } from 'vite';
 
 const engines = { chromium, firefox, webkit };
-const names = (process.env.BROWSERS || 'chromium,firefox,webkit').split(',');
+const names = (process.env.BROWSERS || 'chromium,firefox,webkit').split(',').map(name => name.trim());
 const handButton = '.hand-tile[data-action]:enabled';
-const resultDialog = 'dialog[open]';
+const v1 = JSON.parse(await readFile(new URL('./fixtures/v1-hand.json', import.meta.url), 'utf8'));
+const prefix = 'tsukikage.v1.';
+const viewports = [
+  { width: 320, height: 568 }, { width: 390, height: 844 }, { width: 844, height: 390 },
+  { width: 768, height: 1024 }, { width: 1280, height: 820 },
+];
 
-async function checkLayout(page) {
-  for (const width of [320, 390, 768, 1280]) {
-    await page.setViewportSize({ width, height: width < 800 ? 844 : 820 });
-    // Chromium applies viewport emulation and container units on separate frames.
+function command(page, name) {
+  return page.locator(`[data-cmd="${name}"]:visible`);
+}
+
+async function screen(page, name) {
+  await page.locator(`body[data-screen="${name}"]`).waitFor();
+}
+
+async function saved(page, key) {
+  return page.evaluate(k => JSON.parse(localStorage.getItem(k)), prefix + key);
+}
+
+async function tabTo(page, control) {
+  // Use real focus traversal, including native radio-group navigation.
+  await page.bringToFront();
+  const visited = [];
+  for (let i = 0; i < 20; i++) {
+    if (await control.evaluate(el => el === document.activeElement)) return;
+    await page.keyboard.press('Tab');
+    visited.push(await page.evaluate(() => document.activeElement.dataset.cmd || document.activeElement.tagName));
+  }
+  assert.fail(`Keyboard could not reach ${await control.getAttribute('data-cmd')}. Focus sequence: ${visited.join(', ')}`);
+}
+
+async function checkLayout(page, scene) {
+  for (const viewport of viewports) {
+    await page.setViewportSize(viewport);
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     const overflow = await page.evaluate(() => {
-      const viewport = document.documentElement.clientWidth;
-      const outside = selector => [...document.querySelectorAll(selector)].filter(el => {
-        const rect = el.getBoundingClientRect();
-        return rect.width && (rect.left < -1 || rect.right > viewport + 1);
-      }).map(el => el.className);
-      return {
-        page: Math.max(0, document.documentElement.scrollWidth - viewport),
-        pieces: outside('.hand-tile, #header button, button.new-match'),
-      };
+      const width = document.documentElement.clientWidth;
+      const outside = [...document.querySelectorAll('button, .hand-tile, label:has(input[name="length"])')]
+        .filter(el => {
+          const r = el.getBoundingClientRect();
+          return r.width && (r.left < -1 || r.right > width + 1);
+        })
+        .map(el => el.dataset.cmd || el.textContent.trim().slice(0, 30));
+      return { page: document.documentElement.scrollWidth - width, outside };
     });
-    assert(overflow.page <= 1 && !overflow.pieces.length,
-      `Layout overflows at ${width}px: ${JSON.stringify(overflow)}`);
+    assert(overflow.page <= 1 && !overflow.outside.length,
+      `${scene} overflows at ${viewport.width}×${viewport.height}: ${JSON.stringify(overflow)}`);
+    if (scene !== 'table') {
+      const primary = command(page, scene === 'title' ? 'choose' : 'sit');
+      await primary.click({ trial: true });
+      const lines = await primary.locator('span').evaluate(el => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        return new Set([...range.getClientRects()].map(rect => Math.round(rect.y))).size;
+      });
+      assert.equal(lines, 1, `Primary action wraps at ${viewport.width}×${viewport.height}`);
+    }
   }
 }
 
-async function setSwitch(page, label) {
-  const control = page.getByRole('switch', { name: label, exact: true });
-  const previous = await control.getAttribute('aria-checked');
-  await control.click();
-  assert.notEqual(await control.getAttribute('aria-checked'), previous);
-  if (await control.getAttribute('aria-checked') !== 'true') await control.click();
+async function checkRoomArt(page) {
+  // Vite's SPA fallback can return 200 with HTML for a broken CSS image URL.
+  const art = await page.locator('.room-art').evaluateAll(async rooms => Promise.all(rooms.map(async room => {
+    const image = room.querySelector('img') || new Image();
+    if (!image.src) {
+      const match = getComputedStyle(room).backgroundImage.match(/url\(['"]?([^)'"]+)['"]?\)/);
+      if (!match) throw new Error('Missing room illustration');
+      image.src = match[1];
+    }
+    try { await image.decode(); }
+    catch { throw new Error('Room illustration could not be decoded: ' + image.src); }
+    return image.currentSrc || image.src;
+  })));
+  assert.equal(new Set(art).size, 3, 'Each format should have its own visible illustration');
 }
 
-async function discard(page) {
-  const button = page.locator(handButton).last();
-  const action = await button.getAttribute('data-action');
-  await button.click();
-  const selected = page.locator(`.hand-tile.selected[data-action="${action}"]`);
-  if (await selected.count()) await selected.click();
-  await page.locator(`[data-action="${action}"]`).waitFor({ state: 'detached' });
+async function selectLength(page, key) {
+  const input = page.locator(`input[name="length"][value="${key}"]`);
+  // Click the card a player sees, including when its native input is visually hidden.
+  const label = page.locator('label').filter({ has: input });
+  if (await label.count()) await label.click();
+  else await input.check();
+  assert(await input.isChecked(), `Could not select ${key}`);
+}
+
+async function setSwitch(page, name, enabled) {
+  const control = page.getByRole('switch', { name, exact: true });
+  if ((await control.getAttribute('aria-checked') === 'true') !== enabled) await control.click();
+  assert.equal(await control.getAttribute('aria-checked'), String(enabled));
 }
 
 async function visibleState(page) {
@@ -62,119 +113,236 @@ async function visibleState(page) {
   });
 }
 
-async function waitForTurnOrResult(page) {
-  await page.locator(`${handButton}, ${resultDialog}`).first().waitFor();
-  return Boolean(await page.locator(resultDialog).count());
+async function discard(page) {
+  const button = page.locator(handButton).last();
+  const action = await button.getAttribute('data-action');
+  await button.click();
+  const selected = page.locator(`.hand-tile.selected[data-action="${action}"]`);
+  if (await selected.count()) await selected.click();
+  await page.locator(`[data-action="${action}"]`).waitFor({ state: 'detached' });
 }
 
-async function playPracticeHand(page) {
-  await page.locator('.new-match').click();
-  await page.getByLabel('一局戦', { exact: true }).check();
-  await page.locator('input[name="redFives"]').uncheck();
-  await page.getByRole('button', { name: 'このルールで開始' }).click();
-  await page.locator(resultDialog).waitFor({ state: 'hidden' });
-  await page.locator('.table-type').filter({ hasText: '一局戦' }).waitFor();
-  await page.locator('[data-cmd="rules"]').click();
-  const rules = page.locator('dialog .rule-table div');
-  assert.match(await rules.filter({ has: page.getByText('赤ドラ', { exact: true }) }).innerText(), /なし/);
-  assert.match(await rules.filter({ has: page.getByText('食い替え', { exact: true }) }).innerText(), /禁止/);
+async function newPlayer(page, url) {
+  await page.goto(url);
+  await screen(page, 'title');
+  assert.equal(page.workers().length, 0, 'The title began a match before a player chose to play');
+  assert.equal(await command(page, 'resume').count(), 0, 'A fresh installation offered a saved hand');
+  await page.keyboard.press('Enter');
+  await screen(page, 'select');
   await page.keyboard.press('Escape');
-
-  // A player decision freezes the table, so all public tiles and the legal choices
-  // can be compared after a real page reload, even when the human is not dealer.
-  await page.locator(handButton).first().waitFor();
-  const expected = await visibleState(page);
-  await page.reload();
-  await page.locator(handButton).first().waitFor();
-  assert.deepEqual(await visibleState(page), expected, 'Reload changed the hand or legal actions');
-  assert.equal(await page.getByRole('switch', { name: '鳴きなし' }).getAttribute('aria-checked'), 'true');
-  await discard(page);
-
-  // A double ron has one score sheet per winner.
-  let discards = 1;
-  while (!await waitForTurnOrResult(page)) {
-    assert(discards < 35, 'Unexpectedly long single hand');
-    await discard(page);
-    discards++;
+  await screen(page, 'title');
+  await checkLayout(page, 'title');
+  await command(page, 'help').click();
+  await page.locator('dialog[open] .guide-entry').first().waitFor();
+  await page.keyboard.press('Escape');
+  await command(page, 'settings').click();
+  await page.getByRole('switch', { name: /日本語の発声/ }).click();
+  await page.getByRole('button', { name: '閉じる', exact: true }).click();
+  assert.equal((await saved(page, 'prefs')).voice, false);
+  await tabTo(page, command(page, 'choose'));
+  await page.keyboard.press('Enter');
+  await screen(page, 'select');
+  for (const length of ['一局戦', '東風戦', '半荘戦']) {
+    assert.equal(await page.getByRole('radio', { name: length, exact: true }).count(), 1);
   }
-  let sheets = 0;
-  while (!await page.locator('dialog .standings').count()) {
+  await checkLayout(page, 'select');
+  await checkRoomArt(page);
+  await selectLength(page, 'south');
+  await command(page, 'title').click();
+  await screen(page, 'title');
+  assert.equal(await saved(page, 'checkpoint'), null, 'Browsing formats dealt a hand');
+  await command(page, 'choose').click();
+  await screen(page, 'select');
+  await selectLength(page, 'single');
+  await command(page, 'custom-rules').click();
+  const red = page.locator('dialog[open] input[name="redFives"]');
+  await red.uncheck();
+  await page.keyboard.press('Escape');
+  await command(page, 'custom-rules').click();
+  assert(await red.isChecked(), 'Dismissing custom rules applied unconfirmed edits');
+  await red.uncheck();
+  await command(page, 'apply-rules').click();
+  assert.match(await page.locator('#rule-summary').innerText(), /赤なし/);
+  await command(page, 'sit').click();
+  await screen(page, 'table');
+  await page.locator('.table-type').filter({ hasText: '一局戦' }).waitFor();
+  await checkLayout(page, 'table');
+  await page.locator('[data-cmd="rules"]:visible').click();
+  const ruleRows = page.locator('dialog[open] .rule-table div');
+  assert.match(await ruleRows.filter({ has: page.getByText('赤ドラ', { exact: true }) }).innerText(), /なし/);
+  assert.match(await ruleRows.filter({ has: page.getByText('食い替え', { exact: true }) }).innerText(), /禁止/);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: '役一覧', exact: true }).click();
+  await page.locator('dialog[open] .guide-entry').first().waitFor();
+  await page.getByRole('button', { name: '閉じる' }).click();
+}
+
+async function replacement(page) {
+  const original = await saved(page, 'checkpoint');
+  await Promise.all([
+    ...page.workers().map(worker => worker.waitForEvent('close', { timeout: 20000 })),
+    command(page, 'title').click(),
+  ]);
+  await screen(page, 'title');
+  assert.equal(page.workers().length, 0, 'A match kept running behind the title');
+  await command(page, 'choose').click();
+  await screen(page, 'select');
+  await selectLength(page, 'south');
+  await command(page, 'sit').click();
+  await command(page, 'replace').waitFor();
+  await page.getByRole('button', { name: '卓選びに戻る', exact: true }).click();
+  await screen(page, 'select');
+  assert.deepEqual(await saved(page, 'checkpoint'), original, 'Cancelling replacement lost or changed the save');
+  await command(page, 'title').click();
+  await command(page, 'resume').click();
+  await screen(page, 'table');
+  await page.locator('.table-type').filter({ hasText: '一局戦' }).waitFor();
+  await command(page, 'title').click();
+  await command(page, 'choose').click();
+  await selectLength(page, 'south');
+  await command(page, 'sit').click();
+  await command(page, 'replace').click();
+  await screen(page, 'table');
+  await page.locator('.table-type').filter({ hasText: '半荘戦' }).waitFor();
+  assert.notDeepEqual((await saved(page, 'checkpoint')).round.wall, original.round.wall);
+  assert.equal((await saved(page, 'checkpoint')).rules.length, 'south');
+}
+
+async function returningPlayer(page, url) {
+  // This fixture was captured through the v1.0.0 UI after three manual discards.
+  await page.goto(url);
+  await screen(page, 'title');
+  assert.equal(page.workers().length, 0);
+  await tabTo(page, command(page, 'resume'));
+  await page.keyboard.press('Enter');
+  await screen(page, 'table');
+  await page.locator(handButton).first().waitFor();
+  assert.deepEqual(await visibleState(page), v1.expected, 'Legacy save lost tiles, choices or scores');
+
+  await page.reload();
+  await screen(page, 'title');
+  assert.equal(await page.locator('dialog[open]').count(), 0);
+  await command(page, 'resume').click();
+  await page.locator(handButton).first().waitFor();
+  assert.deepEqual(await visibleState(page), v1.expected, 'Reload changed the hand or legal choices');
+  assert.equal(await page.getByRole('switch', { name: '鳴きなし' }).getAttribute('aria-checked'), 'true');
+  await setSwitch(page, '自動和了', true);
+  assert.equal(await page.locator('[data-speed="2"]').getAttribute('aria-pressed'), 'true');
+
+  // Submit a discard and leave in one task, before the worker can acknowledge the move.
+  const count = (await saved(page, 'checkpoint')).decisions.length;
+  await page.evaluate(() => {
+    const tiles = document.querySelectorAll('.hand-tile[data-action]:enabled');
+    tiles[tiles.length - 1].click();
+    document.querySelector('.table-exit').click();
+  });
+  await screen(page, 'title');
+  assert.equal((await saved(page, 'checkpoint')).decisions.length, count + 1, 'Leaving lost an accepted discard');
+  await command(page, 'resume').click();
+  await screen(page, 'table');
+
+  for (let turn = 0; ; turn++) {
+    await page.locator(`${handButton}, dialog[open]`).first().waitFor();
+    if (await page.locator('dialog[open]').count()) break;
+    assert(turn < 35, 'Unexpectedly long practice hand');
+    await discard(page);
+  }
+  // Double ron presents a score sheet for each winning hand.
+  for (let sheet = 0; !await page.locator('dialog .standings').count(); sheet++) {
+    assert(sheet < 2, 'Unexpected third score sheet');
     const next = page.getByRole('button', { name: '次へ', exact: true });
     await next.waitFor();
     assert.equal(await page.locator('dialog .delta').count(), 4);
-    if (await page.locator('dialog .win-hand').count() && await page.locator('dialog .total').count()) {
+    if (await page.locator('dialog .total').count()) {
       assert(await page.locator('dialog .yaku-lines dt').count(), 'Missing yaku for winning hand');
     }
-    const action = await next.getAttribute('data-action');
+    const id = await next.getAttribute('data-action');
     await next.click();
-    await page.locator(`dialog [data-action="${action}"]`).waitFor({ state: 'detached' });
-    await page.locator(`dialog .standings, dialog button[data-action]:not([data-action="${action}"])`).first().waitFor();
-    assert(++sheets <= 2, 'Unexpected third score sheet');
+    await page.locator(`dialog .standings, dialog button[data-action]:not([data-action="${id}"])`).first().waitFor();
   }
   const standings = page.locator('dialog .standing');
   assert.equal(await standings.count(), 4);
   const ranks = await standings.allInnerTexts();
   await page.reload();
+  await screen(page, 'title');
+  assert.equal(await command(page, 'resume').count(), 0);
+  await command(page, 'last-result').click();
   await standings.first().waitFor();
-  assert.deepEqual(await standings.allInnerTexts(), ranks, 'Completed match changed after reload');
+  assert.deepEqual(await standings.allInnerTexts(), ranks, 'Finished standings changed after reload');
+  await page.locator('dialog[open] [data-cmd="title"]').click();
+  await screen(page, 'title');
+  assert.equal(await saved(page, 'checkpoint'), null, 'Viewing results started another game');
 }
 
-async function checkTouch(browser, url) {
-  const mobile = await browser.newContext({ ...devices['iPhone 13'], reducedMotion: 'reduce' });
+async function touchPlayer(page, url) {
+  await page.goto(url);
+  await screen(page, 'title');
+  assert(await page.evaluate(() => matchMedia('(pointer: coarse)').matches));
+  await command(page, 'choose').tap();
+  await screen(page, 'select');
+  await selectLength(page, 'east');
+  await command(page, 'sit').tap();
+  await screen(page, 'table');
+  await page.locator('.table-score').first().waitFor();
+  assert.equal(await page.locator('.table-score:visible').count(), 4);
+  await page.getByRole('button', { name: '卓を拡大', exact: true }).tap();
+  assert.equal(await page.locator('[data-cmd="expand"]').getAttribute('aria-pressed'), 'true');
+  await page.getByRole('button', { name: '拡大表示を終了', exact: true }).tap();
+  await page.getByRole('switch', { name: '鳴きなし' }).tap();
+  const tile = page.locator(handButton).last();
+  await tile.waitFor();
+  const action = await tile.getAttribute('data-action');
+  await tile.tap();
+  const selected = page.locator(`.hand-tile.selected[data-action="${action}"]`);
+  await selected.waitFor();
+  await selected.tap();
+  await page.locator(`[data-action="${action}"]`).waitFor({ state: 'detached' });
+}
+
+function legacyStorage(url) {
+  return {
+    cookies: [],
+    origins: [{
+      origin: new URL(url).origin,
+      localStorage: Object.entries(v1.storage).map(([key, value]) => ({ name: prefix + key, value: JSON.stringify(value) })),
+    }],
+  };
+}
+
+async function scenario(browser, name, url, options, play) {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 820 }, reducedMotion: 'reduce', ...options });
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('response', response => {
+    if (response.status() >= 400 && new URL(response.url()).origin === new URL(url).origin) {
+      errors.push(`${response.status()} ${response.url()}`);
+    }
+  });
+  page.setDefaultTimeout(20000);
   try {
-    const page = await mobile.newPage();
-    await page.goto(url);
-    assert(await page.evaluate(() => matchMedia('(pointer: coarse)').matches));
-    await page.locator('.table-score').first().waitFor();
-    assert.equal(await page.locator('.table-score:visible').count(), 4, 'All scores are visible on the mobile table');
-    await page.getByRole('button', { name: '卓を拡大', exact: true }).tap();
-    assert.equal(await page.locator('[data-cmd="expand"]').getAttribute('aria-pressed'), 'true');
-    await page.getByRole('button', { name: '拡大表示を終了', exact: true }).tap();
-    await page.getByRole('switch', { name: '鳴きなし' }).tap();
-    const tile = page.locator(handButton).last();
-    await tile.waitFor();
-    const action = await tile.getAttribute('data-action');
-    await tile.tap();
-    const selected = page.locator(`.hand-tile.selected[data-action="${action}"]`);
-    await selected.waitFor();
-    await selected.tap();
-    await page.locator(`[data-action="${action}"]`).waitFor({ state: 'detached' });
+    await play(page, url);
+    assert.deepEqual(errors, [], 'Page errors or missing game assets');
+  } catch (error) {
+    await mkdir('test-results', { recursive: true });
+    await page.screenshot({ path: `test-results/${name}-failure.png`, fullPage: true }).catch(() => {});
+    throw new Error(`${name}: ${error.message}`, { cause: error });
   } finally {
-    await mobile.close();
+    await context.close();
   }
 }
 
 async function run(name, url) {
   assert(name in engines, `Unknown browser ${name}`);
   const browser = await engines[name].launch();
-  const page = await browser.newPage({ viewport: { width: 1280, height: 820 }, reducedMotion: 'reduce' });
-  const errors = [];
-  page.on('pageerror', error => errors.push(error.message));
-  page.on('response', response => {
-    if (response.status() >= 400 && response.url().startsWith(new URL(url).origin)) {
-      errors.push(`${response.status()} ${response.url()}`);
-    }
-  });
-  page.setDefaultTimeout(20000);
   try {
-    await page.goto(url);
-    await page.locator('.hand-tile').first().waitFor();
-    await checkLayout(page);
-    await page.getByRole('button', { name: '役一覧', exact: true }).click();
-    await page.locator('dialog .guide-entry').first().waitFor();
-    await page.getByRole('button', { name: '閉じる' }).click();
-    await setSwitch(page, '自動和了');
-    await setSwitch(page, '鳴きなし');
-    await page.locator('[data-speed="2"]').click();
-    assert.equal(await page.locator('[data-speed="2"]').getAttribute('aria-pressed'), 'true');
-    await playPracticeHand(page);
-    if (name === 'webkit') await checkTouch(browser, url);
-    assert.deepEqual(errors, [], 'Unexpected page errors or missing assets');
-    console.log(`${name}: game controls, checkpoint restore, result and viewport checks passed`);
-  } catch (error) {
-    await mkdir('test-results', { recursive: true });
-    await page.screenshot({ path: `test-results/${name}-failure.png`, fullPage: true }).catch(() => {});
-    throw new Error(`${name}: ${error.message}`, { cause: error });
+    await scenario(browser, name + '-fresh', url, {}, async page => {
+      await newPlayer(page, url);
+      await replacement(page);
+    });
+    await scenario(browser, name + '-return', url, { storageState: legacyStorage(url) }, returningPlayer);
+    if (name === 'webkit') await scenario(browser, name + '-touch', url, devices['iPhone 13'], touchPlayer);
+    console.log(`${name}: title, format selection, replacement, v1 resume, final standings and layout checks passed`);
   } finally {
     await browser.close();
   }
@@ -187,7 +355,7 @@ try {
     server = await preview({ base: '/mahjong/', preview: { host: '127.0.0.1', port: 0 }, logLevel: 'error' });
     url = `http://127.0.0.1:${server.httpServer.address().port}/mahjong/`;
   }
-  const reports = await Promise.allSettled(names.map(name => run(name.trim(), url)));
+  const reports = await Promise.allSettled(names.map(name => run(name, url)));
   const failures = reports.filter(r => r.status === 'rejected');
   if (failures.length) throw new AggregateError(failures.map(r => r.reason), 'Browser smoke test failed');
 } finally {

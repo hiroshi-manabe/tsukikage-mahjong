@@ -2,11 +2,23 @@
 
 [ブラウザで遊ぶ / Play on GitHub Pages](https://hiroshi-manabe.github.io/tsukikage-mahjong/)
 
-月明かりの卓で三人のCPUと打つ、日本語の四人打ちリーチ麻雀です。アカウント登録は不要。途中でページを閉じても、同じブラウザで次の選択から再開できます。
+席主の紅狐が迎える、月明かりの麻雀卓。三人のCPUを相手に、日本語の四人打ちリーチ麻雀を遊べます。アカウント登録は不要です。
 
-![月影麻雀の対局画面](docs/table.webp)
+![月明かりの下で紅狐が客を迎える月影麻雀のタイトル画面](docs/title.webp)
+
+## 卓に着く
+
+1. タイトルで「対局をはじめる」を選びます。
+2. ひと局だけなら「一局戦」、東場を一巡するなら「東風戦」、東場と南場を打つなら「半荘戦」を選びます。赤ドラなどの取り決めは「卓のルール」で変更できます。
+3. 「この卓に着く」を選ぶと配牌が始まります。
+
+対局中に「タイトルへ」を選ぶと、その卓を中断できます。ページを閉じた後も、同じブラウザのタイトルに対局形式・局・本場が表示され、「つづきから」で戻れます。「別の卓を選ぶ」では、中断中の卓を残したまま他の形式を見比べられます。
+
+終局後は成績画面から次の卓を選べます。タイトルの「前回の成績」でも直近の順位と得点を確認できます。
 
 ## 遊び方
+
+![月影麻雀の対局画面](docs/table.webp)
 
 - 打ちたい牌をクリックします。タッチ操作では1回目で選択、もう一度タップすると打牌します。「環境設定」でこの動作を変更できます。
 - 鳴き・立直・和了が可能なときは、手牌の下にボタンが表示されます。立直を選んだら、場に切る宣言牌を選びます。
@@ -18,11 +30,15 @@
 
 初期設定は東風戦、25,000点持ち、30,000点返し、順位ウマ10・20。現物・筋の食い替えを禁止します。親の和了・流局聴牌は連荘です。和了時には手牌、役と翻、符、ドラ表示牌、得点の移動を表示します。
 
-「新しい対局」で一局戦・東風戦・半荘戦を選択できます。赤五各1枚、喰いタン、ダブロン、一発、裏ドラ、切り上げ満貫を個別に切り替えられます。ダブロンありでは三家和は流局、ダブロンなしでは頭ハネです。一局戦は流局でもその一局で終了します。
+赤五各1枚、喰いタン、ダブロン、一発、裏ドラ、切り上げ満貫を個別に切り替えられます。ダブロンありでは三家和は流局、ダブロンなしでは頭ハネです。一局戦は流局でもその一局で終了します。
+
+## 参考にした麻雀ゲーム
+
+タイトルから対局までの手順、練習卓の選び方、中断した局への戻り方を、各作品の公式ガイドや掲載画面から比較しました。[商用・アーケード作品の調査](docs/research-commercial.md)・[ブラウザ・家庭用などの調査](docs/research-other.md)
 
 ## Development
 
-The rules and three CPU players run in a Web Worker. The interface, tile graphics, voices and table art are served as static files. Match recovery stores the current wall and accepted choices in local browser storage and replays them to the last decision.
+The game opens on the title screen. Choosing a format and taking a seat starts the rules engine and three CPU players in a Web Worker. The interface, tile graphics, voices and illustrations are served as static files. Resuming a match reconstructs the saved wall and replays accepted choices from local browser storage to the last decision.
 
 Use Node.js 24 and npm.
 
@@ -51,7 +67,8 @@ Set `BROWSERS=webkit` to select one browser or `SMOKE_URL` to test a deployed bu
 - Game logic and opponents use Satoshi Kobayashi’s [majiang-core](https://github.com/kobalab/majiang-core) and [majiang-ai](https://github.com/kobalab/majiang-ai). [Dependency notices](third_party/notices.md)
 - Tile faces are adapted from FluffyStuff’s public-domain artwork. [Tile credits](third_party/tiles.md)
 - The four Japanese voices use **VOICEVOX Nemo**. The audio files have separate usage and redistribution terms. [Audio credits and terms](third_party/audio.md)
-- The original table landscape and portraits were generated for this game. [Artwork details](docs/artwork.md)
+- The title illustration, room prints, table landscape and player portraits were generated for this game. [Artwork details](docs/artwork.md)
+- The title and room lettering use a subset of Yuji Syuku. [Font source and license](third_party/notices.md#display-typeface)
 - Rule and interface references included [Tenhou’s manual](https://tenhou.net/man/), [Majiang’s configurable rules](https://kobalab.net/majiang/rule.html), and the [Japan Professional Mahjong Association’s competition regulations](https://npm2001.com/about/regulations/).
 
 The original game code is available under the [MIT License](LICENSE).

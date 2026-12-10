@@ -6,6 +6,7 @@ export function createMatch(options, onState, onCheckpoint = () => {}, onError =
   let worker = null
   let ids = new Set()
   let disposed = false
+  let onSuspended = null
 
   function fail(error) {
     if (disposed) return
@@ -13,6 +14,7 @@ export function createMatch(options, onState, onCheckpoint = () => {}, onError =
     ids.clear()
     worker?.terminate()
     worker = null
+    onSuspended?.()
     onError(error instanceof Error ? error : new Error(String(error)))
   }
 
@@ -28,6 +30,7 @@ export function createMatch(options, onState, onCheckpoint = () => {}, onError =
         worker.onmessageerror = () => fail(new Error('Could not read the mahjong worker response'))
         worker.onmessage = ({ data }) => {
           if (disposed) return
+          if (data.suspended) return onSuspended?.()
           if ('checkpoint' in data) return onCheckpoint(data.checkpoint)
           ids = new Set(data.state.actions.map(action => action.id))
           onState(data.state)
@@ -46,7 +49,15 @@ export function createMatch(options, onState, onCheckpoint = () => {}, onError =
       return true
     },
     setSpeed(ms) { worker?.postMessage({ method: 'setSpeed', ms }) },
+    suspend() {
+      if (!worker || disposed) return Promise.resolve()
+      return new Promise(resolve => {
+        onSuspended = resolve
+        worker.postMessage({ method: 'suspend' })
+      })
+    },
     dispose() {
+      onSuspended?.()
       disposed = true
       ids.clear()
       worker?.terminate()

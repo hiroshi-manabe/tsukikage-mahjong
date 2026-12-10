@@ -1,5 +1,9 @@
 # Third-party software notices
 
+## Display typeface
+
+The bundled `public/fonts/tsukikage-display.woff` contains a subset of Yuji Syuku for the Japanese title and match-selection lettering. Calligraphy by Yuji Kataoka. Copyright 2021 The Yuji Project Authors. The font is distributed under the SIL Open Font License, Version 1.1. [Yuji project](https://github.com/Kinutafontfactory/Yuji) · [Yuji Syuku distribution](https://github.com/google/fonts/tree/main/ofl/yujisyuku) · [Bundled license](Yuji-OFL.txt)
+
 ## Riichi rules engine and computer opponents
 
 This game includes @kobalab/majiang-core 1.4.1 and @kobalab/majiang-ai 1.3.0 by Satoshi Kobayashi. Both packages carry the following license. [majiang-core](https://github.com/kobalab/majiang-core) · [majiang-ai](https://github.com/kobalab/majiang-ai)

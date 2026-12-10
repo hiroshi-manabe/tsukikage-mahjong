@@ -23,6 +23,11 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Verify title, seating and save recovery
+        run: node tests/browser-smoke.mjs
+        env:
+          BROWSERS: chromium
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:

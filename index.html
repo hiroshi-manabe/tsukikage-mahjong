@@ -6,15 +6,18 @@
     <meta name="theme-color" content="#101a1e">
     <meta name="description" content="月明かりの卓で楽しむ、ひとり用の四人打ちリーチ麻雀。三人の相手と東風戦・半荘戦を遊べます。">
     <link rel="icon" type="image/svg+xml" href="./moon.svg">
+    <link rel="preload" as="image" href="./art/salon-night.webp">
     <title>月影麻雀 | Tsukikage Mahjong</title>
   </head>
-  <body>
+  <body data-screen="title">
+    <main id="foyer" aria-label="タイトル"></main>
+    <div id="match-screen" hidden>
     <a class="skip-link" href="#table">対局卓へ</a>
     <header id="header"></header>
     <main>
       <div class="room-title">
-        <div class="room-name"><span class="overline">MATCH ROOM</span><h1>月影の間</h1></div>
-        <button class="btn new-match" data-cmd="new"></button>
+        <div class="room-name"><img id="room-print" width="46" height="46" alt=""><h1>月影の間</h1></div>
+        <button class="table-exit" data-cmd="title"></button>
       </div>
       <div class="layout">
         <section class="game-panel" id="table" aria-label="麻雀卓" tabindex="-1">
@@ -26,6 +29,8 @@
       </div>
       <footer><span>月影麻雀 <i></i> TSUKIKAGE MAHJONG</span><button class="text-btn" data-cmd="credits">クレジット</button></footer>
     </main>
+    </div>
+    <noscript>月影麻雀を遊ぶにはブラウザのJavaScriptを有効にしてください。</noscript>
     <p id="announce" class="sr-only" aria-live="polite"></p>
     <dialog id="dialog"><div class="dialog-shell"><header class="dialog-title"></header><div class="dialog-body"></div></div></dialog>
     <script type="module" src="/src/main.js"></script>

@@ -1,6 +1,8 @@
 import './base.css';
 import './board.css';
 import './dialogs.css';
+import './foyer.css';
+import { selectionHTML, titleHTML, ruleSummary } from './foyer.js';
 import { createMatch, DEFAULT_RULES } from './engine/index.js';
 import { sound } from './sound.js';
 import { tileName } from './tiles.js';
@@ -10,8 +12,10 @@ import { dialogBody, dialogTitles, readRules } from './dialogs.js';
 
 const $ = (selector) => document.querySelector(selector);
 const prefix = 'tsukikage.v1.';
+const unsaved = new Map();
 const store = {
   read(key) {
+    if (unsaved.has(key)) return unsaved.get(key);
     try {
       return JSON.parse(localStorage.getItem(prefix + key));
     } catch {
@@ -22,8 +26,9 @@ const store = {
     try {
       if (data == null) localStorage.removeItem(prefix + key);
       else localStorage.setItem(prefix + key, JSON.stringify(data));
+      unsaved.delete(key);
     } catch {
-      /* Private browsing and storage quotas must not interrupt a hand. */
+      unsaved.set(key, data);
     }
   },
 };
@@ -54,10 +59,75 @@ let riichi = false;
 let lastDiscard = null;
 let declaration = null;
 let declarationTimer;
+let introTimer;
 let autoTimer;
 let dialogName = '';
+let dialogOpener = null;
 let group;
 let restoring = false;
+let draftRules = { ...rules };
+let leaving = false;
+
+function completedMatch() {
+  const final = store.read('final');
+  return final?.phase === 'finished' && final.players?.length === 4 && final.standings?.length === 4
+    ? final
+    : null;
+}
+
+function setScreen(screen) {
+  document.body.dataset.screen = screen;
+  $('#foyer').hidden = screen === 'table';
+  $('#match-screen').hidden = screen !== 'table';
+  window.scrollTo(0, 0);
+}
+
+function showTitle(focus = true) {
+  setScreen('title');
+  const checkpoint = store.read('checkpoint');
+  $('#foyer').setAttribute('aria-label', 'タイトル');
+  $('#foyer').innerHTML = titleHTML(checkpoint, Boolean(completedMatch()));
+  updateMute();
+  if (focus) $('#foyer .salon-gold').focus({ preventScroll: true });
+}
+
+function chooseTable() {
+  closeDialog();
+  draftRules = { ...DEFAULT_RULES, ...store.read('rules') };
+  setScreen('select');
+  $('#foyer').setAttribute('aria-label', '卓を選ぶ');
+  $('#foyer').innerHTML = selectionHTML(draftRules);
+  updateMute();
+  $('#foyer input:checked')?.focus({ preventScroll: true });
+  sound.menu('select');
+}
+
+async function leaveTable(destination = 'title') {
+  if (leaving) return;
+  leaving = true;
+  closeDialog();
+  clearTimeout(autoTimer);
+  clearTimeout(declarationTimer);
+  if (document.body.classList.contains('table-expanded')) expandTable(false);
+  // Flush a just-clicked discard before stopping the worker and reading its save.
+  await match?.suspend();
+  match?.dispose();
+  match = null;
+  state = null;
+  sound.clear();
+  leaving = false;
+  if (destination === 'select') chooseTable();
+  else {
+    showTitle();
+    sound.menu('back');
+  }
+}
+
+function sitDown() {
+  rules = { ...draftRules };
+  closeDialog();
+  start(null);
+}
 
 function header() {
   $('#header').innerHTML =
@@ -66,17 +136,19 @@ function header() {
     <div class="header-tools"><button class="icon-btn" data-cmd="mute"></button><button class="icon-btn" data-cmd="settings" title="環境設定" aria-label="環境設定">${icon('settings')}</button></div></div>`;
   updateMute();
   $('[data-cmd="expand"]').innerHTML = icon('maximize');
-  $('.new-match').innerHTML = icon('plus') + '新しい対局';
+  $('.table-exit').innerHTML = icon('door-open') + 'タイトルへ';
+  $('.table-exit').title = '対局を保存してタイトルへ';
   $('[data-cmd="rules"]').innerHTML = icon('scroll-text') + '卓のルール';
 }
 
 function updateMute() {
-  const b = $('[data-cmd="mute"]');
   const label = prefs.muted ? 'サウンドをオン' : 'サウンドをミュート';
-  b.innerHTML = icon(prefs.muted ? 'volume-x' : 'volume-2');
-  b.title = label;
-  b.setAttribute('aria-label', label);
-  b.setAttribute('aria-pressed', String(prefs.muted));
+  for (const b of document.querySelectorAll('[data-cmd="mute"]')) {
+    b.innerHTML = icon(prefs.muted ? 'volume-x' : 'volume-2');
+    b.title = label;
+    b.setAttribute('aria-label', label);
+    b.setAttribute('aria-pressed', String(prefs.muted));
+  }
   sound.configure(prefs);
 }
 
@@ -92,6 +164,8 @@ function renderRack() {
 
 function renderTable() {
   if (!state) return;
+  const print = `${import.meta.env.BASE_URL}art/room-${rules.length}.webp`;
+  if ($('#room-print').getAttribute('src') !== print) $('#room-print').setAttribute('src', print);
   const marker = state.phase === 'finished' ? '終局' : '対局中';
   $('.table-type').innerHTML =
     `<i class="live-dot"></i>${marker}<i></i>四人打ち<span>·</span>${lengths[rules.length]}`;
@@ -101,16 +175,23 @@ function renderTable() {
   $('#scores').innerHTML = scoresHTML(state, journal, scoreTab);
 }
 
-function showDialog(name, selectedGroup) {
-  if ((name === 'result' || name === 'final') && !state) return;
+function showDialog(name, selectedGroup, opener) {
+  const dialogState = name === 'final' ? completedMatch() || state : state;
+  if ((name === 'result' || name === 'final') && !dialogState) return;
   dialogName = name;
   group = selectedGroup;
   const dialog = $('#dialog');
+  if (!dialog.open) dialogOpener = opener || document.activeElement;
   const label = dialogTitles[name];
   dialog.setAttribute('aria-label', label);
   $('.dialog-title').innerHTML =
     `<h2>${label}</h2><button class="icon-btn" data-cmd="close" aria-label="閉じる">${icon('x')}</button>`;
-  $('.dialog-body').innerHTML = dialogBody(name, { state, rules, prefs, group });
+  $('.dialog-body').innerHTML = dialogBody(name, {
+    state: dialogState,
+    rules: name === 'custom-rules' ? draftRules : rules,
+    prefs,
+    group,
+  });
   $('.dialog-body').scrollTop = 0;
   if (!dialog.open) dialog.showModal();
   if (group) dialog.querySelector(`[data-group="${CSS.escape(group)}"]`)?.focus({ preventScroll: true });
@@ -134,7 +215,14 @@ function closeDialog() {
 
 function autoAction() {
   clearTimeout(autoTimer);
-  if (!state || state.phase !== 'playing' || $('#dialog').open) return;
+  if (
+    leaving ||
+    document.body.dataset.screen !== 'table' ||
+    !state ||
+    state.phase !== 'playing' ||
+    $('#dialog').open
+  )
+    return;
   const winning = state.actions.find((a) => ['tsumo', 'ron'].includes(a.type));
   const skip = state.actions.find((a) => a.type === 'pass');
   const choice = prefs.autoWin && winning ? winning : prefs.noCalls && !winning ? skip : null;
@@ -151,6 +239,14 @@ function reportEvent(s, resume) {
   if (e.type === 'deal') {
     text = s.honba + '本場　配牌';
     lastDiscard = null;
+    if (!resume) {
+      const felt = $('#felt');
+      felt.dataset.intro = roundName(s);
+      clearTimeout(introTimer);
+      introTimer = setTimeout(() => {
+        delete felt.dataset.intro;
+      }, 900);
+    }
   }
   if (e.type === 'discard' || e.type === 'riichi') {
     lastDiscard = { player: e.player };
@@ -211,13 +307,15 @@ function receive(next) {
   renderTable();
   if (fresh && next.phase !== 'playing') {
     if (next.phase === 'finished') store.write('final', next);
-    if (!$('#dialog').open || ['result', 'final'].includes(dialogName))
+    if (!leaving && (!$('#dialog').open || ['result', 'final'].includes(dialogName)))
       showDialog(next.phase === 'finished' ? 'final' : 'result');
   }
   autoAction();
 }
 
 function start(resume) {
+  setScreen('table');
+  $('#foyer').replaceChildren();
   match?.dispose();
   clearTimeout(declarationTimer);
   clearTimeout(autoTimer);
@@ -228,21 +326,33 @@ function start(resume) {
   selected = null;
   riichi = false;
   restoring = !!resume;
-  if (!resume) {
-    journal = [];
-    store.write('log', null);
-    store.write('checkpoint', null);
-    store.write('final', null);
-  }
+  // Keep a prior game recoverable until the replacement worker has dealt a hand.
+  let awaitingNewDeal = !resume;
+  clearTimeout(introTimer);
+  delete $('#felt').dataset.intro;
+  $('#room-print').setAttribute(
+    'src',
+    `${import.meta.env.BASE_URL}art/room-${(resume?.rules || rules).length}.webp`,
+  );
   $('#felt').innerHTML = '<div class="loading">配牌中…</div>';
   $('#rack').innerHTML = '';
   match = createMatch(
     { rules, names, speedMs: speedMs[prefs.speed], resume },
     receive,
-    (save) => store.write('checkpoint', save),
+    (save) => {
+      if (awaitingNewDeal && save) {
+        awaitingNewDeal = false;
+        journal = [];
+        store.write('log', null);
+        store.write('rules', save.rules);
+      }
+      store.write('checkpoint', save);
+    },
     () => showDialog('error'),
   );
   match.start();
+  $('#table').focus({ preventScroll: true });
+  sound.menu('enter');
 }
 
 function changePref(key) {
@@ -266,6 +376,36 @@ function changePref(key) {
 document.addEventListener('pointerup', () => sound.unlock(), { passive: true });
 document.addEventListener('keydown', (e) => {
   sound.unlock();
+  if (!$('#dialog').open && !e.altKey && !e.ctrlKey && !e.metaKey) {
+    const screen = document.body.dataset.screen;
+    if (
+      screen === 'title' &&
+      e.key === 'Enter' &&
+      (e.target === document.body || e.target === document.documentElement)
+    ) {
+      e.preventDefault();
+      $('#foyer .salon-gold').click();
+      return;
+    }
+    if (screen === 'title' && ['ArrowDown', 'ArrowUp'].includes(e.key)) {
+      const items = [...document.querySelectorAll('#foyer button')];
+      const index = items.indexOf(document.activeElement);
+      const step = e.key === 'ArrowDown' ? 1 : -1;
+      e.preventDefault();
+      items[index < 0 ? 0 : (index + step + items.length) % items.length].focus();
+      return;
+    }
+    if (screen === 'select' && e.key === 'Enter' && e.target.matches('input[name="length"]')) {
+      e.preventDefault();
+      $('#foyer [data-cmd="sit"]').click();
+      return;
+    }
+  }
+  if (e.key === 'Escape' && !$('#dialog').open && document.body.dataset.screen === 'select') {
+    e.preventDefault();
+    void leaveTable();
+    return;
+  }
   if (e.key === 'Escape' && !$('#dialog').open && document.body.classList.contains('table-expanded')) {
     expandTable(false);
     return;
@@ -285,8 +425,9 @@ document.addEventListener('keydown', (e) => {
 });
 document.addEventListener('click', (e) => {
   const b = e.target.closest('button');
-  if (!b || b.disabled) return;
+  if (!b || b.disabled || leaving) return;
   if (b.dataset.action) {
+    delete $('#felt').dataset.intro;
     if ('hand' in b.dataset && prefs.confirm && selected !== +b.dataset.hand) {
       selected = +b.dataset.hand;
       renderRack();
@@ -305,15 +446,28 @@ document.addEventListener('click', (e) => {
     if (cmd === 'close' || cmd === 'table') {
       closeDialog();
       if (cmd === 'table') $('#table').focus();
-    } else if (cmd === 'mute') changePref('muted');
+    } else if (cmd === 'choose') {
+      if (document.body.dataset.screen === 'table') void leaveTable('select');
+      else chooseTable();
+    } else if (cmd === 'title') void leaveTable();
+    else if (cmd === 'resume') {
+      const checkpoint = store.read('checkpoint');
+      if (checkpoint) start(checkpoint);
+      else showTitle();
+    } else if (cmd === 'sit') {
+      if (store.read('checkpoint')) showDialog('replace', undefined, b);
+      else sitDown();
+    } else if (cmd === 'replace') sitDown();
+    else if (cmd === 'last-result') showDialog('final', undefined, b);
+    else if (cmd === 'mute') changePref('muted');
     else if (cmd === 'expand') expandTable(!document.body.classList.contains('table-expanded'));
     else if (cmd === 'reload') location.reload();
     else if (cmd === 'riichi' || cmd === 'cancel-riichi') {
       riichi = cmd === 'riichi';
       selected = null;
       renderRack();
-    } else if (cmd === 'result') showDialog(state.phase === 'finished' ? 'final' : 'result');
-    else if (dialogTitles[cmd]) showDialog(cmd);
+    } else if (cmd === 'result') showDialog(state.phase === 'finished' ? 'final' : 'result', undefined, b);
+    else if (dialogTitles[cmd]) showDialog(cmd, undefined, b);
     return;
   }
   if (b.dataset.pref) changePref(b.dataset.pref);
@@ -332,6 +486,22 @@ document.addEventListener('click', (e) => {
 $('#dialog').addEventListener('close', () => {
   if ($('#dialog').open) return;
   dialogName = '';
+  // Safari does not always focus a button clicked with a pointer.
+  const source = dialogOpener;
+  dialogOpener = null;
+  if (
+    source?.isConnected &&
+    source !== document.body &&
+    source.getClientRects().length &&
+    !source.closest('[inert]')
+  ) {
+    source.focus({ preventScroll: true });
+  } else if (!document.activeElement?.getClientRects().length || document.activeElement === document.body) {
+    const target = { title: '#foyer .salon-gold', select: '#foyer input:checked', table: '#table' }[
+      document.body.dataset.screen
+    ];
+    $(target)?.focus({ preventScroll: true });
+  }
   autoAction();
 });
 $('#dialog').addEventListener('click', (e) => {
@@ -341,12 +511,17 @@ $('#dialog').addEventListener('click', (e) => {
     closeDialog();
 });
 document.addEventListener('submit', (e) => {
-  if (e.target.id !== 'new-form') return;
+  if (e.target.id !== 'rule-editor') return;
   e.preventDefault();
-  rules = readRules(e.target);
-  store.write('rules', rules);
+  Object.assign(draftRules, readRules(e.target));
+  $('#rule-summary').textContent = ruleSummary(draftRules);
   closeDialog();
-  start(null);
+  sound.menu('select');
+});
+document.addEventListener('change', (e) => {
+  if (!e.target.matches('#foyer input[name="length"]')) return;
+  draftRules.length = e.target.value;
+  sound.menu('select');
 });
 document.addEventListener('input', (e) => {
   if (!e.target.matches('[data-volume]')) return;
@@ -357,13 +532,4 @@ document.addEventListener('input', (e) => {
 });
 header();
 $('#controls').innerHTML = controlsHTML(prefs);
-const checkpoint = store.read('checkpoint');
-const finished = !checkpoint && store.read('final');
-if (finished?.phase === 'finished' && finished.players?.length === 4 && finished.standings?.length === 4) {
-  state = finished;
-  rules = finished.rules || rules;
-  renderTable();
-  showDialog('final');
-} else {
-  start(checkpoint);
-}
+showTitle(false);

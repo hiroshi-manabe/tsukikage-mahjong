@@ -16,7 +16,8 @@ export const dialogTitles = {
   yaku: '役一覧',
   help: '遊び方',
   settings: '環境設定',
-  new: '新しい対局',
+  'custom-rules': '卓のルール',
+  replace: '進行中の対局',
   rules: '卓のルール',
   result: '局の結果',
   final: '対局結果',
@@ -43,18 +44,10 @@ function rulesTable(rules) {
   return `<dl class="rule-table">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
 }
 
-function newGame(rules, replacing) {
-  return `<form id="new-form"><fieldset><legend>対局形式</legend><div class="length-options">${Object.entries(
-    lengths,
-  )
-    .map(
-      ([key, label]) =>
-        `<label><input type="radio" name="length" value="${key}" ${key === rules.length ? 'checked' : ''}><span>${label}</span></label>`,
-    )
-    .join('')}</div></fieldset>
-    <fieldset><legend>採用ルール</legend>${ruleFields.map(([key, label, desc]) => `<label class="switch-row"><span>${label}<small>${desc}</small></span><input name="${key}" type="checkbox" class="rule-check" ${rules[key] ? 'checked' : ''}></label>`).join('')}</fieldset>
-    ${replacing ? '<p class="form-note">開始すると、現在の対局を終了します。</p>' : ''}
-    <button type="submit" class="btn gold-btn">${icon('circle-play')}このルールで開始</button></form>`;
+function ruleEditor(rules) {
+  return `<form id="rule-editor" class="salon-form"><fieldset><legend>採用ルール</legend>
+    ${ruleFields.map(([key, label, desc]) => `<label class="switch-row"><span>${label}<small>${desc}</small></span><input name="${key}" type="checkbox" class="rule-check" ${rules[key] ? 'checked' : ''}></label>`).join('')}
+    </fieldset><button type="submit" data-cmd="apply-rules" class="btn gold-btn">このルールを使う</button></form>`;
 }
 
 function settings(p) {
@@ -113,25 +106,26 @@ function resultHTML(s, rules) {
 function finalHTML(s) {
   return `<div class="result-heading"><span class="overline">MATCH RESULT</span><h3>あなたは ${s.standings.find((p) => p.id === 0).rank} 位</h3></div>
     <div class="standings">${s.standings.map((p) => `<div class="standing ${p.id === 0 ? 'self' : ''}"><b>${p.rank}<small> 位</small></b>${portrait(p.id)}<span>${escape(s.players[p.id].name)}<small>${format(p.score)} 点</small></span><strong>${p.points > 0 ? '+' : ''}${p.points.toFixed(1)}</strong></div>`).join('')}</div>
-    <button data-cmd="new" class="btn gold-btn">${icon('plus')}新しい対局</button>`;
+    <div class="result-choices"><button data-cmd="title" class="btn">${icon('door-open')}タイトルへ</button><button data-cmd="choose" class="btn gold-btn">次の対局を選ぶ</button></div>`;
 }
 
 export function dialogBody(name, { state, rules, prefs, group }) {
   if (name === 'yaku' || name === 'help') return guideHTML(name, group);
   if (name === 'rules') return rulesTable(rules);
-  if (name === 'new') return newGame(rules, state?.phase === 'playing' || state?.phase === 'result');
+  if (name === 'custom-rules') return ruleEditor(rules);
+  if (name === 'replace')
+    return '<p>この卓に着くと、中断中の対局は終了します。</p><div class="result-choices"><button class="btn" data-cmd="close" autofocus>卓選びに戻る</button><button class="btn gold-btn" data-cmd="replace">中断中の対局を終了して着席</button></div>';
   if (name === 'settings') return settings(prefs);
   if (name === 'result') return resultHTML(state, rules);
   if (name === 'final') return finalHTML(state);
   if (name === 'error')
-    return '<p>対局データを読み込めませんでした。ページを再読み込みして再開するか、新しい対局を開始してください。</p><button data-cmd="reload" class="btn">再読み込み</button> <button data-cmd="new" class="btn gold-btn">新しい対局</button>';
+    return '<p>対局データを読み込めませんでした。ページを再読み込みして再開するか、新しい対局を開始してください。</p><button data-cmd="reload" class="btn">再読み込み</button> <button data-cmd="choose" class="btn gold-btn">卓を選ぶ</button>';
   return `<p class="credit-brand">月影麻雀</p><p>対局エンジン・思考ルーチン　電脳麻将 / Satoshi Kobayashi<br>牌画　FluffyStuff「Riichi Mahjong Tiles」<br>アイコン　Lucide<br>卓の風景・肖像　ImageGen</p><p>音声合成　<a href="https://voicevox.hiroshiba.jp/nemo/" target="_blank" rel="noreferrer">VOICEVOX Nemo</a></p><div class="credit-links"><a href="https://github.com/hiroshi-manabe/tsukikage-mahjong" target="_blank" rel="noreferrer">GitHubでソースを見る</a><a href="https://github.com/hiroshi-manabe/tsukikage-mahjong/tree/main/third_party" target="_blank" rel="noreferrer">ライセンス・素材の詳細</a></div>`;
 }
 
 export function readRules(form) {
   const data = new FormData(form);
   return {
-    length: data.get('length'),
     ...Object.fromEntries(ruleFields.map(([key]) => [key, data.has(key)])),
   };
 }

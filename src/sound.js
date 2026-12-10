@@ -10,6 +10,36 @@ const impacts = {
   meld:    { modes: [625, 1610, 3690], decay: 0.020, gain: 0.37, noise: 0.27 },
 };
 
+// Frequency, onset and ringing time. The entry phrase uses D, G and A.
+const menuPhrases = {
+  select: [[440, 0, 0.26]],
+  back: [[293.66, 0, 0.22]],
+  enter: [[293.66, 0, 0.47], [392, 0.17, 0.42], [440, 0.37, 0.66]],
+};
+
+function makeMenuPhrase(notes) {
+  const rate = context.sampleRate;
+  const length = Math.max(...notes.map(([, start, duration]) => start + duration));
+  const buffer = context.createBuffer(1, Math.ceil(rate * length), rate);
+  const samples = buffer.getChannelData(0);
+  for (const [frequency, start, duration] of notes) {
+    const offset = Math.round(start * rate);
+    const count = Math.min(Math.round(duration * rate), samples.length - offset);
+    for (let i = 0; i < count; i++) {
+      const t = i / rate;
+      // The picked string starts slightly sharp. Upper partials fade faster than its body.
+      const phase = 2 * Math.PI * frequency * (t + 0.00025 * (1 - Math.exp(-t / 0.018)));
+      const body = 0.48 * Math.sin(phase) + 0.12 * Math.sin(phase * 2.002);
+      const bright = 0.24 * Math.sin(phase * 3.006) + 0.11 * Math.sin(phase * 5.018);
+      const attack = Math.min(1, t / 0.002);
+      const release = Math.min(1, (count - 1 - i) / (rate * 0.012));
+      samples[offset + i] += attack * release * Math.exp(-4.8 * t / duration)
+        * (body + bright * Math.exp(-t / 0.043));
+    }
+  }
+  return buffer;
+}
+
 function makeImpact(context, profile) {
   const rate = context.sampleRate;
   const buffer = context.createBuffer(1, Math.ceil(rate * 0.18), rate);
@@ -34,9 +64,13 @@ function makeImpact(context, profile) {
 const options = { muted: false, volume: 0.68, voice: true, effects: true };
 const recordings = new Map();
 const impactBuffers = new Map();
+const menuBuffers = new Map();
 const live = new Set();
 let context;
 let master;
+let resuming;
+let menuRequest = 0;
+let lastSelect = -Infinity;
 let lastDeclaration = -1;
 let generation = 0;
 let voiceGeneration = 0;
@@ -55,7 +89,11 @@ function configure(next = {}) {
     lastDeclaration = -1;
     stopSources('voice');
   }
-  if (!options.effects) stopSources('effect');
+  if (!options.effects) {
+    menuRequest++;
+    stopSources('effect');
+    stopSources('menu');
+  }
 }
 
 function loadRecording(seat) {
@@ -83,10 +121,13 @@ function unlock() {
     master.gain.value = options.muted ? 0 : options.volume;
     master.connect(context.destination);
   }
-  if (context.state !== 'running') context.resume().catch(() => {});
+  if (context.state !== 'running' && !resuming) {
+    resuming = context.resume().catch(() => {}).finally(() => { resuming = null; });
+  }
   if (options.voice && !options.muted) {
     seatPans.forEach((_, seat) => loadRecording(seat));
   }
+  return resuming;
 }
 
 function stopSources(group) {
@@ -97,6 +138,8 @@ function stopSources(group) {
 
 function clear() {
   generation++;
+  menuRequest++;
+  lastSelect = -Infinity;
   lastDeclaration = -1;
   stopSources();
 }
@@ -124,6 +167,21 @@ function play(buffer, { group, seat, gain, time, offset = 0, duration, rate = 1 
     pan?.disconnect();
   };
   source.start(time, offset, duration ?? buffer.duration - offset);
+}
+
+async function menu(kind) {
+  if (!Object.hasOwn(menuPhrases, kind) || !options.effects || options.muted ||
+      !options.volume || document.hidden) return;
+  const now = performance.now();
+  if (kind === 'select' && now - lastSelect < 100) return;
+  if (kind === 'select') lastSelect = now;
+  const request = ++menuRequest;
+  // resume() can still be pending between pointerup and the first click on WebKit.
+  await unlock();
+  if (context?.state !== 'running' || request !== menuRequest || document.hidden ||
+      performance.now() - now > 1000) return;
+  if (!menuBuffers.has(kind)) menuBuffers.set(kind, makeMenuPhrase(menuPhrases[kind]));
+  play(menuBuffers.get(kind), { group: 'menu', seat: 0, gain: 0.36, time: context.currentTime });
 }
 
 async function declare(call, seat = 0) {
@@ -166,4 +224,4 @@ function effect(kind, seat = 0) {
   }
 }
 
-export const sound = { unlock, declare, effect, configure, clear };
+export const sound = { unlock, declare, effect, menu, configure, clear };
