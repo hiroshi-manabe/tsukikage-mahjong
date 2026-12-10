@@ -93,6 +93,8 @@ async function check(context, url) {
     await page.evaluate(() => update(true));
     await page.waitForFunction(() => window.song?.currentTime > 0.2 && song.currentSrc.startsWith('blob:'));
     assert.equal(await page.evaluate(() => song.loop), true);
+    await page.evaluate(() => { song.currentTime = 12; });
+    await page.waitForFunction(() => audible());
 
     await context.setOffline(true);
     await page.evaluate(() => { song.currentTime = 15; });
@@ -137,6 +139,14 @@ async function check(context, url) {
     await page.evaluate(() => update(true, 'piano'));
     await page.waitForFunction(() => !song.paused && song.currentTime > 0 && song.currentTime < 2);
     assert.equal(network.length, 4);
+  } catch (error) {
+    console.error('Music state', await page.evaluate(() => ({
+      clock: window.mix?.context.currentTime, context: window.mix?.context.state,
+      gain: window.mix?.gain.value, position: window.song?.currentTime, paused: window.song?.paused,
+      seeking: window.song?.seeking, ready: window.song?.readyState, error: window.song?.error?.message,
+      online: navigator.onLine,
+    })));
+    throw error;
   } finally { await page.close(); }
 }
 

@@ -24,6 +24,16 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npx playwright install --with-deps chromium firefox webkit
+      - name: Verify music playback with a virtual audio output
+        run: |
+          if ! command -v pulseaudio >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends pulseaudio pulseaudio-utils
+          fi
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=table_audio rate=48000
+          pactl set-default-sink table_audio
+          node tests/music.mjs
       - name: Verify cold loading, retries and checkpoint recovery
         run: node tests/loading.mjs
         env:
@@ -38,8 +48,6 @@ jobs:
           BROWSERS: chromium
       - name: Verify tile art, melds, discards and table geometry across browsers
         run: node tests/tile-art.mjs && node tests/meld-layout.mjs && node tests/river-stability.mjs && node tests/table-layout.mjs
-      - name: Verify buffered music, offline playback and interrupted downloads
-        run: node tests/music.mjs
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
