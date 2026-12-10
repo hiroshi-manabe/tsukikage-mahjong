@@ -12,7 +12,7 @@ import { createMatch, DEFAULT_RULES } from './engine/index.js';
 import { showTableLoading, engineReady, tableLoadFailed, hideTableLoading } from './loading.js';
 import { sound } from './sound.js';
 import { bonusTile } from './dora.js';
-import { tileName } from './tiles.js';
+import { tile, tileName } from './tiles.js';
 import { icon } from './icons.js';
 import { feltHTML, lengths, names, openingTitle, rackHTML, roundName } from './table.js';
 import { dialogBody, dialogTitles, readRules } from './dialogs.js';
@@ -66,6 +66,8 @@ let journal = store.read('log');
 if (!Array.isArray(journal)) journal = [];
 let scoreTab = 'scores';
 let selected = null;
+let announcedSeats = 0;
+let drawSettled = false;
 let riichi = false;
 let lastDiscard = null;
 let riverSeat = 0;
@@ -170,7 +172,7 @@ function renderRack() {
       riichi,
       selected,
       confirm: prefs.confirm,
-      showHints: prefs.showHints,
+      showHints: prefs.showHints, announced: announcedSeats, drawSettled,
     });
   }
 }
@@ -179,7 +181,7 @@ function renderTable() {
   if (!state) return;
   $('.table-type').textContent = lengths[rules.length];
   $('#felt').classList.toggle('shade-discards', prefs.shadeDiscards);
-  $('#felt').innerHTML = feltHTML(state, lastDiscard);
+  $('#felt').innerHTML = feltHTML(state, lastDiscard, announcedSeats, drawSettled);
   renderRack();
   if (['journal', 'rivers', 'dora'].includes(dialogName) && $('#dialog').open) {
     const focused = document.activeElement?.dataset;
@@ -216,7 +218,11 @@ function showDialog(name, selectedGroup, opener, autoplay = !opener) {
       });
   $('.dialog-body').scrollTop = 0;
   if (!dialog.open) dialog.showModal();
-  mountScoreShow(dialog, name, dialogState, { autoplay });
+  mountScoreShow(dialog, name, dialogState, { autoplay, onSeats: (count, settled = false) => {
+    drawSettled = settled;
+    announcedSeats = count;
+    renderTable();
+  } });
   if (group) dialog.querySelector(`[data-group="${CSS.escape(group)}"]`)?.focus({ preventScroll: true });
 }
 
@@ -317,6 +323,8 @@ function receive(next) {
     }
     selected = null;
     riichi = false;
+    announcedSeats = 0;
+    drawSettled = false;
     reportEvent(next, restoring);
     restoring = false;
     const { manual } = callChoices(next, prefs);
@@ -452,9 +460,47 @@ document.addEventListener('keydown', (e) => {
         : (current + (e.key === 'ArrowRight' ? 1 : -1) + items.length) % items.length;
   items[index]?.focus();
 });
+function previewDiscard(button) {
+  const output = document.querySelector('#rack .wait-preview');
+  if (!output) return;
+  const code = button?.dataset.preview;
+  const hint = code && state?.previews?.[code];
+  output.hidden = !hint;
+  if (!hint) return;
+  output.innerHTML = `<b>打 ${tileName(code)} → 待ち</b>${hint.furiten ? '<strong>フリテン</strong>' : ''}` +
+    hint.waits.map(w => `<span>${tile(w.tile, { size: 'mini' })} 残り${w.remaining}枚${!riichi && !w.ronYaku ? '（通常ロン役なし）' : ''}</span>`).join('');
+}
+for (const type of ['pointerover', 'focusin', 'pointerout', 'focusout']) {
+  document.addEventListener(type, event => {
+    const entering = type === 'pointerover' || type === 'focusin';
+    const button = event.target.closest?.('[data-hand]');
+    if (button && !(event.relatedTarget instanceof Node && button.contains(event.relatedTarget))) previewDiscard(entering ? button : null);
+  });
+}
+// With single-tap discards, holding a touch opens the preview without committing.
+let holdTimer, heldButton;
+document.addEventListener('pointerdown', event => {
+  clearTimeout(holdTimer);
+  heldButton = null;
+  const button = event.target.closest('[data-preview]');
+  if (event.pointerType === 'touch' && button && !prefs.confirm) {
+    holdTimer = setTimeout(() => {
+      heldButton = button;
+      previewDiscard(button);
+    }, 350);
+  }
+});
+for (const type of ['pointerup', 'pointercancel']) {
+  document.addEventListener(type, () => clearTimeout(holdTimer));
+}
 document.addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (!b || b.disabled || leaving) return;
+  if (b === heldButton) {
+    heldButton = null;
+    previewDiscard(b);
+    return;
+  }
   if ('riverOwner' in b.dataset) {
     riverSeat = +b.dataset.riverOwner;
     showDialog('rivers', undefined, b);
@@ -529,6 +575,11 @@ document.addEventListener('click', (e) => {
 });
 $('#dialog').addEventListener('close', () => {
   if ($('#dialog').open) return;
+  if ($('#dialog').hasAttribute('data-board-draw') && state?.result?.title === '流局') {
+    announcedSeats = 4;
+    drawSettled = true;
+    renderTable();
+  }
   stopScoreShow();
   dialogName = '';
   // Safari does not always focus a button clicked with a pointer.

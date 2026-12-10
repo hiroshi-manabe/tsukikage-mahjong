@@ -25,9 +25,9 @@ function yakuValue(yaku) {
 
 function handRow(tiles, melds, id, win = false) {
   const faces = tiles.map((v, i) => tile(v, {
-    size: 'mini', classes: win && i === tiles.length - 1 ? 'winning-tile' : '',
+    size: win ? 'hand' : 'mini', classes: win && i === tiles.length - 1 ? 'winning-tile' : '',
   }));
-  return `<div class="win-hand">${faces.join('')}${melds.map((m) => meldHTML(m, id)).join('')}</div>`;
+  return `<div class="win-hand">${faces.join('')}${melds.map((m) => meldHTML(m, id, win ? 'hand' : 'mini')).join('')}</div>`;
 }
 
 function indicators(label, tiles) {
@@ -163,9 +163,11 @@ function dwell(ms, signal) {
   });
 }
 
-export function mountScoreShow(dialog, name, s, { autoplay = true } = {}) {
+export function mountScoreShow(dialog, name, s, { autoplay = true, onSeats } = {}) {
   stopScoreShow();
   delete dialog.dataset.scoreView;
+  delete dialog.dataset.boardDraw;
+  delete dialog.dataset.drawDetails;
   if (name !== 'result' && name !== 'final') return;
   dialog.dataset.scoreView = name === 'final' ? 'final' : s.result.kind === 'draw' ? 'draw' : 'win';
   const exhaustive = name === 'result' && s.result.kind === 'draw' && s.result.title === '流局';
@@ -176,6 +178,19 @@ export function mountScoreShow(dialog, name, s, { autoplay = true } = {}) {
   const ink = stage?.querySelector('[data-ink]');
   const value = stage?.querySelector('[data-ink-value]');
   const ordinal = stage?.querySelector('.score-ordinal');
+  const boardDraw = exhaustive && onSeats;
+  dialog.toggleAttribute('data-board-draw', !!boardDraw);
+  if (boardDraw) {
+    const details = document.createElement('button');
+    details.type = 'button';
+    details.className = 'draw-details-button';
+    details.textContent = '点棒移動';
+    details.onclick = () => {
+      const expanded = dialog.toggleAttribute('data-draw-details');
+      details.textContent = expanded ? '卓を見る' : '点棒移動';
+    };
+    scene.querySelector('.score-controls').prepend(details);
+  }
   const declarations = scene.querySelector('.score-declarations');
   const caption = scene.querySelector('.score-draw-title p');
   const track = [...scene.querySelectorAll('.score-reading-track i')];
@@ -192,6 +207,7 @@ export function mountScoreShow(dialog, name, s, { autoplay = true } = {}) {
     if (exhaustive) {
       declarations.innerHTML = drawSeats(s).map(p => declarationRow(s, p, true)).join('');
       caption.textContent = drawSummary(s);
+      if (boardDraw) onSeats(4, true);
     }
     if (skipFocused) (scene.querySelector('[data-action]') || scene.querySelector('[data-score="replay"]')).focus({ preventScroll: true });
   }
@@ -236,6 +252,11 @@ export function mountScoreShow(dialog, name, s, { autoplay = true } = {}) {
       scene.querySelector('[data-score="skip"]').focus({ preventScroll: true });
     }
     if (exhaustive) {
+      if (boardDraw) {
+        delete dialog.dataset.drawDetails;
+        scene.querySelector('.draw-details-button').textContent = '点棒移動';
+        onSeats(0);
+      }
       const seats = drawSeats(s);
       declarations.innerHTML = seats.map(p => declarationRow(s, p, false)).join('');
       for (const [index, player] of seats.entries()) {
@@ -244,6 +265,7 @@ export function mountScoreShow(dialog, name, s, { autoplay = true } = {}) {
         caption.textContent = `${player.wind}家　${player.name}　${tenpai ? 'テンパイ' : 'ノーテン'}`;
         if (index) declarations.children[index - 1].removeAttribute('data-active');
         declarations.children[index].outerHTML = declarationRow(s, player, true, true);
+        if (boardDraw) onSeats(index + 1);
         await Promise.all([dwell(950, signal), sound.drawDeclaration(player.id, tenpai, signal).catch(() => {})]);
       }
       if (!signal.aborted) settle();

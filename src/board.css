@@ -520,3 +520,14 @@
 @container (max-width: 440px) {
   .dora-line:has(> :nth-child(4)) { --tile-w: min(4.1cqw, 16px); gap: 0; }
 }
+
+.seat-declaration { position:absolute; left:50%; bottom:100%; transform:translateX(-50%); padding:2px 6px; background:#102b25; color:#ffe9ad; font-size:12px; white-space:nowrap; border-radius:3px; }
+.hand-tile[data-preview]::before { content:"▾"; position:absolute; top:-.6em; left:50%; transform:translateX(-50%); color:#ffd783; text-shadow:0 1px 2px #30291e; z-index:2; pointer-events:none; }
+.rack-pieces { position:relative; }
+.wait-preview:not([hidden]) { position:absolute; bottom:100%; left:50%; transform:translateX(-50%); z-index:8; display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:3px 8px; width:max-content; max-width:98%; padding:5px 9px; color:#fff3d5; background:#152d29; border:1px solid #ab9261; border-radius:5px; font-size:12px; pointer-events:none; }
+.wait-preview > span { display:inline-flex; align-items:center; gap:2px; --tile-w:15px; }
+.wait-preview strong { color:#ffbe97; }
+
+.nameplate.seat-2 .seat-declaration { top:100%; bottom:auto; right:0; left:auto; transform:none; }
+.nameplate.seat-3 .seat-declaration, .rack .nameplate .seat-declaration { left:0; transform:none; }
+.nameplate.seat-1 .seat-declaration { left:auto; right:0; transform:none; }

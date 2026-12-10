@@ -16,7 +16,7 @@
 
 エイチームの『麻雀 雷神 -Rising- HD』公式画面では、大きな手牌と小さな河の両方で、筒子の藍と朱のまとまりが目に入る。とくに手前の六筒は、上の二個と下の四個を色でも読める。[開発元の紹介](https://www.a-tm.co.jp/news/service-3666/)・[iPad版の公式画面](https://apps.apple.com/jp/app/id388624969)
 
-素材候補は、立体・平面の両方が揃う麻雀豆腐と、パブリックドメインの FluffyStuff の牌画を比較した。萬子と字牌に麻雀豆腐の日本式の筆文字を生かし、筒子には月影麻雀で描いた六弁の円紋を使った。六筒は藍二個の下に余白を取り、朱四個をまとめた。八筒は藍二列四段。河では内側の彫りを一重の輪に簡略化している。[麻雀豆腐の配布シート](https://majandofu.com/mahjong-images)・[FluffyStuffの牌画](https://github.com/FluffyStuff/riichi-mahjong-tiles)
+素材候補は、立体・平面の両方が揃う麻雀豆腐と、パブリックドメインの FluffyStuff の牌画を比較した。萬子と字牌に麻雀豆腐の日本式の筆文字を生かし、筒子には月影麻雀で描いた六弁の円紋を使った。六筒は藍二個の下に余白を取り、朱四個をまとめた。八筒は藍二列四段。河でも外輪と六弁を残し、細い彫りの明暗を抑えている。和了画面は手牌用の彫りを使う。[麻雀豆腐の配布シート](https://majandofu.com/mahjong-images)・[FluffyStuffの牌画](https://github.com/FluffyStuff/riichi-mahjong-tiles)
 
 ![六筒と八筒の手牌・捨て牌の比較](pinzu.webp)
 

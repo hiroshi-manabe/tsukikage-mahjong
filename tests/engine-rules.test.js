@@ -3,7 +3,7 @@ import test from 'node:test'
 import Majiang from '@kobalab/majiang-core'
 import { TableGame } from '../src/engine/match.js'
 import { legalActions } from '../src/engine/actions.js'
-import { handTiles, meldInfo, riverTile, roundResult, visibleTable } from '../src/engine/presentation.js'
+import { discardPreviews, handTiles, meldInfo, riverTile, roundResult, visibleTable } from '../src/engine/presentation.js'
 import { coreRuleOptions } from '../src/engine/rules.js'
 import { callChoices } from '../src/call-controls.js'
 
@@ -289,4 +289,29 @@ test('hand disclosure follows the reason the hand ended, including against a los
   const draw = name => roundResult(game.model, { pingju: { name, shoupai: hands, fenpei: [0,0,0,0] } })
   assert.deepEqual(draw('荒牌平局').revealed.map(p => p.id), [3, 1])
   assert.deepEqual(draw('流し満貫').revealed, [])
+})
+
+test('discard previews retain a dead seven-pairs wait and count called red tiles once', () => {
+  const game = table()
+  game.model.shoupai[0] = Majiang.Shoupai.fromString('m3344p33088s1188z7')
+  const visible = visibleTable(game, game.model)
+  visible.dora = []
+  visible.players[1].melds = [{tiles:['p5', 'p5', 'p5']}]
+  visible.players[0].discards = [{tile:'p5', called:true}]
+  const previews = discardPreviews(game, visible, [{type:'discard',tile:'z7'}])
+  assert.deepEqual(previews.z7, {furiten:true, waits:[{tile:'p5', remaining:0, ronYaku:true}]})
+  assert.deepEqual(Object.keys(previews), ['z7'])
+})
+
+test('open hand previews compare legal discards without a riichi declaration', () => {
+  const game = table()
+  game.model.shoupai[0] = Majiang.Shoupai.fromString('m123p456s45z22s7,z666-')
+  const state = visibleTable(game, game.model)
+  const previews = discardPreviews(game, state, ['s7', 's4'].map(tile => ({type:'discard',tile})))
+  assert.deepEqual(previews.s7.waits.map(w => w.tile), ['s3', 's6'])
+  assert.deepEqual(previews.s4.waits.map(w => w.tile), ['s6'])
+  assert(previews.s7.waits.every(w => w.ronYaku))
+  game.model.shoupai[0] = Majiang.Shoupai.fromString('m123p456s45z22s7,m999-')
+  assert(discardPreviews(game, visibleTable(game,game.model), [{type:'discard', tile:'s7'}])
+    .s7.waits.every(w => !w.ronYaku))
 })

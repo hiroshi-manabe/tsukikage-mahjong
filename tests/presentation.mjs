@@ -206,6 +206,12 @@ async function desktop(page, url, directory, delayedSprite, expectedFailures) {
     });
   }
   await resume(page, url);
+  const discard = page.locator('.drawn[data-preview]');
+  await discard.hover();
+  const preview = page.locator('.wait-preview');
+  await preview.waitFor();
+  assert.deepEqual(await preview.locator('[data-face]').evaluateAll(nodes => nodes.map(n => n.dataset.face)), ['p2','p5']);
+
   const riichi = page.locator('[data-cmd="riichi"]');
   await riichi.waitFor();
   if (delayedSprite) assert.equal(spriteStarts, 1, 'A cold resumed hand must preload its narrator on entry');

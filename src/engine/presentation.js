@@ -91,6 +91,39 @@ export function roundResult(model, msg) {
   }
 }
 
+// Only the local hand, open sets, rivers and exposed indicators contribute to counts.
+export function discardPreviews(game, table, actions) {
+  const previews = {}
+  const legal = actions.filter(a => a.type === 'discard')
+  if (!legal.length || table.shanten > 0) return previews
+  const normalize = tile => tile.replace('0', '5')
+  const counts = {}
+  const seen = tile => { const key = normalize(tile); counts[key] = (counts[key] || 0) + 1 }
+  table.hand.forEach(seen)
+  if (table.drawn) seen(table.drawn)
+  table.dora.forEach(seen)
+  for (const player of table.players) {
+    player.discards.filter(d => !d.called).forEach(d => seen(d.tile))
+    player.melds.forEach(m => m.tiles.forEach(seen))
+  }
+  const model = game.model
+  const seat = model.player_id.indexOf(0)
+  const river = table.players[0].discards.map(d => normalize(d.tile))
+  for (const code of new Set(legal.map(a => a.tile))) {
+    const hand = model.shoupai[seat].clone().dapai(code)
+    if (Majiang.Util.xiangting(hand) !== 0) continue
+    const tiles = Majiang.Util.tingpai(hand)
+    previews[code] = {
+      furiten: tiles.some(t => t === normalize(code) || river.includes(t)),
+      waits: tiles.map(tile => ({
+        tile, remaining: 4 - (counts[tile] || 0),
+        ronYaku: Majiang.Game.allow_hule(game._rule, hand, tile + '+', model.zhuangfeng, seat, hand.lizhi, true),
+      })),
+    }
+  }
+  return previews
+}
+
 export function visibleTable(game, round) {
   const model = game.model
   const finished = game._status === 'jieju'

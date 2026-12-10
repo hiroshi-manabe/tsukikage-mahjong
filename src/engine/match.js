@@ -2,7 +2,7 @@ import Majiang from '@kobalab/majiang-core'
 import ComputerPlayer from '@kobalab/majiang-ai'
 import { DEFAULT_RULES, coreRuleOptions } from './rules.js'
 import { legalActions } from './actions.js'
-import { meldInfo, roundResult, visibleTable } from './presentation.js'
+import { discardPreviews, meldInfo, roundResult, visibleTable } from './presentation.js'
 
 const DEFAULT_NAMES = ['あなた', '下家', '対面', '上家']
 const SAVE_VERSION = 1
@@ -172,8 +172,9 @@ export function createLocalMatch(options = {}, publish = () => {}, save = () => 
       if (!standings) checkpoint()
     }
     if (!restoring) {
+      const table = visibleTable(game, round)
       current = {
-        ...visibleTable(game, round), event, result, rules,
+        ...table, previews: discardPreviews(game, table, pending), event, result, rules,
         phase: standings ? 'finished' : result ? 'result' : 'playing',
         actions: pending.map(({ reply, ...action }) => action), standings,
       }

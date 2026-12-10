@@ -452,3 +452,12 @@
   .score-scene[data-show="reading"] .draw-player:not([data-active]) { display: none; }
   .score-scene[data-show="reading"] .score-draw-hero { --hero-h: clamp(76px, 24dvh, 122px); }
 }
+
+#dialog[data-board-draw]:not([data-draw-details]) { width:min(74vw, 320px); max-width:94vw; }
+#dialog[data-board-draw]:not([data-draw-details])::backdrop { background:transparent; backdrop-filter:none; }
+#dialog[data-board-draw]:not([data-draw-details]) :is(.dialog-title,.score-details,.score-art,.score-round) { display:none; }
+#dialog[data-board-draw]:not([data-draw-details]) .score-draw-hero { height:auto; min-height:0; padding:8px 14px; }
+#dialog[data-board-draw]:not([data-draw-details]) .score-draw-title { position:static; transform:none; text-align:center; }
+#dialog[data-board-draw]:not([data-draw-details]) .score-brush { font-size:24px; }
+#dialog[data-board-draw]:not([data-draw-details]) .score-controls { padding:5px; flex-wrap:wrap; justify-content:center; }
+#dialog[data-board-draw] [data-show="reading"] .draw-details-button { display:none; }
