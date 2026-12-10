@@ -49,7 +49,7 @@ function watchPerformance() {
   const attachMedia = AudioContext.prototype.createMediaElementSource;
   AudioContext.prototype.createMediaElementSource = function(media) {
     media.addEventListener('playing', () => {
-      music.push({ file: new URL(media.currentSrc).pathname, loop: media.loop });
+      music.push({ file: media.currentSrc, loop: media.loop });
     });
     return attachMedia.call(this, media);
   };
@@ -278,9 +278,9 @@ async function desktop(page, url, directory, delayedSprite, expectedFailures) {
     'Discards and the riichi declaration should use distinct recorded tile strikes');
   assert(log.tiles.includes(3), 'Drawing a tile should use the softer contact');
   await page.waitForFunction(() => window.performanceLog.music.some(cue =>
-    cue.loop && cue.file.endsWith('/audio/music/table.mp3')));
+    cue.loop && cue.file.startsWith('blob:')));
   for (const slot of [3, 5]) assert(log.played.some(cue => !cue.narrator && cue.offset === slot));
-  for (const file of ['seat-0.mp3', 'yaku-ja.mp3']) assert(requests.has(file), 'Missing audio response: ' + file);
+  for (const file of ['seat-0.mp3', 'yaku-ja.mp3', 'table.mp3']) assert(requests.has(file), 'Missing audio response: ' + file);
 
   await interruptReplay(page, 'dialog[open] [data-score="skip"]');
   await page.waitForFunction(count => window.performanceLog.played.filter(c => c.narrator).length > count, clips.length);

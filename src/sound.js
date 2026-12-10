@@ -314,7 +314,10 @@ async function menu(kind) {
   // including with menu effects disabled, before the worker has reconstructed the hand.
   if (kind === 'enter' && options.voice && !options.muted && options.volume && !document.hidden) {
     unlock();
-    if (context) loadRecording('yaku-ja');
+    if (context) {
+      loadRecording('yaku-ja');
+      loadRecording('draw-calls');
+    }
   }
   if (!Object.hasOwn(menuPhrases, kind) || !options.effects || options.muted ||
       !options.volume || document.hidden) return;
@@ -353,10 +356,10 @@ function declare(call, seat = 0) {
   return scheduled;
 }
 
-function narrateYaku(yaku, { signal, onReady } = {}) {
+// Spoken score cues share cancellation, including a change of voice settings mid-download.
+function speakCue(load, { signal, onReady, seat = 0, wait = transferLimitMs } = {}) {
   cancelNarration?.();
-  const clip = yakuClip(yaku);
-  if (!clip || signal?.aborted || !options.voice || options.muted || !options.volume ||
+  if (signal?.aborted || !options.voice || options.muted || !options.volume ||
       context?.state !== 'running' || document.hidden) return Promise.resolve();
 
   return new Promise(resolve => {
@@ -373,19 +376,35 @@ function narrateYaku(yaku, { signal, onReady } = {}) {
     }
     cancelNarration = finish;
     signal?.addEventListener('abort', finish, { once: true });
-    const pending = Promise.all([loadYaku(clip, signal), ...pendingWinCalls]);
-    readyForCue(pending, transferLimitMs, signal).then(ready => {
+    readyForCue(load(), wait, signal).then(voice => {
       if (finished) return;
       onReady?.();
-      const voice = ready?.[0];
       if (!voice || context.state !== 'running' || document.hidden) return finish();
-      // A cold cache can delay a player's win declaration past the visual stamp.
-      const time = Math.max(context.currentTime, lastDeclaration + 1);
-      source = play(voice.buffer, { group: 'voice', seat: 0, gain: 0.94, time,
-        offset: voice.offset, duration: clip[1] / 1000 });
+      source = play(voice.buffer, { group: 'voice', seat, gain: 0.94,
+        time: Math.max(context.currentTime, voice.after ?? 0), offset: voice.offset, duration: voice.duration });
       source.addEventListener('ended', finish, { once: true });
     }).catch(finish);
   });
+}
+
+function narrateYaku(yaku, options = {}) {
+  const clip = yakuClip(yaku);
+  if (!clip) {
+    cancelNarration?.();
+    return Promise.resolve();
+  }
+  return speakCue(async () => {
+    // A cold cache can delay a player's win declaration past the visual stamp.
+    const [voice] = await Promise.all([loadYaku(clip, options.signal), ...pendingWinCalls]);
+    return voice && { ...voice, duration: clip[1] / 1000, after: lastDeclaration + 1 };
+  }, options);
+}
+
+function drawDeclaration(seat, tenpai, signal) {
+  return speakCue(async () => {
+    const buffer = await scoreRecording('draw-calls', signal, 'high');
+    return buffer && { buffer, offset: seat * 2 + (tenpai ? 0 : 1), duration: 1 };
+  }, { signal, seat, wait: declarationWaitMs });
 }
 
 function tap(kind, seat, delay, scale = 1) {
@@ -436,4 +455,4 @@ function effect(kind, seat = 0) {
   }
 }
 
-export const sound = { unlock, declare, prepareYaku, waitForOpeningYaku, narrateYaku, effect, menu, configure, clear, setTableActive };
+export const sound = { unlock, declare, prepareYaku, waitForOpeningYaku, narrateYaku, drawDeclaration, effect, menu, configure, clear, setTableActive };

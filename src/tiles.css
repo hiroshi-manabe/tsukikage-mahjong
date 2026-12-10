@@ -26,23 +26,26 @@
   position: absolute;
   inset: 0 0 var(--mj-depth);
   border-radius: var(--mj-radius);
-  background: linear-gradient(147deg, #fffef7 1%, #fcf9ee 47%, #f2ead6);
-  box-shadow: inset 0 1px 1px #fff, inset 1px 0 1px #fffdf0, inset -1px -1px 1px #aa9b777a;
+  background: linear-gradient(134deg, #fffefa 12%, #fdfbf4 48%, #f3eee0);
+  box-shadow: inset 0 1px 1px #fff, inset 1px 0 1px #fffdf5, inset -1px -1px 1px #b6ab94;
 }
 .mj-tile__ink { width: 100%; height: 100%; display: block; overflow: visible; pointer-events: none; }
 /* Only the thickness of a standing hand tile exposes its bonded amber backing. */
 .hand .mj-tile {
   background:
-    linear-gradient(90deg, #63452442, transparent 8% 90%, #69533452),
-    linear-gradient(to top, #956332, #cd9958 calc(var(--mj-depth) * .28), #ac7e48 calc(var(--mj-depth) * .35),
-      #c8bc9b calc(var(--mj-depth) * .42), #e2d7b9 calc(var(--mj-depth) * .7), #f3e9cf var(--mj-depth));
-  box-shadow: inset 0 -1px 1px #745b3970, 1px 3px 3px #081311a8;
+    linear-gradient(90deg, #624d373a, transparent 8% 91%, #67543c4f),
+    linear-gradient(to top, #855824, #d49b4c calc(var(--mj-depth) * .29), #a7773c calc(var(--mj-depth) * .36),
+      #cbbfa7 calc(var(--mj-depth) * .42), #e5dcc8 calc(var(--mj-depth) * .74), #f5efe0 var(--mj-depth));
+  box-shadow: inset 0 -1px 1px #71543280, 1px 3px 3px #081311a8;
 }
 .hand .mj-tile__face {
-  background: linear-gradient(143deg, #fffef8 12%, #fcf9ee 54%, #f0e7cf);
-  box-shadow: inset 1px 1.5px 1.5px #fff, inset -1px -1.5px 1.5px #baad90a6;
+  background: linear-gradient(137deg, #fffefa 8%, #fdfcf6 49%, #f8f5ec 78%, #eae3d3);
+  box-shadow: inset 1px 1px 1px #fff, inset -1px -1px 1px #b5a995,
+    inset 0 calc(var(--mj-width) * -.035) calc(var(--mj-width) * .042) #aa9b7e38;
 }
-.hand .mj-tile__ink { filter: drop-shadow(0 .55px 0 #fffbee); }
+.hand .mj-tile__ink {
+  filter: drop-shadow(0 .52px 0 #fffdf6);
+}
 .mj-tile--sideways { width: var(--mj-height); height: calc(var(--mj-width) + var(--mj-depth)); }
 .mj-tile--sideways .mj-tile__ink {
   position: absolute;

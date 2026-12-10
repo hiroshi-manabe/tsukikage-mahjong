@@ -341,6 +341,25 @@
 .score-reveals { display: grid; gap: 10px; }
 .score-reveals:not(:empty) { margin-bottom: 15px; }
 .score-reveals .win-hand { --tile-w: clamp(13px, 4.6cqw, 31px); margin-top: 4px; }
+.score-declarations {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+  margin-bottom: 16px;
+}
+.draw-player { container-type: inline-size; }
+.draw-player-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 4px; }
+.draw-player-head h4 { letter-spacing: .04em; }
+.draw-player-head h4 span { color: #efdfa8; margin-right: .7em; }
+.draw-player-head strong { color: #bcbbad; font: 550 12px/1.4 var(--sans); }
+.draw-player-head strong.ready { color: #b4e0c8; }
+.draw-player .win-hand { --tile-w: clamp(10px, 5.7cqw, 28px); margin: 0; }
+.draw-player[data-active] h4 span { color: #fff1c0; }
+.draw-player[data-active] .win-hand { outline: 1px solid #ad955c; }
+.score-scene[data-show="reading"]:has(.score-declarations) .score-pay { display: none; }
+@media (max-width: 700px) {
+  .score-declarations { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+}
 .score-standing-label { border-bottom: 1px solid var(--score-line); padding-bottom: 7px; margin-bottom: 0; }
 .score-standing-label span { font-size: 11px; color: #bcc5b7; }
 .standing { display: grid; grid-template-columns: 40px 36px 1fr auto 62px; gap: 10px; align-items: center; padding: 6px 3px; border-bottom: 1px solid var(--score-line); }
@@ -425,4 +444,11 @@
   .score-scene[data-show="settled"] .score-verdict { animation: score-arrive 320ms ease-out both; }
   @keyframes score-camera { from { transform: scale(1.05); } to { transform: scale(1); } }
   @keyframes score-arrive { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+}
+
+/* Keep the declaring player's rack and the next/skip controls in view on short screens. */
+@media (max-height: 520px), (max-width: 500px) and (max-height: 650px) {
+  .score-scene[data-show="reading"] .score-declarations { grid-template-columns: minmax(0, 1fr); margin: 0; }
+  .score-scene[data-show="reading"] .draw-player:not([data-active]) { display: none; }
+  .score-scene[data-show="reading"] .score-draw-hero { --hero-h: clamp(76px, 24dvh, 122px); }
 }

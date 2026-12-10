@@ -59,10 +59,10 @@ function ruleEditor(rules) {
 
 function settings(p) {
   return `<div class="settings-list">
-    ${switchRow('voice', '日本語の発声', p.voice, '鳴き・立直・和了の発声と、成立役の読み上げ')}
+    ${switchRow('voice', '日本語の発声', p.voice, '鳴き・立直・和了・流局時の発声と、成立役の読み上げ')}
     ${switchRow('effects', '打牌音・卓上音', p.effects)}
     <label class="volume-label"><span>全体音量</span><input aria-label="全体音量" type="range" data-volume min="0" max="100" value="${Math.round(p.volume * 100)}"><output>${Math.round(p.volume * 100)}%</output></label>
-    ${switchRow('music', '対局BGM', p.music)}
+    ${switchRow('music', '対局BGM', p.music, '初回は曲の読み込みが終わると再生します。')}
     <label class="music-choice"><span>楽曲</span><select data-music-track>
       <option value="japanese"${p.musicTrack === 'piano' ? '' : ' selected'}>Oboro（尺八・琴）</option>
       <option value="piano"${p.musicTrack === 'piano' ? ' selected' : ''}>バッハ：アリア（ピアノ）</option>

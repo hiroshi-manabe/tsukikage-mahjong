@@ -38,6 +38,8 @@ jobs:
           BROWSERS: chromium
       - name: Verify tile art, melds, discards and table geometry across browsers
         run: node tests/tile-art.mjs && node tests/meld-layout.mjs && node tests/river-stability.mjs && node tests/table-layout.mjs
+      - name: Verify buffered music, offline playback and interrupted downloads
+        run: node tests/music.mjs
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:

@@ -11,3 +11,7 @@ The recording is licensed under Creative Commons Attribution 4.0 International. 
 Composed by Johann Sebastian Bach. Piano by Kimiko Ishizaka, from *The Open Goldberg Variations* (2012). Recorded at Teldex Studio in Berlin on a Bösendorfer 290 Imperial. The game plays the complete opening Aria, including its final cadence. [Pianist’s release](https://kimikoishizaka.bandcamp.com/track/aria) · [Recording session](https://opengoldbergvariations.org/news/recording-the-goldberg-variations-at-the-teldex-studio/)
 
 Bach’s composition is in the public domain. The Open Goldberg project also dedicated this recording to the public domain under CC0 1.0 Universal. `public/audio/music/aria.mp3` comes from the project’s Free Music Archive release preserved by the Internet Archive. [Source audio and metadata](https://archive.org/details/The_Open_Goldberg_Variations-11823) · [Recording license](https://commons.wikimedia.org/wiki/File:Goldberg_Variations_BWV_988_01_Aria.flac) · [CC0 dedication](https://creativecommons.org/publicdomain/zero/1.0/)
+
+## Playback
+
+Both recordings are served from this game's origin. The chosen track downloads in the background after the player sits at the table with BGM enabled. Playback begins once the full MP3 is available and uses a local blob for seeking and looping. The browser can retain the complete compressed recording in Cache Storage across visits. A first download needs 3.39 MB for Oboro or 7.85 MB for the Aria.

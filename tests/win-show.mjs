@@ -97,13 +97,26 @@ async function verify(browser, engine) {
       });
       v.ended = true;
     };
-    window.present = (name = 'result', autoplay = true, result = win) => {
+    window.present = (name = 'result', autoplay = true, result = win, winds = '東南西北') => {
+      for (const p of players) p.wind = winds[p.id];
       const dialog = document.querySelector('#dialog');
       state.result = { ...win, ...result };
       dialog.querySelector('.dialog-title').innerHTML = '<h2>' + dialogTitles[name] + '</h2><button aria-label="閉じる" data-cmd="close">×</button>';
       dialog.querySelector('.dialog-body').innerHTML = dialogBody(name, { state, rules: {} });
       if (!dialog.open) dialog.showModal();
       mountScoreShow(dialog, name, state, { autoplay });
+    };
+  });
+  await page.evaluate(async () => {
+    const { sound } = await import('/src/sound.js');
+    window.drawCalls = [];
+    sound.drawDeclaration = async (seat, tenpai, signal) => {
+      const cue = { seat, tenpai, stopped: false };
+      window.drawCalls.push(cue);
+      await new Promise(resolve => {
+        window.finishCall = resolve;
+        signal.addEventListener('abort', () => { cue.stopped = true; resolve(); }, { once: true });
+      });
     };
   });
   await checkColdPortraits(page);
@@ -179,6 +192,65 @@ async function verify(browser, engine) {
   assert(await page.getByText('全員ノーテン').isVisible());
   assert.equal(await page.locator('.delta').count(), 4);
   await snapshot('draw');
+  const exhaustive = { kind: 'draw', title: '流局', revealed: [
+    { id: 2, hand: 'm1 m1 m3 m3 p3 p3 p0 p7 p7 s1 s1 s8 s8'.split(' '), melds: [] },
+    { id: 0, hand: 'm1 m2 m3 m4 m5 m6 p3 p3 p4 p0 s7 s8 s9'.split(' '), melds: [] },
+  ], deltas: [1500, -1500, 1500, -1500] };
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.evaluate(r => window.present('result', true, r, '西北東南'), exhaustive);
+  const seats = page.locator('.draw-player');
+  const statuses = seats.locator('.draw-player-head strong');
+  assert.deepEqual(await statuses.allTextContents(), ['テンパイ', '', '', '']);
+  assert.equal(await seats.nth(0).locator('[data-face]').count(), 13);
+  assert.equal(await seats.nth(2).locator('[data-face]').count(), 0);
+  assert(!await page.locator('.score-pay').isVisible());
+  for (const [i, seat] of [2, 3, 0, 1].entries()) {
+    await page.waitForFunction(n => window.drawCalls.length === n, i + 1);
+    const calls = await page.evaluate(() => window.drawCalls.map(v => [v.seat, v.tenpai]));
+    assert.deepEqual(calls.at(-1), [seat, seat === 2 || seat === 0]);
+    await page.evaluate(() => window.finishCall());
+  }
+  await replay.waitFor();
+  assert.deepEqual(await statuses.allTextContents(), ['テンパイ', 'ノーテン', 'テンパイ', 'ノーテン']);
+  assert.equal(await seats.nth(1).locator('[data-face]').count(), 0);
+  assert.equal(await seats.nth(2).locator('[data-face]').count(), 13);
+  assert(await page.locator('.score-pay').isVisible());
+  await snapshot('draw-tenpai');
+  for (const viewport of [{width: 390, height: 844}, {width: 320, height: 568}, {width: 844, height: 390}]) {
+    await page.setViewportSize(viewport);
+    await page.waitForFunction(() => [...document.querySelectorAll('.draw-player')].every(panel => {
+      const faces = panel.querySelectorAll('.mj-tile');
+      const p = panel.getBoundingClientRect();
+      return faces.length && [...faces].every(face => {
+        const r = face.getBoundingClientRect(); return r.left >= p.left - 1 && r.right <= p.right + 1;
+      });
+    }));
+  }
+  await replay.click();
+  for (const [i, viewport] of [{width: 390, height: 844}, {width: 320, height: 568},
+    {width: 844, height: 390}, {width: 568, height: 320}].entries()) {
+    await page.setViewportSize(viewport);
+    await page.waitForFunction(index => {
+      const active = document.querySelector('.draw-player[data-active]');
+      if (!active || [...active.parentElement.children].indexOf(active) !== index) return false;
+      const hand = active.querySelector('.win-hand').getBoundingClientRect();
+      const scroll = document.querySelector('.score-scroll').getBoundingClientRect();
+      const bar = document.querySelector('.score-controls').getBoundingClientRect();
+      return hand.height > 0 && hand.top >= scroll.top - 1 && hand.bottom <= scroll.bottom + 1
+        && bar.bottom <= innerHeight && bar.top >= 0;
+    }, i, {timeout: 3500});
+    if (i < 3) await page.evaluate(() => window.finishCall());
+  }
+  await skip.click();
+  assert((await page.evaluate(() => window.drawCalls.at(-1))).stopped);
+  assert.deepEqual(await statuses.allTextContents(), ['テンパイ', 'ノーテン', 'テンパイ', 'ノーテン']);
+  const count = await page.evaluate(() => window.drawCalls.length);
+  await page.evaluate(r => window.present('result', false, r, '西北東南'), exhaustive);
+  assert(await replay.isVisible());
+  assert.equal(await page.evaluate(() => window.drawCalls.length), count, 'A restored draw spoke again');
+  await page.evaluate(() => window.present('result', true, {kind: 'draw', title: '四風連打', revealed: [], deltas: [0,0,0,0]}));
+  assert.equal(await seats.count(), 0);
+  assert.equal(await replay.count(), 0);
   await page.evaluate(() => window.present('final'));
   assert.equal(await page.locator('.standing').count(), 4);
   await snapshot('final');

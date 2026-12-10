@@ -83,17 +83,36 @@ function winScene(s, rules) {
     </div></div>`;
 }
 
+function drawSeats(s) {
+  return [...'東南西北'].map(wind => s.players.find(p => p.wind === wind));
+}
+
+function drawSummary(s) {
+  return s.result.revealed.length ? '聴牌 ' + s.result.revealed.length + ' 家' : '全員ノーテン';
+}
+
+function declarationRow(s, p, announced, active = false) {
+  const open = announced && s.result.revealed.find(hand => hand.id === p.id);
+  const melds = p.melds || [];
+  const rack = open ? handRow(open.hand, open.melds, p.id)
+    : handRow(Array(13 - melds.length * 3).fill('_'), melds, p.id);
+  const state = announced ? (open ? 'テンパイ' : 'ノーテン') : '';
+  return `<section class="draw-player"${active ? ' data-active' : ''}><div class="draw-player-head"><h4><span>${p.wind}家</span>${escape(p.name)}</h4><strong class="${open ? 'ready' : ''}">${state}</strong></div>${rack}</section>`;
+}
+
 function drawScene(s) {
   const r = s.result;
   const exhaustive = r.title === '流局';
-  const detail = exhaustive ? (r.revealed.length ? '聴牌 ' + r.revealed.length + ' 家' : '全員ノーテン')
-    : r.title === '流し満貫' ? '流し満貫成立' : '途中流局';
+  const detail = exhaustive ? '聴牌宣言' : r.title === '流し満貫' ? '流し満貫成立' : '途中流局';
+  const hands = exhaustive
+    ? `<div class="score-declarations">${drawSeats(s).map(p => declarationRow(s, p, false)).join('')}</div>`
+    : `<div class="score-reveals">${r.revealed.map(p =>
+        `<section><h4>${escape(s.players[p.id].wind)}家　${escape(s.players[p.id].name)}</h4>${handRow(p.hand, p.melds, p.id)}</section>`
+      ).join('')}</div>`;
   return `<div class="score-scroll"><div class="score-hero score-draw-hero">
     <img class="score-art" src="${import.meta.env.BASE_URL}art/moon-lake.webp" alt="">${roundLabel(s)}
-    <div class="score-draw-title"><h3 class="score-brush" data-long="${r.title.length > 3}">${escape(r.title)}</h3><p>${detail}</p></div>
-    </div><div class="score-details"><div class="score-reveals">${r.revealed.map((p) =>
-      `<section><h4>${escape(s.players[p.id].wind)}家　${escape(s.players[p.id].name)}${exhaustive ? '　聴牌' : ''}</h4>${handRow(p.hand, p.melds, p.id)}</section>`
-    ).join('')}</div>${payments(s)}</div></div>`;
+    <div class="score-draw-title"><h3 class="score-brush" data-long="${r.title.length > 3}">${escape(r.title)}</h3><p aria-live="polite" aria-atomic="true">${detail}</p></div>
+    </div><div class="score-details">${hands}${payments(s)}</div></div>`;
 }
 
 function nextButton(s) {
@@ -104,8 +123,9 @@ function nextButton(s) {
 export function resultHTML(s, rules) {
   if (!s.result) return '';
   const win = s.result.kind !== 'draw';
+  const replay = win ? '役をもう一度' : s.result.title === '流局' ? '宣言をもう一度' : '';
   return `<article class="score-scene" data-show="settled">${win ? winScene(s, rules) : drawScene(s)}
-    <div class="score-controls">${win ? `<button type="button" data-score="replay">${icon('circle-play')}役をもう一度</button><button type="button" data-score="skip">${icon('fast-forward')}結果を表示</button>` : ''}${nextButton(s)}</div></article>`;
+    <div class="score-controls">${replay ? `<button type="button" data-score="replay">${icon('circle-play')}${replay}</button><button type="button" data-score="skip">${icon('fast-forward')}結果を表示</button>` : ''}${nextButton(s)}</div></article>`;
 }
 
 export function finalHTML(s) {
@@ -148,13 +168,16 @@ export function mountScoreShow(dialog, name, s, { autoplay = true } = {}) {
   delete dialog.dataset.scoreView;
   if (name !== 'result' && name !== 'final') return;
   dialog.dataset.scoreView = name === 'final' ? 'final' : s.result.kind === 'draw' ? 'draw' : 'win';
-  if (dialog.dataset.scoreView !== 'win') return;
+  const exhaustive = name === 'result' && s.result.kind === 'draw' && s.result.title === '流局';
+  if (dialog.dataset.scoreView !== 'win' && !exhaustive) return;
 
   const scene = dialog.querySelector('.score-scene');
   const stage = scene.querySelector('.score-performance');
-  const ink = stage.querySelector('[data-ink]');
-  const value = stage.querySelector('[data-ink-value]');
-  const ordinal = stage.querySelector('.score-ordinal');
+  const ink = stage?.querySelector('[data-ink]');
+  const value = stage?.querySelector('[data-ink-value]');
+  const ordinal = stage?.querySelector('.score-ordinal');
+  const declarations = scene.querySelector('.score-declarations');
+  const caption = scene.querySelector('.score-draw-title p');
   const track = [...scene.querySelectorAll('.score-reading-track i')];
   const media = matchMedia('(prefers-reduced-motion: reduce)');
   const lifetime = new AbortController();
@@ -166,6 +189,10 @@ export function mountScoreShow(dialog, name, s, { autoplay = true } = {}) {
     sequence?.abort();
     const skipFocused = scene.querySelector('[data-score="skip"]') === document.activeElement;
     scene.dataset.show = 'settled';
+    if (exhaustive) {
+      declarations.innerHTML = drawSeats(s).map(p => declarationRow(s, p, true)).join('');
+      caption.textContent = drawSummary(s);
+    }
     if (skipFocused) (scene.querySelector('[data-action]') || scene.querySelector('[data-score="replay"]')).focus({ preventScroll: true });
   }
 
@@ -208,6 +235,20 @@ export function mountScoreShow(dialog, name, s, { autoplay = true } = {}) {
     if (replayFocused) {
       scene.querySelector('[data-score="skip"]').focus({ preventScroll: true });
     }
+    if (exhaustive) {
+      const seats = drawSeats(s);
+      declarations.innerHTML = seats.map(p => declarationRow(s, p, false)).join('');
+      for (const [index, player] of seats.entries()) {
+        if (signal.aborted) return;
+        const tenpai = s.result.revealed.some(p => p.id === player.id);
+        caption.textContent = `${player.wind}家　${player.name}　${tenpai ? 'テンパイ' : 'ノーテン'}`;
+        if (index) declarations.children[index - 1].removeAttribute('data-active');
+        declarations.children[index].outerHTML = declarationRow(s, player, true, true);
+        await Promise.all([dwell(950, signal), sound.drawDeclaration(player.id, tenpai, signal).catch(() => {})]);
+      }
+      if (!signal.aborted) settle();
+      return;
+    }
     track.forEach((dot) => dot.classList.remove('lit'));
     sound.prepareYaku(s.result.yaku, signal);
     if (intro) {
@@ -233,4 +274,5 @@ export function mountScoreShow(dialog, name, s, { autoplay = true } = {}) {
   document.addEventListener('visibilitychange', () => { if (document.hidden) settle(); }, { signal: lifetime.signal });
   media.addEventListener('change', () => { if (media.matches) settle(); }, { signal: lifetime.signal });
   if (autoplay && !media.matches && !document.hidden) void play(true);
+  else if (exhaustive) settle();
 }

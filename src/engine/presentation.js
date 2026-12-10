@@ -60,7 +60,9 @@ export function roundResult(model, msg) {
     return {
       ...result, kind: 'draw', title: DRAW_NAMES[draw.name] || draw.name,
       deltas: orderedDeltas(model, draw.fenpei),
-      revealed: draw.shoupai.flatMap((code, seat) => {
+      // Nagashi mangan settles from the rivers. The core also records each tenpai
+      // hand for its internal draw procedure, but those are not public evidence.
+      revealed: draw.name === '流し満貫' ? [] : draw.shoupai.flatMap((code, seat) => {
         if (!code) return []
         const hand = Majiang.Shoupai.fromString(code)
         const { tiles, drawn } = handTiles(hand)

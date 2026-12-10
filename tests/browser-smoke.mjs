@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdir, readFile } from 'node:fs/promises';
 import { chromium, devices, firefox, webkit } from 'playwright';
 import { preview } from 'vite';
+import { fourKans } from './kan-dora.mjs';
 
 const engines = { chromium, firefox, webkit };
 const names = (process.env.BROWSERS || 'chromium,firefox,webkit').split(',').map(name => name.trim());
@@ -193,9 +194,10 @@ async function newPlayer(page, url) {
   await command(page, 'table-menu').click();
   await command(page, 'settings').click();
   await music.click();
-  await page.waitForFunction(() => window.tableRecording?.currentSrc.endsWith('/aria.mp3')
+  await page.waitForFunction(() => window.tableRecording?.currentSrc.startsWith('blob:')
     && window.tableRecording.currentTime > 1.2);
   assert.deepEqual([...tracks], ['aria.mp3']);
+  const firstRecording = await page.evaluate(() => window.tableRecording.currentSrc);
   const beforePause = await page.evaluate(() => window.tableRecording.currentTime);
   await music.click();
   await page.waitForFunction(() => window.tableRecording.paused);
@@ -204,8 +206,9 @@ async function newPlayer(page, url) {
     'Resuming restarted the recording');
   await page.waitForFunction(position => window.tableRecording.currentTime > position + 0.1, beforePause);
   await track.selectOption('japanese');
-  await page.waitForFunction(() => window.tableRecording.currentSrc.endsWith('/table.mp3')
-    && window.tableRecording.currentTime > 0.1);
+  await page.waitForFunction(previous => window.tableRecording.currentSrc.startsWith('blob:')
+    && window.tableRecording.currentSrc !== previous && window.tableRecording.currentTime > 0.1, firstRecording);
+  assert.deepEqual([...tracks], ['aria.mp3', 'table.mp3']);
   await page.keyboard.press('Escape');
   await page.locator('.table-type').filter({ hasText: '一局戦' }).waitFor();
   await checkLayout(page, 'table');
@@ -426,8 +429,9 @@ async function run(name, url) {
       await replacement(page);
     });
     await scenario(browser, name + '-return', url, { storageState: legacyStorage(url) }, returningPlayer);
+    await scenario(browser, name + '-kan', url, { viewport: { width: 320, height: 568 } }, fourKans);
     if (name === 'webkit') await scenario(browser, name + '-touch', url, devices['iPhone 13'], touchPlayer);
-    console.log(`${name}: title, format selection, replacement, v1 resume, final standings and layout checks passed`);
+    console.log(`${name}: title, format selection, replacement, v1 resume, four kan-dora reveals, final standings and layout checks passed`);
   } finally {
     await browser.close();
   }

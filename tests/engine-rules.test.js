@@ -259,3 +259,25 @@ test('triple ron on an added kan also observes the triple-ron draw rule', () => 
   game.reply_gang()
   assert.equal(game._paipu.log[0].at(-1).pingju.name, '三家和')
 })
+
+test('hand disclosure follows the reason the hand ended, including against a losing riichi', () => {
+  const game = table()
+  game.model.player_id.splice(0, 4, 2, 3, 0, 1)
+  game.model.shoupai[1] = Majiang.Shoupai.fromString('m3344p33088s1188*')
+  const winner = 'm123456789p123s44'
+  const result = roundResult(game.model, { hule: {
+    l: 2, baojia: 1, shoupai: winner, defen: 2600, fu: 40, fanshu: 2, hupai: [{ name: '一気通貫', fanshu: 2 }],
+    fenpei: [0, -2600, 2600, 0],
+  } })
+  assert.equal(result.winner, 0)
+  assert.equal(result.loser, 3)
+  assert.equal(result.hand.length, 14)
+  assert.deepEqual(result.revealed, [])
+  const publicTable = visibleTable(game, game.model)
+  assert(publicTable.players[3].riichi)
+  assert(publicTable.players.every(p => !('hand' in p) && !('drawn' in p)))
+  const hands = ['', game.model.shoupai[1].toString(), '', 'm123456789p123s4']
+  const draw = name => roundResult(game.model, { pingju: { name, shoupai: hands, fenpei: [0,0,0,0] } })
+  assert.deepEqual(draw('荒牌平局').revealed.map(p => p.id), [3, 1])
+  assert.deepEqual(draw('流し満貫').revealed, [])
+})

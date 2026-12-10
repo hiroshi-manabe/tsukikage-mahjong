@@ -6,6 +6,7 @@ import { chromium, firefox, webkit } from 'playwright';
 import { preview } from 'vite';
 
 const fixture = JSON.parse(await readFile(new URL('./fixtures/v1-hand.json', import.meta.url)));
+const builtPage = await readFile(new URL('../dist/index.html', import.meta.url), 'utf8');
 const browsers = { chromium, firefox, webkit };
 const names = (process.env.BROWSERS || 'chromium,firefox,webkit').split(',').map(name => name.trim());
 let held;
@@ -19,6 +20,15 @@ const server = await preview({
       server.middlewares.use((req, res, next) => {
         if (!held?.pattern.test(req.url)) return next();
         const gate = held;
+        if (gate.streamPage) {
+          const cut = builtPage.indexOf('<symbol id="p6"');
+          assert(cut > builtPage.indexOf('id="tile-atlas"') && cut > 0);
+          res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+          res.write(builtPage.slice(0, cut));
+          gate.seen.resolve(true);
+          gate.response.promise.then(() => { if (!res.destroyed) res.end(builtPage.slice(cut)); });
+          return;
+        }
         gate.seen.resolve(true);
         gate.response.promise.then(code => {
           if (res.destroyed) return;
@@ -36,8 +46,8 @@ const asset = {
   style: /\/assets\/main-[^/]+\.css$/,
   worker: /\/assets\/worker-[^/]+\.js$/,
 };
-function hold(pattern) {
-  const gate = { pattern, seen: Promise.withResolvers(), response: Promise.withResolvers() };
+function hold(pattern, streamPage = false) {
+  const gate = { pattern, streamPage, seen: Promise.withResolvers(), response: Promise.withResolvers() };
   held = gate;
   return {
     async waitForRequest() {
@@ -87,6 +97,38 @@ async function boot(browser, name, file, fail) {
     }
     await page.locator('#foyer [data-cmd="choose"]').waitFor();
     await page.locator('#boot-screen').waitFor({ state: 'detached' });
+  } finally {
+    gate.release();
+    await page.close();
+  }
+}
+
+async function delayedTileArt(browser) {
+  const gate = hold(/^\/mahjong\/\?slow-art$/, true);
+  const page = await browser.newPage({ reducedMotion: 'reduce' });
+  let externalFaces = 0;
+  try {
+    await page.route('**/tiles/faces.svg*', route => { externalFaces++; return route.abort(); });
+    await page.addInitScript(save => {
+      localStorage.setItem('tsukikage.v1.checkpoint', JSON.stringify(save));
+      new MutationObserver((_, observer) => {
+        if (!document.querySelector('.hand-tile[data-action]')) return;
+        observer.disconnect();
+        requestAnimationFrame(() => {
+          const ink = [...document.querySelectorAll('.hand-tile [data-face]:not([data-face="z5"]) use')];
+          window.firstHandPainted = ink.length > 0 && ink.every(el => el.getBBox().width > 0);
+        });
+      }).observe(document, { subtree: true, childList: true });
+    }, fixture.storage.checkpoint);
+    await page.goto(url + '?slow-art', { waitUntil: 'commit' });
+    await gate.waitForRequest();
+    await page.locator('#boot-default').waitFor();
+    assert.equal(await page.locator('button[data-cmd="resume"], .hand-tile').count(), 0);
+    gate.release();
+    await page.locator('button[data-cmd="resume"]:visible').click();
+    await page.waitForFunction(() => window.firstHandPainted !== undefined);
+    assert.equal(await page.evaluate(() => window.firstHandPainted), true, 'Tile ink missing on the first playable frame');
+    assert.equal(externalFaces, 0, 'The table still requested an external tile sprite');
   } finally {
     gate.release();
     await page.close();
@@ -169,8 +211,9 @@ try {
       await boot(browser, name, 'entry', false);
       await boot(browser, name, 'entry', true);
       await boot(browser, name, 'style', true);
+      await delayedTileArt(browser);
       await table(browser);
-      console.log(`${name}: first paint, slow and failed assets, worker cancellation, retry, resume and deal passed`);
+      console.log(`${name}: first paint, slow tile art and failed assets, worker cancellation, retry, resume and deal passed`);
     } finally { await browser.close(); }
   }
 } finally { await server.close(); }

@@ -2,7 +2,7 @@
 
 **Voice synthesis · VOICEVOX Nemo**
 
-The Japanese voice recordings in `public/audio/` were synthesized for this game using VOICEVOX Nemo Engine 0.26.0. Each player has a separate voice for チー, ポン, カン, リーチ, ロン and ツモ. A fifth voice reads the winning hand's yaku and dora. [VOICEVOX Nemo](https://voicevox.hiroshiba.jp/nemo/) · [Engine release](https://github.com/VOICEVOX/voicevox_nemo_engine/releases/tag/0.26.0)
+The Japanese voice recordings in `public/audio/` were synthesized for this game using VOICEVOX Nemo Engine 0.26.0. Each player has a separate voice for チー, ポン, カン, リーチ, ロン, ツモ, テンパイ and ノーテン. A fifth voice reads the winning hand's yaku and dora. [VOICEVOX Nemo](https://voicevox.hiroshiba.jp/nemo/) · [Engine release](https://github.com/VOICEVOX/voicevox_nemo_engine/releases/tag/0.26.0)
 
 | File | Voice library | Voice provider |
 | --- | --- | --- |
@@ -11,6 +11,8 @@ The Japanese voice recordings in `public/audio/` were synthesized for this game 
 | `seat-2.mp3` | 女声2 | 透川ナナ |
 | `seat-3.mp3` | 男声2 | かちょゴリラ |
 | `yaku-ja.mp3` and individual `yaku/*.mp3` clips | 女声3 | ゆう |
+
+The eight one-second slots of `draw-calls.mp3` alternate テンパイ and ノーテン for the four seat voices above.
 
 The announcer uses familiar Japanese table readings such as チャンタ and メンゼンツモ. Seat and round winds, dragon tiles, double-yakuman variants and numbered dora awards have distinct recordings. The cue boundaries and kana are in [yaku-voice.js](../src/yaku-voice.js).
 

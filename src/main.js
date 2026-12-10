@@ -11,6 +11,7 @@ import { selectionHTML, titleHTML, ruleSummary } from './foyer.js';
 import { createMatch, DEFAULT_RULES } from './engine/index.js';
 import { showTableLoading, engineReady, tableLoadFailed, hideTableLoading } from './loading.js';
 import { sound } from './sound.js';
+import { bonusTile } from './dora.js';
 import { tileName } from './tiles.js';
 import { icon } from './icons.js';
 import { feltHTML, lengths, names, rackHTML, roundName } from './table.js';
@@ -280,7 +281,7 @@ function reportEvent(s, resume) {
     if (!resume) sound.declare(e.type, e.player);
   }
   if (e.type === 'drawGame') text = s.result.title;
-  if (e.type === 'dora') text = '新ドラ表示　' + tileName(e.tile);
+  if (e.type === 'dora') text = `槓ドラ　${tileName(bonusTile(e.tile))}（表示牌 ${tileName(e.tile)}）`;
   if (e.type === 'end') text = '対局終了';
   if (text && !resume) {
     journal.push({ round: roundName(s), text });

@@ -31,11 +31,11 @@ export function updateRail(prefs) {
 export function menuHTML(name, state, prefs, log, tab, seat) {
   if (name === 'journal') return scoresHTML(state, log, tab);
   if (name === 'dora') {
-    const rows = state.dora.map(indicator => {
+    const rows = state.dora.map((indicator, index) => {
       const bonus = bonusTile(indicator);
-      return `<tr><td>${tile(indicator)}<span>${tileName(indicator)}</span></td><td aria-hidden="true">→</td><td>${tile(bonus)}<strong>${tileName(bonus)}</strong></td></tr>`;
+      return `<tr><th scope="row">${index ? '槓ドラ ' + index : '表ドラ'}</th><td>${tile(indicator)}<span>${tileName(indicator)}</span></td><td aria-hidden="true">→</td><td>${tile(bonus)}<strong>${tileName(bonus)}</strong></td></tr>`;
     }).join('');
-    return `<table class="dora-guide"><thead><tr><th scope="col">表示牌</th><td></td><th scope="col">ドラ</th></tr></thead><tbody>${rows}</tbody></table>
+    return `<table class="dora-guide"><thead><tr><td></td><th scope="col">表示牌</th><td></td><th scope="col">ドラ</th></tr></thead><tbody>${rows}</tbody></table>
       <p class="dora-note">手牌の金色の印は赤ドラを含むドラです。表示牌の次の牌は1枚につき1翻。同じ表示牌が2枚なら、そのドラは1枚で2翻になります。和了には別に役が必要です。</p>`;
   }
   if (name === 'rivers') {

@@ -196,6 +196,7 @@
 .dora-guide :is(th, td) { padding: 7px 4px; }
 .dora-guide tbody tr { border-top: 1px solid #a996642f; }
 .dora-guide .mj-tile { vertical-align: middle; margin-right: 9px; }
-.dora-guide td:nth-child(2) { padding-inline: 9px; color: #c5a973; }
+.dora-guide tbody th { white-space: nowrap; font-size: .85em; }
+.dora-guide td[aria-hidden] { padding-inline: 9px; color: #c5a973; }
 .dora-guide strong { color: #ffe29a; }
 .dora-note { max-width: 390px; color: #d3cfbe; line-height: 1.8; font-size: 13px; margin: 14px auto 3px; }

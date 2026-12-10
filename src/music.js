@@ -1,44 +1,75 @@
 const tracks = {
-  japanese: { file: 'table.mp3', gain: 0.30 },
-  piano: { file: 'aria.mp3', gain: 2.30 },
+  japanese: { file: 'table.mp3', bytes: 3389857, gain: 0.30 },
+  piano: { file: 'aria.mp3', bytes: 7847216, gain: 2.30 },
 };
+
+async function download(track, url, request, retry) {
+  let idle;
+  // A slow track can take minutes. Only a transfer that stops making progress times out.
+  const watch = () => {
+    clearTimeout(idle);
+    idle = setTimeout(() => request.abort(), 45000);
+  };
+  watch();
+  try {
+    const response = await fetch(url, {
+      signal: request.signal, priority: 'low', cache: retry ? 'reload' : 'default',
+    });
+    if (response.status !== 200 || !response.body) throw new Error('Incomplete music response');
+    const reader = response.body.getReader();
+    const chunks = [];
+    let received = 0;
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      watch();
+      received += value.byteLength;
+      if (received > track.bytes) {
+        request.abort();
+        throw new Error('Unexpected music file size');
+      }
+      chunks.push(value);
+    }
+    // MP3 decoders can play a truncated file as though it were a shorter track.
+    if (received !== track.bytes) throw new Error('Incomplete music file');
+    return new Blob(chunks, { type: 'audio/mpeg' });
+  } finally { clearTimeout(idle); }
+}
+
+async function fullRecording(track, request, retry) {
+  const url = new URL('audio/music/' + track.file, document.baseURI);
+  let cache;
+  try {
+    cache = await caches.open('tsukikage-music-v1');
+    const saved = await cache.match(url);
+    if (saved) {
+      const blob = await saved.blob();
+      if (blob.size === track.bytes) return blob;
+    }
+  } catch { /* Private browsing and full storage can disable the disk cache. */ }
+
+  const recording = await download(track, url, request, retry);
+  if (cache) {
+    try { await cache.put(url, new Response(recording)); } catch { /* Playback can use the in-memory copy. */ }
+  }
+  return recording;
+}
 
 export function createTableMusic(context, master) {
   const mix = context.createGain();
   mix.gain.value = 0;
   mix.connect(master);
+  // Keep the two compressed recordings, letting the media element decode just what it plays.
+  const recordings = new Map();
   let media;
   let track;
   let active = false;
   let volume = 0;
   let ducked = false;
-  let retried = false;
+  let pending;
   let retryTimer;
-  let resumePosition = 0;
-
-  function start() {
-    // A blocked play() can be retried directly by the next table gesture.
-    if (media.paused && !media.error) media.play().catch(() => {});
-  }
-
-  function reload(position = media.currentTime) {
-    media.load();
-    if (position > 0) media.currentTime = position;
-    start();
-  }
-
-  function prepare() {
-    media = new Audio();
-    media.preload = 'none';
-    media.loop = true;
-    context.createMediaElementSource(media).connect(mix);
-    media.addEventListener('playing', () => { retried = false; });
-    media.addEventListener('error', () => {
-      if (!active || !media.error || retried) return;
-      retried = true;
-      retryTimer = setTimeout(reload, 2500);
-    });
-  }
+  let failures = 0;
+  let seekTo;
 
   function adjustLevel(fromSilence = false) {
     const now = context.currentTime;
@@ -48,46 +79,101 @@ export function createTableMusic(context, master) {
     mix.gain.setTargetAtTime(level, now, ducked ? 0.025 : 0.12);
   }
 
+  function clearRetry() {
+    clearTimeout(retryTimer);
+    retryTimer = undefined;
+  }
+
+  function retryLater() {
+    if (!active || retryTimer) return;
+    const delay = Math.min(30000, 1500 * 2 ** Math.min(failures++, 5));
+    retryTimer = setTimeout(() => {
+      clearRetry();
+      play();
+    }, delay);
+  }
+
+  function restorePosition() {
+    if (seekTo != null && media.readyState >= 1) {
+      media.currentTime = seekTo;
+      seekTo = undefined;
+    }
+  }
+
+  function preparePlayer() {
+    media = new Audio();
+    media.loop = true;
+    context.createMediaElementSource(media).connect(mix);
+    media.addEventListener('loadedmetadata', restorePosition);
+    media.addEventListener('playing', () => { failures = 0; });
+    media.addEventListener('error', () => {
+      if (!media.error || media.src !== recordings.get(track)) return;
+      if (media.currentTime > 0) seekTo = media.currentTime;
+      retryLater();
+    });
+  }
+
+  function play() {
+    if (!active || pending || retryTimer) return;
+    const localURL = recordings.get(track);
+    if (!localURL) {
+      const selected = track;
+      const request = new AbortController();
+      pending = request;
+      fullRecording(selected, request, failures > 0).then(blob => {
+        if (pending !== request) return;
+        pending = undefined;
+        recordings.set(selected, URL.createObjectURL(blob));
+        play();
+      }).catch(() => {
+        if (pending !== request) return;
+        pending = undefined;
+        retryLater();
+      });
+      return;
+    }
+    if (!media) preparePlayer();
+    if (media.src !== localURL || media.error) {
+      media.src = localURL;
+      media.load();
+      adjustLevel(true);
+    }
+    restorePosition();
+    // A subsequent table gesture can unlock play() on a browser that requires one.
+    if (media.paused) media.play().catch(error => {
+      if (media.src === localURL && media.paused && error.name !== 'NotAllowedError') retryLater();
+    });
+  }
+
+  window.addEventListener('online', () => {
+    if (!retryTimer) return;
+    clearRetry();
+    play();
+  });
+
   return {
     update(nextActive, nextVolume, atTable, selection) {
-      const resumed = nextActive && !active;
       const nextTrack = selection === 'piano' ? tracks.piano : tracks.japanese;
+      const changed = nextTrack !== track;
       active = nextActive;
-      if (volume !== nextVolume) {
+      if (!active || changed) clearRetry();
+      if (changed || !atTable) {
+        pending?.abort();
+        pending = undefined;
+        failures = 0;
+      }
+      if ((!active || changed) && media && !media.paused) {
+        // Read before pausing: WebKit can roll its native clock back to its last seek.
+        seekTo = media.currentTime;
+        media.pause();
+      }
+      if (!atTable || changed) seekTo = 0;
+      track = nextTrack;
+      if (volume !== nextVolume || changed) {
         volume = nextVolume;
-        adjustLevel();
+        adjustLevel(changed);
       }
-      if (!active || track !== nextTrack) clearTimeout(retryTimer);
-      if (!active) {
-        if (!media) return;
-        if (!media.paused) {
-          resumePosition = media.currentTime;
-          media.pause();
-        }
-        if (!atTable || track !== nextTrack) {
-          resumePosition = 0;
-          if (media.currentTime > 0) media.currentTime = 0;
-        }
-        return;
-      }
-      if (!media) prepare();
-      if (track !== nextTrack) {
-        if (!media.paused) media.pause();
-        track = nextTrack;
-        adjustLevel(true);
-        retried = false;
-        resumePosition = 0;
-        media.src = new URL('audio/music/' + track.file, document.baseURI).href;
-        media.load();
-      } else if (resumed && media.error) {
-        retried = false;
-        reload(resumePosition);
-        return;
-      } else if (resumed && resumePosition > 0) {
-        // WebKit can roll its native clock back to the last seek when pausing an MP3.
-        media.currentTime = resumePosition;
-      }
-      start();
+      play();
     },
     duck(value) {
       if (value === ducked) return;
