@@ -51,6 +51,7 @@ const prefs = {
   voice: true,
   effects: true,
   music: true,
+  musicTrack: 'japanese',
   musicVolume: 0.36,
   volume: 0.74,
   ...store.read('prefs'),
@@ -567,6 +568,12 @@ document.addEventListener('submit', (e) => {
   sound.menu('select');
 });
 document.addEventListener('change', (e) => {
+  if (e.target.matches('[data-music-track]')) {
+    prefs.musicTrack = e.target.value;
+    sound.configure(prefs);
+    store.write('prefs', prefs);
+    return;
+  }
   if (!e.target.matches('#foyer input[name="length"]')) return;
   draftRules.length = e.target.value;
   sound.menu('select');

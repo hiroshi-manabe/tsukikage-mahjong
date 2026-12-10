@@ -131,6 +131,17 @@ async function discard(page) {
 }
 
 async function newPlayer(page, url) {
+  const tracks = new Set();
+  page.on('request', request => {
+    if (request.url().includes('/audio/music/')) tracks.add(new URL(request.url()).pathname.split('/').pop());
+  });
+  await page.addInitScript(() => {
+    const attach = AudioContext.prototype.createMediaElementSource;
+    AudioContext.prototype.createMediaElementSource = function(media) {
+      window.tableRecording = media;
+      return attach.call(this, media);
+    };
+  });
   await page.goto(url, { waitUntil: 'domcontentloaded' });
   await screen(page, 'title');
   assert.equal(page.workers().length, 0, 'The title began a match before a player chose to play');
@@ -145,8 +156,13 @@ async function newPlayer(page, url) {
   await page.keyboard.press('Escape');
   await command(page, 'settings').click();
   await page.getByRole('switch', { name: /日本語の発声/ }).click();
+  const music = page.getByRole('switch', { name: /対局BGM/ });
+  const track = page.locator('[data-music-track]');
+  await track.selectOption('piano');
+  await music.click();
   await page.getByRole('button', { name: '閉じる', exact: true }).click();
   assert.equal((await saved(page, 'prefs')).voice, false);
+  assert.equal((await saved(page, 'prefs')).musicTrack, 'piano');
   await tabTo(page, command(page, 'choose'));
   await page.keyboard.press('Enter');
   await screen(page, 'select');
@@ -173,6 +189,24 @@ async function newPlayer(page, url) {
   assert.match(await page.locator('#rule-summary').innerText(), /赤なし/);
   await command(page, 'sit').click();
   await screen(page, 'table');
+  assert.equal(tracks.size, 0, 'Browsing tracks or joining with BGM disabled downloaded music');
+  await command(page, 'table-menu').click();
+  await command(page, 'settings').click();
+  await music.click();
+  await page.waitForFunction(() => window.tableRecording?.currentSrc.endsWith('/aria.mp3')
+    && window.tableRecording.currentTime > 0.2);
+  assert.deepEqual([...tracks], ['aria.mp3']);
+  await music.click();
+  const pausedAt = await page.evaluate(() => window.tableRecording.paused && window.tableRecording.currentTime);
+  assert(pausedAt > 0);
+  await music.click();
+  assert(await page.evaluate(position => window.tableRecording.currentTime >= position - 0.01, pausedAt),
+    'Resuming restarted the recording');
+  await page.waitForFunction(position => window.tableRecording.currentTime > position + 0.1, pausedAt);
+  await track.selectOption('japanese');
+  await page.waitForFunction(() => window.tableRecording.currentSrc.endsWith('/table.mp3')
+    && window.tableRecording.currentTime > 0.1);
+  await page.keyboard.press('Escape');
   await page.locator('.table-type').filter({ hasText: '一局戦' }).waitFor();
   await checkLayout(page, 'table');
   await page.locator('[data-cmd="rules"]:visible').click();

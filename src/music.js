@@ -1,92 +1,83 @@
+const tracks = {
+  japanese: { file: 'table.mp3', gain: 0.30 },
+  piano: { file: 'aria.mp3', gain: 2.30 },
+};
+
 export function createTableMusic(context, master) {
   const mix = context.createGain();
   mix.gain.value = 0;
   mix.connect(master);
-  let enabled = false;
+  let media;
+  let track;
+  let active = false;
   let volume = 0;
   let ducked = false;
-  let worker;
-  let buffer;
-  let source;
-  let gate;
-  let start;
-  let offset = 0;
+  let retried = false;
+  let retryTimer;
 
-  function play() {
-    source = context.createBufferSource();
-    source.group = 'music';
-    source.buffer = buffer;
-    source.loop = true;
-    gate = context.createGain();
-    start = context.currentTime;
-    gate.gain.setValueAtTime(0, start);
-    gate.gain.linearRampToValueAtTime(1, start + 0.09);
-    source.connect(gate).connect(mix);
-    source.start(start, offset);
+  function start() {
+    // A blocked play() can be retried directly by the next table gesture.
+    if (media.paused && !media.error) media.play().catch(() => {});
+  }
+
+  function reload() {
+    const position = media.currentTime;
+    media.load();
+    if (position > 0) media.currentTime = position;
+    start();
   }
 
   function prepare() {
-    try {
-      worker = new Worker(new URL('./music-render.worker.js', import.meta.url), { type: 'module' });
-      worker.onmessage = ({ data }) => {
-        buffer = context.createBuffer(2, data.channels[0].length, data.rate);
-        data.channels.forEach((channel, index) => buffer.copyToChannel(channel, index));
-        worker = null;
-        if (enabled && context.state === 'running') play();
-      };
-      worker.onerror = () => {
-        worker?.terminate();
-        worker = null;
-      };
-    } catch {
-      // A match can continue even if the browser cannot start an audio-render worker.
-      worker = null;
-    }
+    media = new Audio();
+    media.preload = 'none';
+    media.loop = true;
+    context.createMediaElementSource(media).connect(mix);
+    media.addEventListener('playing', () => { retried = false; });
+    media.addEventListener('error', () => {
+      if (!active || !media.error || retried) return;
+      retried = true;
+      retryTimer = setTimeout(reload, 2500);
+    });
   }
 
-  function pause() {
-    if (worker) {
-      worker.onmessage = worker.onerror = null;
-      worker.terminate();
-      worker = null;
-    }
-    if (!source) return;
-    const now = context.currentTime;
-    offset = (offset + now - start) % buffer.duration;
-    const ending = source;
-    const fade = gate;
-    // A suspended context can only run its stop event after the next resume.
-    const duration = context.state === 'running' ? 0.065 : 0;
-    fade.gain.cancelScheduledValues(now);
-    fade.gain.setValueAtTime(Math.min(1, (now - start) / 0.09), now);
-    fade.gain.linearRampToValueAtTime(0, now + duration);
-    ending.onended = () => {
-      ending.disconnect();
-      fade.disconnect();
-    };
-    ending.stop(now + duration);
-    source = gate = null;
-  }
-
-  function adjustLevel() {
+  function adjustLevel(fromSilence = false) {
     const now = context.currentTime;
     mix.gain.cancelScheduledValues(now);
-    mix.gain.setTargetAtTime(volume * (ducked ? 0.32 : 1), now, ducked ? 0.025 : 0.12);
+    if (fromSilence) mix.gain.setValueAtTime(0, now);
+    const level = volume * (track?.gain ?? 0) * (ducked ? 0.32 : 1);
+    mix.gain.setTargetAtTime(level, now, ducked ? 0.025 : 0.12);
   }
 
   return {
-    update(active, nextVolume, atTable) {
+    update(nextActive, nextVolume, atTable, selection) {
+      const resumed = nextActive && !active;
+      const nextTrack = selection === 'piano' ? tracks.piano : tracks.japanese;
+      active = nextActive;
       if (volume !== nextVolume) {
         volume = nextVolume;
         adjustLevel();
       }
-      if (active !== enabled) {
-        enabled = active;
-        if (!active) pause();
-        else if (buffer) play();
-        else prepare();
+      if (!active || track !== nextTrack) clearTimeout(retryTimer);
+      if (!active) {
+        if (!media) return;
+        if (!media.paused) media.pause();
+        if ((!atTable || track !== nextTrack) && media.currentTime > 0) media.currentTime = 0;
+        return;
       }
-      if (!atTable) offset = 0;
+      if (!media) prepare();
+      if (track !== nextTrack) {
+        if (!media.paused) media.pause();
+        track = nextTrack;
+        adjustLevel(true);
+        retried = false;
+        media.src = new URL('audio/music/' + track.file, document.baseURI).href;
+        media.load();
+      } else if (resumed && media.error) {
+        retried = false;
+        reload();
+        return;
+      }
+      start();
     },
     duck(value) {
       if (value === ducked) return;

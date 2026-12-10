@@ -46,10 +46,14 @@ function watchPerformance() {
     return buffer;
   };
   const original = AudioBufferSourceNode.prototype.start;
+  const attachMedia = AudioContext.prototype.createMediaElementSource;
+  AudioContext.prototype.createMediaElementSource = function(media) {
+    media.addEventListener('playing', () => {
+      music.push({ file: new URL(media.currentSrc).pathname, loop: media.loop });
+    });
+    return attachMedia.call(this, media);
+  };
   AudioBufferSourceNode.prototype.start = function(time, offset, duration) {
-    if (this.group === 'music') {
-      music.push({ loop: this.loop, channels: this.buffer.numberOfChannels, seconds: this.buffer.duration });
-    }
     if (this.group === 'effect' && files.get(this.buffer) === 'table-tiles.wav') {
       tiles.push(Math.round(offset / duration));
     }
@@ -273,8 +277,8 @@ async function desktop(page, url, directory, delayedSprite, expectedFailures) {
   assert(strikes.length >= 2 && strikes.slice(1).every((slot, i) => slot !== strikes[i]),
     'Discards and the riichi declaration should use distinct recorded tile strikes');
   assert(log.tiles.includes(3), 'Drawing a tile should use the softer contact');
-  assert(log.music.some(cue => cue.loop && cue.channels === 2 && cue.seconds === 72),
-    'The table must start the full stereo score after a player gesture');
+  await page.waitForFunction(() => window.performanceLog.music.some(cue =>
+    cue.loop && cue.file.endsWith('/audio/music/table.mp3')));
   for (const slot of [3, 5]) assert(log.played.some(cue => !cue.narrator && cue.offset === slot));
   for (const file of ['seat-0.mp3', 'yaku-ja.mp3']) assert(requests.has(file), 'Missing audio response: ' + file);
 

@@ -87,7 +87,7 @@ function makeRiichiAccent() {
   return buffer;
 }
 
-const options = { muted: false, volume: 0.68, voice: true, effects: true, music: true, musicVolume: 0.36 };
+const options = { muted: false, volume: 0.68, voice: true, effects: true, music: true, musicTrack: 'japanese', musicVolume: 0.36 };
 const recordings = new Map();
 const scoreDownloads = new WeakMap();
 const impactBuffers = new Map();
@@ -123,7 +123,7 @@ function updateMusic() {
   if (!music) return;
   const active = atTable && !document.hidden && context.state === 'running' && options.music &&
     !options.muted && options.volume > 0 && options.musicVolume > 0;
-  music.update(active, options.musicVolume, atTable);
+  music.update(active, options.musicVolume, atTable, options.musicTrack);
 }
 
 function setTableActive(active) {
@@ -132,6 +132,7 @@ function setTableActive(active) {
 }
 
 function configure(next = {}) {
+  if (next.musicTrack === 'japanese' || next.musicTrack === 'piano') options.musicTrack = next.musicTrack;
   for (const key of ['muted', 'voice', 'effects', 'music']) {
     if (typeof next[key] === 'boolean') options[key] = next[key];
   }
@@ -252,7 +253,6 @@ function unlock() {
       if (context.state !== 'running') clear();
       updateMusic();
     });
-    updateMusic();
   }
   if (context.state !== 'running' && !resuming) {
     resuming = context.resume().catch(() => {}).finally(() => { resuming = null; });
@@ -261,6 +261,7 @@ function unlock() {
   if (options.voice && !options.muted && options.volume && !document.hidden) {
     seatPans.forEach((_, seat) => loadRecording(`seat-${seat}`, seat === 0 ? 'auto' : 'low'));
   }
+  updateMusic();
   return resuming;
 }
 

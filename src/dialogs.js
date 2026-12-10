@@ -62,7 +62,11 @@ function settings(p) {
     ${switchRow('voice', '日本語の発声', p.voice, '鳴き・立直・和了の発声と、成立役の読み上げ')}
     ${switchRow('effects', '打牌音・卓上音', p.effects)}
     <label class="volume-label"><span>全体音量</span><input aria-label="全体音量" type="range" data-volume min="0" max="100" value="${Math.round(p.volume * 100)}"><output>${Math.round(p.volume * 100)}%</output></label>
-    ${switchRow('music', '対局BGM', p.music, '「水面の月」')}
+    ${switchRow('music', '対局BGM', p.music)}
+    <label class="music-choice"><span>楽曲</span><select data-music-track>
+      <option value="japanese"${p.musicTrack === 'piano' ? '' : ' selected'}>Oboro（尺八・琴）</option>
+      <option value="piano"${p.musicTrack === 'piano' ? ' selected' : ''}>バッハ：アリア（ピアノ）</option>
+    </select></label>
     <label class="volume-label"><span>BGM音量</span><input aria-label="BGM音量" type="range" data-music-volume min="0" max="100" value="${Math.round(p.musicVolume * 100)}"><output>${Math.round(p.musicVolume * 100)}%</output></label>
     ${switchRow('confirm', '打牌を確認', p.confirm, '選んだ牌をもう一度押すと打牌')}
     ${switchRow('showHints', '向聴数・待ち牌を表示', p.showHints)}
@@ -81,7 +85,10 @@ export function dialogBody(name, { state, rules, prefs, group }) {
   if (name === 'final') return finalHTML(state);
   if (name === 'error')
     return '<p>対局データを読み込めませんでした。ページを再読み込みして再開するか、新しい対局を開始してください。</p><button data-cmd="reload" class="btn">再読み込み</button> <button data-cmd="choose" class="btn gold-btn">卓を選ぶ</button>';
-  return `<p class="credit-brand">月影麻雀</p><p>対局エンジン・思考ルーチン　電脳麻将 / Satoshi Kobayashi<br>牌画　FluffyStuff「Riichi Mahjong Tiles」<br>アイコン　Lucide<br>卓の風景・肖像　ImageGen</p><p>音声合成　<a href="https://voicevox.hiroshiba.jp/nemo/" target="_blank" rel="noreferrer">VOICEVOX Nemo</a></p><div class="credit-links"><a href="https://github.com/hiroshi-manabe/tsukikage-mahjong" target="_blank" rel="noreferrer">GitHubでソースを見る</a><a href="https://github.com/hiroshi-manabe/tsukikage-mahjong/tree/main/third_party" target="_blank" rel="noreferrer">ライセンス・素材の詳細</a></div>`;
+  return `<p class="credit-brand">月影麻雀</p><p>対局エンジン・思考ルーチン　電脳麻将 / Satoshi Kobayashi<br>牌画　FluffyStuff「Riichi Mahjong Tiles」<br>アイコン　Lucide<br>卓の風景・肖像　ImageGen</p><p>音声合成　<a href="https://voicevox.hiroshiba.jp/nemo/" target="_blank" rel="noreferrer">VOICEVOX Nemo</a></p>
+    <p>対局BGM<br>「Oboro」　<a href="https://peritune.com/blog/2019/04/08/oboro/" target="_blank" rel="noreferrer">PeriTune（むつき醒）</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a><br>
+    「ゴルトベルク変奏曲」よりアリア　J.S. バッハ作曲、<a href="https://kimikoishizaka.bandcamp.com/track/aria" target="_blank" rel="noreferrer">Kimiko Ishizaka</a> ピアノ · <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noreferrer">CC0</a></p>
+    <div class="credit-links"><a href="https://github.com/hiroshi-manabe/tsukikage-mahjong" target="_blank" rel="noreferrer">GitHubでソースを見る</a><a href="https://github.com/hiroshi-manabe/tsukikage-mahjong/tree/main/third_party" target="_blank" rel="noreferrer">ライセンス・素材の詳細</a></div>`;
 }
 
 export function readRules(form) {
