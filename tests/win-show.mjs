@@ -160,13 +160,15 @@ async function verify(browser, engine) {
 
   for (const [width, height] of [[320, 568], [390, 844], [844, 390]]) {
     await page.setViewportSize({ width, height });
-    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-    assert(await next.isVisible());
-    const layout = await page.locator('.score-scroll').evaluate(el => ({
-      outer: el.scrollWidth - el.clientWidth,
-      viewportBottom: document.querySelector('.score-controls').getBoundingClientRect().bottom,
-    }));
-    assert(layout.outer <= 1 && layout.viewportBottom <= height, JSON.stringify(layout));
+    // Chromium can update native dialog centering a few frames after a simulated rotation.
+    // Check the settled controls against the requested viewport, including the short landscape case.
+    await page.waitForFunction(({ width, height }) => {
+      const sheet = document.querySelector('.score-scroll');
+      const controls = document.querySelector('.score-controls').getBoundingClientRect();
+      return innerWidth === width && innerHeight === height &&
+        sheet.scrollWidth <= sheet.clientWidth + 1 && controls.top >= 0 && controls.bottom <= height;
+    }, { width, height }, { timeout: 3500 });
+    await next.click({ trial: true });
     if (width !== 844) await snapshot('settled-' + width);
   }
   await page.setViewportSize({ width: 820, height: 820 });
