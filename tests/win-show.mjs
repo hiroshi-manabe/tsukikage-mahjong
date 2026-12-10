@@ -1,0 +1,133 @@
+// node tests/win-show.mjs (set BROWSERS or SCORE_SHOTS to select engines or save screenshots).
+import assert from 'node:assert/strict';
+import { mkdir } from 'node:fs/promises';
+import { chromium, firefox, webkit } from 'playwright';
+import { createServer } from 'vite';
+
+const engines = { chromium, firefox, webkit };
+const server = await createServer({ logLevel: 'error', server: { port: 0, host: '127.0.0.1', hmr: false, watch: null } });
+await server.listen();
+const output = process.env.SCORE_SHOTS;
+if (output) await mkdir(output, { recursive: true });
+
+async function verify(browser, engine) {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto(server.resolvedUrls.local[0]);
+  await page.evaluate(async () => {
+    const { dialogBody, dialogTitles } = await import('/src/dialogs.js');
+    const { mountScoreShow } = await import('/src/win-show.js');
+    const { sound } = await import('/src/sound.js');
+    const players = ['あなた', '紅狐', '白鶴', '夜梟'].map((name, id) => ({ name, id, wind: [...'東南西北'][id], score: id === 1 ? 24000 : 25000 }));
+    const state = { players, roundWind: '東', handNumber: 2, honba: 1, dora: ['s4'],
+      actions: [{ type: 'next', id: 'fixture-next' }], standings: players.map(p => ({
+        id: p.id, rank: [2, 1, 4, 3][p.id], score: [25000, 33000, 19000, 23000][p.id], points: [0, 33, -31, -2][p.id],
+      })).sort((a, b) => a.rank - b.rank),
+    };
+    const win = { kind: 'ron', winner: 1, loser: 2, title: 'ロン', hand: 'm1 m2 m3 p3 p4 p5 s2 s3 s4 s6 s6 s4 s5 s6'.split(' '),
+      melds: [], uraDora: ['s4'], points: 7700, han: 4, fu: 30, yakuman: 0, deltas: [0, 9000, -8000, 0],
+      yaku: [{ name: '立直', han: 1 }, { name: '平和', han: 1 }, { name: 'ドラ', han: 1 }, { name: '裏ドラ', han: 1 }] };
+    window.voices = [];
+    // A long virtual recording verifies that one yaku cannot speak over the next.
+    sound.narrateYaku = async (y, { signal }) => {
+      const v = { name: y.name, ended: false, aborted: false };
+      window.voices.push(v);
+      await new Promise(resolve => {
+        window.endVoice = resolve;
+        signal.addEventListener('abort', () => { v.aborted = true; resolve(); }, { once: true });
+      });
+      v.ended = true;
+    };
+    window.present = (name = 'result', autoplay = true, result = win) => {
+      const dialog = document.querySelector('#dialog');
+      state.result = { ...win, ...result };
+      dialog.querySelector('.dialog-title').innerHTML = '<h2>' + dialogTitles[name] + '</h2><button aria-label="閉じる" data-cmd="close">×</button>';
+      dialog.querySelector('.dialog-body').innerHTML = dialogBody(name, { state, rules: {} });
+      if (!dialog.open) dialog.showModal();
+      mountScoreShow(dialog, name, state, { autoplay });
+    };
+    window.present();
+  });
+  const expected = (selector, value) => page.waitForFunction(([s, v]) =>
+    document.querySelector(s)?.textContent === v, [selector, value]);
+  const snapshot = async label => {
+    if (!output) return;
+    await page.evaluate(() => document.fonts.ready);
+    await page.screenshot({ path: output + '/' + engine + '-' + label + '.png', animations: 'disabled' });
+  };
+  const skip = page.locator('[data-score="skip"]');
+  const replay = page.locator('[data-score="replay"]');
+  const take = page.locator('[data-ink]');
+  await expected('[data-ink]', '栄和');
+  await expected('[data-ink]', '立直');
+  await snapshot('reading');
+  assert((await page.locator('#dialog').boundingBox()).width >= 940);
+  await page.waitForTimeout(1040);
+  assert.equal(await take.textContent(), '立直');
+  await page.evaluate(() => window.endVoice());
+  await expected('[data-ink]', '平和');
+  await skip.click();
+  assert(await page.locator('.score-verdict').isVisible());
+  assert((await page.evaluate(() => window.voices.at(-1))).aborted);
+  await snapshot('settled');
+  assert.match(await page.locator('.score-pay-title').innerText(), /本場 300点.*供託 1,000点/);
+  assert.equal(await page.locator('.win-hand .mj-tile').count(), 14);
+  assert.equal(await page.locator('.yaku-lines dt').count(), 4);
+  assert.equal(await page.locator('.delta').count(), 4);
+  await replay.click();
+  await expected('[data-ink]', '立直');
+  // Consecutive rons replace content in the same open dialog, cancelling the previous voice.
+  await page.evaluate(() => window.present('result', true, { winner: 3, han: 0, fu: 0, yakuman: 2,
+    yaku: [{ name: '国士無双十三面', han: 0, yakuman: 2 }], points: 64000 }));
+  assert((await page.evaluate(() => window.voices.at(-1))).aborted);
+  await expected('[data-ink]', '国士無双十三面');
+  const next = page.getByRole('button', { name: '次へ', exact: true });
+  await next.click();
+  assert((await page.evaluate(() => window.voices.at(-1))).aborted);
+  await page.evaluate(() => window.present('result', false, { kind: 'tsumo', yaku: [{ name: '門前清自摸和', han: 1 }] }));
+  await replay.click();
+  await expected('[data-ink]', '門前清自摸和');
+  await page.evaluate(() => window.endVoice());
+  await replay.waitFor(); // Natural completion shows the score, even if narration returns instantly.
+  await page.evaluate(() => window.present('result', false));
+  assert(await replay.isVisible(), 'Restored score should immediately show the settlement');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.evaluate(() => window.present());
+  assert(await replay.isVisible(), 'Reduced motion should initially open the settlement');
+  await replay.click();
+  await expected('[data-ink]', '立直');
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.querySelector('#dialog').open && window.voices.at(-1).aborted);
+  await page.evaluate(() => window.present('result', false));
+
+  for (const [width, height] of [[320, 568], [390, 844], [844, 390]]) {
+    await page.setViewportSize({ width, height });
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    assert(await next.isVisible());
+    const layout = await page.locator('.score-scroll').evaluate(el => ({
+      outer: el.scrollWidth - el.clientWidth,
+      viewportBottom: document.querySelector('.score-controls').getBoundingClientRect().bottom,
+    }));
+    assert(layout.outer <= 1 && layout.viewportBottom <= height, JSON.stringify(layout));
+    if (width !== 844) await snapshot('settled-' + width);
+  }
+  await page.setViewportSize({ width: 820, height: 820 });
+  await page.evaluate(() => window.present('result', false, { kind: 'draw', title: '流局', revealed: [], deltas: [0, 0, 0, 0] }));
+  assert(await page.getByText('全員ノーテン').isVisible());
+  assert.equal(await page.locator('.delta').count(), 4);
+  await snapshot('draw');
+  await page.evaluate(() => window.present('final'));
+  assert.equal(await page.locator('.standing').count(), 4);
+  await snapshot('final');
+  assert.deepEqual(errors, []);
+  await page.close();
+}
+
+try {
+  for (const name of (process.env.BROWSERS || 'chromium,firefox,webkit').split(',')) {
+    const browser = await engines[name].launch();
+    try { await verify(browser, name); console.log(name + ' score presentation passed'); }
+    finally { await browser.close(); }
+  }
+} finally { await server.close(); }

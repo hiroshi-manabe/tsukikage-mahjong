@@ -12,23 +12,15 @@
   <body data-screen="title">
     <main id="foyer" aria-label="タイトル"></main>
     <div id="match-screen" hidden>
-    <a class="skip-link" href="#table">対局卓へ</a>
-    <header id="header"></header>
-    <main>
-      <div class="room-title">
-        <div class="room-name"><img id="room-print" width="46" height="46" alt=""><h1>月影の間</h1></div>
-        <button class="table-exit" data-cmd="title"></button>
-      </div>
-      <div class="layout">
-        <section class="game-panel" id="table" aria-label="麻雀卓" tabindex="-1">
-          <div class="table-bar"><div class="table-type"></div><div class="table-tools"><button class="text-btn" data-cmd="rules"></button><button class="expand-table" data-cmd="expand" aria-pressed="false" aria-label="卓を拡大" title="卓を拡大"></button></div></div>
+      <main class="game-panel" id="table" aria-label="麻雀卓" tabindex="-1">
+        <a class="skip-link" href="#rack">手牌と対局操作へ</a>
+        <header class="table-bar" id="game-rail"></header>
+        <div class="table-surface">
           <div id="felt" class="felt"><div class="loading">配牌中…</div></div>
-          <div id="rack" class="rack"></div>
-        </section>
-        <aside><section class="panel" id="scores"></section><section class="panel" id="controls"></section></aside>
-      </div>
-      <footer><span>月影麻雀 <i></i> TSUKIKAGE MAHJONG</span><button class="text-btn" data-cmd="credits">クレジット</button></footer>
-    </main>
+          <div id="table-fx" aria-hidden="true"></div>
+        </div>
+        <div id="rack" class="rack" tabindex="-1"></div>
+      </main>
     </div>
     <noscript>月影麻雀を遊ぶにはブラウザのJavaScriptを有効にしてください。</noscript>
     <p id="announce" class="sr-only" aria-live="polite"></p>

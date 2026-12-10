@@ -108,9 +108,7 @@
   background: #f0d59d;
   color: #1c2524;
 }
-#new-form .gold-btn,
-.standings + .gold-btn,
-.deltas + .gold-btn {
+#new-form .gold-btn {
   display: flex;
   width: 100%;
   margin-top: 14px;
@@ -153,124 +151,10 @@
   text-align: right;
   line-height: 1.45;
 }
-.result-heading {
-  text-align: center;
-  padding: 4px 0 12px;
-}
-.result-heading h3,
 .credit-brand {
   font: 600 27px/1.5 var(--serif);
   color: #f4e3bb;
   margin: 4px 0;
-}
-.result-heading p {
-  color: var(--muted);
-  font-size: 13px;
-  margin: 1px 0;
-}
-.win-hand {
-  --tile-w: clamp(14px, 4.3vw, 26px);
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 1px;
-  padding: 14px 4px;
-  background: #112327;
-  border-radius: 7px;
-  line-height: 1;
-}
-.win-hand .meld,
-.winning-tile {
-  margin-left: 4px;
-}
-.result-dora {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  --tile-w: 16px;
-  margin: 12px auto;
-  color: var(--muted);
-  font-size: 11px;
-}
-.result-dora span:not(.mj-tile, .mj-tile__face) {
-  margin: 0 3px;
-}
-.yaku-lines > div {
-  padding: 4px 1px;
-}
-.yaku-lines dt {
-  color: var(--paper);
-}
-.yaku-lines dd {
-  color: var(--gold);
-}
-.total {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 9px 0;
-  color: var(--gold);
-}
-.total strong {
-  font: 650 27px/1.4 system-ui;
-}
-.total small {
-  font-size: 13px;
-}
-.deltas {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 4px;
-  margin-top: 12px;
-}
-.delta {
-  text-align: center;
-  padding: 6px 1px;
-  background: #202e32;
-  border: 1px solid var(--line);
-  border-radius: 4px;
-}
-.delta span,
-.delta small,
-.standing small {
-  display: block;
-  font-size: 11px;
-  color: var(--muted);
-}
-.delta strong,
-.standing strong {
-  font-variant-numeric: tabular-nums;
-}
-.delta .gain {
-  color: var(--mint);
-}
-.delta .loss {
-  color: #e5a598;
-}
-.standing {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 2px;
-  border-bottom: 1px solid var(--line);
-}
-.standing > b {
-  font: 600 23px var(--serif);
-  color: var(--gold);
-}
-.standing > b small {
-  display: inline;
-}
-.standing strong {
-  margin-left: auto;
-}
-.standing.self {
-  color: var(--gold);
-}
-.reveal {
-  margin: 10px 0;
 }
 .credit-links {
   display: flex;

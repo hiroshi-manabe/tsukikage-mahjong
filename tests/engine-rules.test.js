@@ -118,6 +118,40 @@ test('preset switches are carried into the adjudicator', () => {
   assert.equal(rule['切り上げ満貫あり'], true)
 })
 
+function endOfEastHand(options, hand, scores, dealerRepeats = false, abortive = false) {
+  const game = table(options)
+  game.model.jushu = hand - 1
+  game.model.player_id = [0, 1, 2, 3].map(seat => (seat + hand - 1) % 4)
+  game.model.defen = [...scores]
+  game._lianzhuang = dealerRepeats
+  game._no_game = abortive
+  game.last()
+  return game._status
+}
+
+test('bust ends a match only below zero, and disabling it allows a riichi loan', () => {
+  const belowZero = [35000, 35000, 30100, -100]
+  assert.equal(endOfEastHand({}, 1, belowZero), 'jieju')
+  assert.equal(endOfEastHand({ bustEnd: false }, 1, belowZero), 'qipai')
+  assert.equal(endOfEastHand({}, 1, [35000, 35000, 30000, 0]), 'qipai')
+
+  const game = table({ bustEnd: false })
+  game.model.lunban = 0
+  game.model.defen[0] = 900
+  game.model.shoupai[0] = Majiang.Shoupai.fromString('m123456789p123s44')
+  assert(legalActions(game, { zimo: { l: 0, p: 's4' } }).some(a => a.type === 'riichi'))
+})
+
+test('agari-yame requires the repeating final dealer to rank first with 30,000 or more', () => {
+  const leadingDealer = [23000, 23000, 24000, 30000]
+  assert.equal(endOfEastHand({}, 4, leadingDealer, true), 'jieju')
+  assert.equal(endOfEastHand({ agariYame: false }, 4, leadingDealer, true), 'qipai')
+  assert.equal(endOfEastHand({}, 4, leadingDealer, true, true), 'qipai')
+  assert.equal(endOfEastHand({}, 4, [24500, 23500, 23000, 29000], true), 'qipai')
+  // Earlier seats in the original dealer order win tied scores.
+  assert.equal(endOfEastHand({}, 4, [30000, 20000, 20000, 30000], true), 'qipai')
+})
+
 test('passing a legal ron blocks further ron until a discard, or throughout riichi', () => {
   for (const riichi of [false, true]) {
     const game = table()

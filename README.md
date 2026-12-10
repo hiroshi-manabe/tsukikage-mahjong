@@ -12,7 +12,7 @@
 2. ひと局だけなら「一局戦」、東場を一巡するなら「東風戦」、東場と南場を打つなら「半荘戦」を選びます。赤ドラなどの取り決めは「卓のルール」で変更できます。
 3. 「この卓に着く」を選ぶと配牌が始まります。
 
-対局中に「タイトルへ」を選ぶと、その卓を中断できます。ページを閉じた後も、同じブラウザのタイトルに対局形式・局・本場が表示され、「つづきから」で戻れます。「別の卓を選ぶ」では、中断中の卓を残したまま他の形式を見比べられます。
+対局中に「卓上メニュー」から「保存してタイトルへ」を選ぶと、その卓を中断できます。ページを閉じた後も、同じブラウザのタイトルに対局形式・局・本場が表示され、「つづきから」で戻れます。「別の卓を選ぶ」では、中断中の卓を残したまま他の形式を見比べられます。
 
 終局後は成績画面から次の卓を選べます。タイトルの「前回の成績」でも直近の順位と得点を確認できます。
 
@@ -20,19 +20,32 @@
 
 ![月影麻雀の対局画面](docs/table.webp)
 
+[縦画面での手牌と河を見る](docs/table-mobile.webp)
+
 - 打ちたい牌をクリックします。タッチ操作では1回目で選択、もう一度タップすると打牌します。「環境設定」でこの動作を変更できます。
-- 鳴き・立直・和了が可能なときは、手牌の下にボタンが表示されます。立直を選んだら、場に切る宣言牌を選びます。
+- 鳴き・立直・和了が可能なときは、手牌の近くにボタンが表示されます。立直を選んだら、場に切る宣言牌を選びます。
 - 「鳴きなし」はチー・ポン・大明槓を見送りします。ロンは選べます。「自動和了」はツモ・ロンを自動で宣言します。
 - 「役一覧」には翻数、門前条件、食い下がり、牌姿の例を収録しています。「遊び方」ではフリテンや食い替えも確認できます。
+- 「捨て牌」または各席の点数を押すと、その席の河を拡大して、鳴かれた牌も含めて順番に確認できます。
 - 卓の右上の拡大ボタンで手牌と卓を画面いっぱいに表示できます。キーボードでは Tab で手牌へ移り、左右キーで牌を選び、Enter で打牌します。
+
+## 立直と和了
+
+立直した人の絵と筆文字が卓を横切り、その席の声で宣言します。和了時には、和了者の発声に続いて読み手が成立役を一つずつ読み上げます。演出中も「次へ」で進めます。「結果を表示」を押すと、翻・符・点数と四人の点棒移動をすぐに確認できます。
+
+![立直を宣言する旅人と卓上の牌](docs/riichi.webp)
+
+![和了した手と一気通貫の筆文字](docs/win.webp)
 
 ## 卓のルール
 
 初期設定は東風戦、25,000点持ち、30,000点返し、順位ウマ10・20。現物・筋の食い替えを禁止します。親の和了・流局聴牌は連荘です。和了時には手牌、役と翻、符、ドラ表示牌、得点の移動を表示します。
 
-赤五各1枚、喰いタン、ダブロン、一発、裏ドラ、切り上げ満貫を個別に切り替えられます。ダブロンありでは三家和は流局、ダブロンなしでは頭ハネです。一局戦は流局でもその一局で終了します。
+赤五各1枚、喰いタン、ダブロン、一発、裏ドラ、切り上げ満貫を個別に切り替えられます。飛び終了とオーラスの和了止め・聴牌止めも卓ごとに設定できます。ダブロンありでは三家和は流局、ダブロンなしでは頭ハネです。一局戦は流局でもその一局で終了します。
 
 ## 参考にした麻雀ゲーム
+
+牌の遠近感、河の見やすさ、役名と音声のタイミングについては、公式の対局・和了画面を比較し、旧版からの牌サイズの変化を測りました。[対局卓と和了演出の比較](docs/table-presentation.md)
 
 タイトルから対局までの手順、練習卓の選び方、中断した局への戻り方を、各作品の公式ガイドや掲載画面から比較しました。[商用・アーケード作品の調査](docs/research-commercial.md)・[ブラウザ・家庭用などの調査](docs/research-other.md)
 
@@ -66,9 +79,9 @@ Set `BROWSERS=webkit` to select one browser or `SMOKE_URL` to test a deployed bu
 
 - Game logic and opponents use Satoshi Kobayashi’s [majiang-core](https://github.com/kobalab/majiang-core) and [majiang-ai](https://github.com/kobalab/majiang-ai). [Dependency notices](third_party/notices.md)
 - Tile faces are adapted from FluffyStuff’s public-domain artwork. [Tile credits](third_party/tiles.md)
-- The four Japanese voices use **VOICEVOX Nemo**. The audio files have separate usage and redistribution terms. [Audio credits and terms](third_party/audio.md)
-- The title illustration, room prints, table landscape and player portraits were generated for this game. [Artwork details](docs/artwork.md)
-- The title and room lettering use a subset of Yuji Syuku. [Font source and license](third_party/notices.md#display-typeface)
+- The four seat voices and the Japanese yaku announcer use **VOICEVOX Nemo**. The audio files have separate usage and redistribution terms. [Audio credits and terms](third_party/audio.md)
+- The title illustration, room prints, woven table surface and player portraits were generated for this game. [Artwork details](docs/artwork.md)
+- The title uses Yuji Syuku. Yaku and calls use Yuji Boku with Ma Shan Zheng for the pon glyph. [Font source and license](third_party/notices.md#display-typeface)
 - Rule and interface references included [Tenhou’s manual](https://tenhou.net/man/), [Majiang’s configurable rules](https://kobalab.net/majiang/rule.html), and the [Japan Professional Mahjong Association’s competition regulations](https://npm2001.com/about/regulations/).
 
 The original game code is available under the [MIT License](LICENSE).

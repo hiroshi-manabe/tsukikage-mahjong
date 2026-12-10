@@ -964,28 +964,6 @@
     display: none;
   }
 }
-.room-name {
-  display: flex;
-  align-items: center;
-  gap: 13px;
-}
-.room-name h1 {
-  font-family: 'Tsukikage Brush', var(--serif);
-  font-weight: 400;
-  letter-spacing: 0.025em;
-  margin: 0;
-}
-#room-print {
-  width: 46px;
-  height: 46px;
-  border-radius: 50%;
-  object-fit: cover;
-  object-position: center 38%;
-  border: 1px solid #c1a578;
-  box-shadow:
-    0 0 0 3px var(--page),
-    0 0 0 4px #a88b5e50;
-}
 #felt[data-intro]::after {
   content: attr(data-intro);
   position: absolute;
@@ -1021,13 +999,6 @@
   }
 }
 @media (max-width: 565px) {
-  #room-print {
-    width: 31px;
-    height: 31px;
-  }
-  .room-name {
-    gap: 9px;
-  }
   .table-exit {
     font-size: 12px;
   }

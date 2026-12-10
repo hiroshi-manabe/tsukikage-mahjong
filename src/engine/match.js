@@ -39,8 +39,10 @@ function readCheckpoint(saved) {
     || saved.firstDealer < 0 || saved.firstDealer > 3 || !Array.isArray(saved.decisions)
     || saved.decisions.length > 200 || !saved.decisions.every(n => Number.isInteger(n) && n >= 0)) return null
 
-  if (!saved.rules || !['east', 'south', 'single'].includes(saved.rules.length)
-    || Object.keys(DEFAULT_RULES).some(key => key !== 'length' && typeof saved.rules[key] !== 'boolean')) return null
+  // Earlier v1 saves used the core's enabled defaults for both match-ending rules.
+  const rules = { bustEnd: DEFAULT_RULES.bustEnd, agariYame: DEFAULT_RULES.agariYame, ...saved.rules }
+  if (!['east', 'south', 'single'].includes(rules.length)
+    || Object.keys(DEFAULT_RULES).some(key => key !== 'length' && typeof rules[key] !== 'boolean')) return null
 
   const r = saved.round
   if (!r || !Array.isArray(r.wall) || r.wall.length !== 136 || !Array.isArray(r.defen)
@@ -49,8 +51,8 @@ function readCheckpoint(saved) {
     || r.jushu < 0 || r.jushu > 3 || r.changbang < 0 || r.lizhibang < 0
     || r.defen.reduce((sum, n) => sum + n, 0) + r.lizhibang * 1000 !== 100000) return null
 
-  const wall = new Majiang.Shan(Majiang.rule(coreRuleOptions(saved.rules)))
-  return [...r.wall].sort().join() === [...wall._pai].sort().join() ? saved : null
+  const wall = new Majiang.Shan(Majiang.rule(coreRuleOptions(rules)))
+  return [...r.wall].sort().join() === [...wall._pai].sort().join() ? { ...saved, rules } : null
 }
 
 function restoreRound(game, wall, saved) {

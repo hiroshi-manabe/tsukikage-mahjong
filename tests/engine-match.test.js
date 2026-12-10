@@ -41,6 +41,14 @@ test('a saved hand reconstructs the same player choice and public table', { time
   assert(!expected.players.some(p => 'hand' in p))
   const { state: restored } = await runUntil({ resume: save }, s => s.actions.length > 0)
   assert.deepEqual(restored, expected)
+
+  const legacy = structuredClone(save)
+  delete legacy.rules.bustEnd
+  delete legacy.rules.agariYame
+  const migrated = await runUntil({ resume: legacy }, s => s.actions.length > 0)
+  assert.deepEqual(migrated.state, expected)
+  assert.equal(migrated.save.rules.bustEnd, true)
+  assert.equal(migrated.save.rules.agariYame, true)
 })
 
 test('three computer players finish a one-hand match and settle the accounts', { timeout: 30000 }, async () => {

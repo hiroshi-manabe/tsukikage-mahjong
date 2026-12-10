@@ -24,8 +24,12 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npx playwright install --with-deps chromium
-      - name: Verify title, seating and save recovery
+      - name: Verify gameplay, seating and save recovery
         run: node tests/browser-smoke.mjs
+        env:
+          BROWSERS: chromium
+      - name: Verify riichi, winning hands and narration
+        run: node tests/presentation.mjs && node tests/win-show.mjs && node tests/table-layout.mjs
         env:
           BROWSERS: chromium
       - uses: actions/configure-pages@v5

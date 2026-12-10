@@ -1,6 +1,6 @@
 # Original artwork
 
-The built-in ImageGen tool generated the title illustration, three match-selection prints, table landscape and four player portraits for Tsukikage Mahjong.
+ImageGen generated the title illustration, room prints, table cloth, landscape and character portraits for Tsukikage Mahjong.
 
 | Where it appears | Illustration |
 | --- | --- |
@@ -8,8 +8,18 @@ The built-in ImageGen tool generated the title illustration, three match-selecti
 | Single-hand match | Red-crowned crane and pine. [Crane print](../public/art/room-single.webp) |
 | East-only match | A torii at sunset. [Torii print](../public/art/room-east.webp) |
 | East–South match | A castle beneath the moon. [Castle print](../public/art/room-south.webp) |
-| Mahjong table | Mountain lake beneath a full moon. [Table landscape](../public/art/moon-lake.webp) |
+| Drawn hands | Mountain lake beneath a full moon. [Lake landscape](../public/art/moon-lake.webp) |
+| Mahjong table | Woven green cloth with bamboo and a narrow gold wave at the edges. [Table cloth](../public/art/brocade-table.webp) |
+| Riichi and scoring | Four action portraits, cut from a single illustration to keep their lighting and palette consistent. [Traveler](../public/art/duel-0.webp) · [Fox](../public/art/duel-1.webp) · [Crane](../public/art/duel-2.webp) · [Owl](../public/art/duel-3.webp) |
 | Player seats | The traveler, fox, crane and owl were cropped from a single 2 × 2 illustration. [Portrait assets](../public/art/) |
+
+## Action portraits prompt
+
+> Use case: stylized-concept, original character key art for a premium Japanese riichi mahjong game. Create ONE wide 3:2 canvas with a precise 2 by 2 grid of FOUR full-bleed 3:2 illustrations. Each quadrant an individual horizontal character portrait, edge-to-edge without outlines, margins, dividers or text! Each is a different charismatic adult player captured at the instant of commitment to a bold move. Art direction: gorgeous intricate Japanese shin-hanga ink print meets cinematic gouache key art, exquisite feather and textile detail, deep dark backgrounds luminous side rimlight and a broad sweep of ink and autumn leaves or mist behind them. A luxury harrowing and thrilling atmosphere. Top LEFT: an enigmatic adult Japanese human traveler in a broad ochre woven kasa and jade/indigo haori; eyes under the brim discernible, handsome mature features in three-quarter profile, reaches to play a small ivory tile, turquoise moonlit bamboo in background. Top RIGHT: confident bright flame-red FOX with a real fox head and white furry muzzle in a richly embroidered patterned midnight haori, alert ears, fiery vermilion maple and gold ink spray in background. Bottom LEFT: tall elegant RED CROWNED JAPANESE CRANE with bird's head (NOT human), long sharp beak, striking eye, white feathers wearing a light icy blue Japanese kimono, ringing silver moon and a sweeping spray of midnight-blue water behind it. Bottom RIGHT: commanding horned EAGLE OWL, piercing golden eyes, rich bronze patterned Japanese kimono, surrounded by glimmering gold pampas and ink ripples in black umber night. In each rectangular quadrant place the face at x=52%, y=39% of its own frame; large head chest and hands or wings, strong horizontal composition particularly for close-up eye level cut-in, gaze directed in three-quarter angle toward the viewer. Perfectly balanced painterly atmosphere, consistent bold strong silhouettes, crisp hand-drawn detail, with no text, no writing, no lettering, no UI, no borders, do not put images themselves into illustrated frames.
+
+## Woven table prompt
+
+> Create an original high-end physical riichi mahjong tabletop mat texture viewed ABSOLUTELY STRAIGHT DOWN, a pure rectangular swatch/artwork, 16:10 wide frame, edge to edge. Deep rich petrol-teal wool felt, very fine, subtle almost imperceptible textile weave. Center 75 percent is very consistent muted jade blue-green with subtle diffuse overhead pool of light. Decorative Japanese maki-e / indigo dyed cloth motifs very selectively woven into ONLY the far corners: LOWER LEFT an elegant sweep of low mountains and a curl of stylized mist edged in antique tarnished gold, UPPER RIGHT a dark grouping of Japanese maple leaves with muted faded warm gold veins. A whisper of ancient seigaiha waves receding near bottom right. Strong restraint for reading physical ivory mahjong tiles on it, no big shapes in middle half, edges gently darker, rich jewel-like colors natural casino table studio lighting. Feel luxurious and artisanal, not a flat digital gradient. The mat itself fills the entire image; no room, no textile folds, no table edges or frame, no rails, no tiles, no objects, no lettering, no borders, no typography, no mockup.
 
 ## Landscape prompt
 

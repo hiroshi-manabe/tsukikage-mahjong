@@ -1,4 +1,6 @@
-// Each recording holds six one-second slots in this order.
+import { yakuClip } from './yaku-voice.js';
+
+// Each player's recording holds six one-second slots in this order.
 const calls = ['chi', 'pon', 'kan', 'riichi', 'ron', 'tsumo'];
 const seatPans = [0, 0.38, 0, -0.38];
 
@@ -61,11 +63,35 @@ function makeImpact(context, profile) {
   return buffer;
 }
 
+function makeRiichiAccent() {
+  // A brush sweeps across the opening beat. Two plucks answer the spoken declaration.
+  const buffer = makeMenuPhrase([[392, 0.43, 0.40], [587.33, 0.67, 0.66]]);
+  const rate = buffer.sampleRate;
+  const samples = buffer.getChannelData(0);
+  let low = 0;
+  let high = 0;
+  for (let i = 0; i < rate * 0.39; i++) {
+    const phase = i / (rate * 0.39);
+    const noise = Math.random() * 2 - 1;
+    low += (noise - low) * 0.02;
+    high += (noise - high) * (0.07 + phase * 0.13);
+    samples[i] += (high - low) * Math.sin(Math.PI * phase) ** 2 * phase * 0.7;
+  }
+  // Mix two quiet early reflections into the same buffer, including its release.
+  const near = Math.round(rate * 0.039);
+  const far = Math.round(rate * 0.071);
+  for (let i = samples.length - 1; i >= far; i--) {
+    samples[i] += samples[i - near] * 0.12 + samples[i - far] * 0.07;
+  }
+  return buffer;
+}
+
 const options = { muted: false, volume: 0.68, voice: true, effects: true };
 const recordings = new Map();
 const impactBuffers = new Map();
 const menuBuffers = new Map();
 const live = new Set();
+const pendingWinCalls = new Set();
 let context;
 let master;
 let resuming;
@@ -74,6 +100,8 @@ let lastSelect = -Infinity;
 let lastDeclaration = -1;
 let generation = 0;
 let voiceGeneration = 0;
+let cancelNarration;
+let riichiAccent;
 
 function configure(next = {}) {
   for (const key of ['muted', 'voice', 'effects']) {
@@ -87,6 +115,8 @@ function configure(next = {}) {
   else if (!options.voice) {
     voiceGeneration++;
     lastDeclaration = -1;
+    pendingWinCalls.clear();
+    cancelNarration?.();
     stopSources('voice');
   }
   if (!options.effects) {
@@ -96,19 +126,21 @@ function configure(next = {}) {
   }
 }
 
-function loadRecording(seat) {
-  if (!recordings.has(seat)) {
-    const url = new URL(`audio/seat-${seat}.mp3`, document.baseURI);
-    const pending = fetch(url).then(response => {
+function loadRecording(name) {
+  if (!recordings.has(name)) {
+    const url = new URL(`audio/${name}.mp3`, document.baseURI);
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 6000);
+    const pending = fetch(url, { signal: controller.signal }).then(response => {
       if (!response.ok) throw new Error(`Voice file unavailable (${response.status})`);
       return response.arrayBuffer();
     }).then(data => context.decodeAudioData(data)).catch(() => {
-      recordings.delete(seat);
+      recordings.delete(name);
       return null;
-    });
-    recordings.set(seat, pending);
+    }).finally(() => clearTimeout(timeout));
+    recordings.set(name, pending);
   }
-  return recordings.get(seat);
+  return recordings.get(name);
 }
 
 // Call directly from a user gesture. Later gestures also resume interrupted iOS sessions.
@@ -120,12 +152,14 @@ function unlock() {
     master = context.createGain();
     master.gain.value = options.muted ? 0 : options.volume;
     master.connect(context.destination);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) clear(); });
+    context.addEventListener('statechange', () => { if (context.state !== 'running') clear(); });
   }
   if (context.state !== 'running' && !resuming) {
     resuming = context.resume().catch(() => {}).finally(() => { resuming = null; });
   }
-  if (options.voice && !options.muted) {
-    seatPans.forEach((_, seat) => loadRecording(seat));
+  if (options.voice && !options.muted && options.volume && !document.hidden) {
+    seatPans.forEach((_, seat) => loadRecording(`seat-${seat}`));
   }
   return resuming;
 }
@@ -141,6 +175,8 @@ function clear() {
   menuRequest++;
   lastSelect = -Infinity;
   lastDeclaration = -1;
+  pendingWinCalls.clear();
+  cancelNarration?.();
   stopSources();
 }
 
@@ -167,6 +203,7 @@ function play(buffer, { group, seat, gain, time, offset = 0, duration, rate = 1 
     pan?.disconnect();
   };
   source.start(time, offset, duration ?? buffer.duration - offset);
+  return source;
 }
 
 async function menu(kind) {
@@ -184,18 +221,59 @@ async function menu(kind) {
   play(menuBuffers.get(kind), { group: 'menu', seat: 0, gain: 0.36, time: context.currentTime });
 }
 
-async function declare(call, seat = 0) {
+async function scheduleDeclaration(call, seat) {
   const slot = calls.indexOf(call);
   if (slot < 0 || !options.voice || options.muted || !options.volume || !context || document.hidden) return;
   const speaker = seatPans[seat] !== undefined ? seat : 0;
   const request = generation;
   const currentVoices = voiceGeneration;
-  const buffer = await loadRecording(speaker);
+  const buffer = await loadRecording(`seat-${speaker}`);
   if (!buffer || context.state !== 'running' || request !== generation ||
       currentVoices !== voiceGeneration || document.hidden) return;
   // Two players can win on the same discard. Leave room to hear both announcements.
   lastDeclaration = Math.max(context.currentTime, lastDeclaration + 0.4);
   play(buffer, { group: 'voice', seat: speaker, gain: 0.94, time: lastDeclaration, offset: slot, duration: 1 });
+}
+
+function declare(call, seat = 0) {
+  const scheduled = scheduleDeclaration(call, seat);
+  if (call === 'ron' || call === 'tsumo') {
+    pendingWinCalls.add(scheduled);
+    scheduled.then(() => pendingWinCalls.delete(scheduled), () => pendingWinCalls.delete(scheduled));
+  }
+  return scheduled;
+}
+
+function narrateYaku(yaku, { signal } = {}) {
+  cancelNarration?.();
+  const clip = yakuClip(yaku);
+  if (!clip || signal?.aborted || !options.voice || options.muted || !options.volume ||
+      context?.state !== 'running' || document.hidden) return Promise.resolve();
+
+  return new Promise(resolve => {
+    let source;
+    let finished = false;
+    function finish(event) {
+      if (finished) return;
+      finished = true;
+      cancelNarration = null;
+      signal?.removeEventListener('abort', finish);
+      source?.removeEventListener('ended', finish);
+      if (source && event?.type !== 'ended') source.stop();
+      resolve();
+    }
+    cancelNarration = finish;
+    signal?.addEventListener('abort', finish, { once: true });
+    Promise.all([loadRecording('yaku-ja'), ...pendingWinCalls]).then(([buffer]) => {
+      if (finished) return;
+      if (!buffer || context.state !== 'running' || document.hidden) return finish();
+      // A cold cache can delay a player's win declaration past the visual stamp.
+      const time = Math.max(context.currentTime, lastDeclaration + 1);
+      source = play(buffer, { group: 'voice', seat: 0, gain: 0.94, time,
+        offset: clip[0] / 1000, duration: clip[1] / 1000 });
+      source.addEventListener('ended', finish, { once: true });
+    }).catch(finish);
+  });
 }
 
 function tap(kind, seat, delay, scale = 1) {
@@ -212,10 +290,16 @@ function tap(kind, seat, delay, scale = 1) {
 }
 
 function effect(kind, seat = 0) {
-  if (!context || context.state !== 'running' || !options.effects || options.muted ||
+  if (!context || context.state !== 'running' || options.muted ||
       !options.volume || document.hidden) return;
+  if (kind === 'deal' && options.voice) loadRecording('yaku-ja');
+  if (!options.effects) return;
   if (kind === 'deal') {
     [0, 0.046, 0.095, 0.18, 0.222, 0.27].forEach((t, i) => tap('draw', i % 4, t, 0.9));
+  } else if (kind === 'riichi') {
+    tap('stick', seat, 0);
+    riichiAccent ??= makeRiichiAccent();
+    play(riichiAccent, { group: 'effect', seat, gain: 0.21, time: context.currentTime });
   } else if (kind === 'result') {
     [0, 0.056, 0.083, 0.118].forEach((t, i) => tap('meld', seat, t, 1 - i * 0.12));
   } else if (Object.hasOwn(impacts, kind)) {
@@ -224,4 +308,4 @@ function effect(kind, seat = 0) {
   }
 }
 
-export const sound = { unlock, declare, effect, menu, configure, clear };
+export const sound = { unlock, declare, narrateYaku, effect, menu, configure, clear };

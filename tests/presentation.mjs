@@ -1,0 +1,222 @@
+// Build first, or set SMOKE_URL to a running table. CAPTURES saves riichi.png and win.png.
+import assert from 'node:assert/strict';
+import { mkdir } from 'node:fs/promises';
+import path from 'node:path';
+import { chromium, devices, firefox, webkit } from 'playwright';
+import { preview } from 'vite';
+import { yakuClip } from '../src/yaku-voice.js';
+import { presentationCheckpoint } from './fixtures/presentation.mjs';
+
+const engines = { chromium, firefox, webkit };
+const names = (process.env.BROWSERS || 'chromium,firefox,webkit').split(',').map(s => s.trim());
+const captureEngine = names.includes('chromium') ? 'chromium' : names[0];
+const yaku = [
+  ['立直', 1], ['一発', 1], ['門前清自摸和', 1], ['平和', 1], ['一気通貫', 2], ['ドラ', 1], ['裏ドラ', 2],
+];
+const scene = 'dialog[open] .score-scene';
+const prefix = 'tsukikage.v1.';
+
+function storage(url, opponent) {
+  const values = {
+    checkpoint: presentationCheckpoint(opponent),
+    prefs: { voice: !opponent, effects: true, noCalls: true, autoWin: false, speed: 1 },
+  };
+  return { cookies: [], origins: [{ origin: new URL(url).origin, localStorage:
+    Object.entries(values).map(([key, value]) => ({ name: prefix + key, value: JSON.stringify(value) })) }] };
+}
+
+// Observe the real decoded buffers at the browser's audio output, including scheduled stops.
+// The observer also records each visible inscription without taking control of animation timing.
+function watchPerformance() {
+  const played = [], readings = [], accents = [];
+  window.performanceLog = { played, readings, accents };
+  const original = AudioBufferSourceNode.prototype.start;
+  AudioBufferSourceNode.prototype.start = function(time, offset, duration) {
+    if (this.group === 'effect' && this.buffer?.duration > 1) accents.push(this.buffer.duration);
+    if (this.buffer?.duration > 5) {
+      const cue = { time, offset, duration, narrator: this.buffer.duration > 90, ended: false, stopped: false };
+      played.push(cue);
+      const stop = this.stop.bind(this);
+      this.stop = (...args) => { cue.stopped = true; return stop(...args); };
+      this.addEventListener('ended', () => { cue.ended = true; }, { once: true });
+      if (cue.narrator) queueMicrotask(() => window.dispatchEvent(new Event('test-narration-start')));
+    }
+    return original.apply(this, arguments);
+  };
+  const observer = new MutationObserver(() => {
+    const ink = document.querySelector('dialog[open] [data-show="reading"] [data-ink]')?.textContent;
+    if (ink && readings.at(-1) !== ink) readings.push(ink);
+  });
+  observer.observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-show'] });
+}
+
+async function discardDraw(page, touch = false) {
+  const tile = page.locator('.hand-tile.drawn[data-action]:enabled');
+  const action = await tile.getAttribute('data-action');
+  if (touch) await tile.tap();
+  else await tile.click();
+  const confirm = page.locator(`.hand-tile.selected[data-action="${action}"]`);
+  if (await confirm.count()) {
+    if (touch) await confirm.tap();
+    else await confirm.click();
+  }
+}
+
+async function capture(page, directory, filename) {
+  if (!directory) return;
+  await mkdir(directory, { recursive: true });
+  await page.screenshot({ path: path.join(directory, filename) });
+}
+
+async function resume(page, url) {
+  await page.goto(url);
+  await page.locator('[data-cmd="resume"]:visible').click();
+  await page.locator('body[data-screen="table"]').waitFor();
+}
+
+async function interruptReplay(page, selector) {
+  // A short yaku can finish between two Playwright calls on a loaded CI runner.
+  // Press the real dialog control on the first audio frame of the new reading.
+  await page.evaluate(selector => {
+    window.addEventListener('test-narration-start', () => document.querySelector(selector).click(), { once: true });
+  }, selector);
+  await page.locator('[data-score="replay"]:visible').click();
+}
+
+async function desktop(page, url, directory) {
+  const requests = new Set();
+  page.on('response', response => {
+    if (response.ok()) requests.add(new URL(response.url()).pathname.split('/').pop());
+  });
+  await resume(page, url);
+  const riichi = page.locator('[data-cmd="riichi"]');
+  await riichi.waitFor();
+  assert.equal(await page.locator('.river .mj-tile').count(), 20);
+  await riichi.click();
+  assert.equal(await page.locator('.hand-tile.drawn[data-action] [data-face]').getAttribute('data-face'), 'z1');
+  await discardDraw(page);
+  const cutIn = page.locator('#table-fx .riichi-sweep.actor-0');
+  await cutIn.waitFor();
+  assert.match(await cutIn.innerText(), /東家.*あなた/);
+  assert.match(await cutIn.locator('img').getAttribute('src'), /duel-0\.webp$/);
+  if (directory) {
+    await cutIn.locator('img').evaluate(img => img.decode());
+    await page.waitForFunction(() => Number(getComputedStyle(document.querySelector('.riichi-sweep')).opacity) > 0.98);
+    await capture(page, directory, 'riichi.png');
+  }
+
+  const tsumo = page.getByRole('button', { name: 'ツモ', exact: true });
+  await tsumo.waitFor();
+  assert.equal(await page.locator('.hand-tile.drawn [data-face]').getAttribute('data-face'), 'p2');
+  assert.equal(await page.locator('.bet-anchor.seat-0 .bet').count(), 1);
+  await tsumo.click();
+  const reading = page.locator(scene + '[data-show="reading"]');
+  await reading.waitFor();
+  assert.match(await reading.locator('[data-ink]').innerText(), /自摸/);
+  if (directory) {
+    await reading.locator('[data-ink]').filter({ hasText: '一気通貫' }).waitFor();
+    await reading.locator('.score-performance').evaluate(async el => {
+      await Promise.all(el.getAnimations().map(a => a.finished.catch(() => {})));
+    });
+    await capture(page, directory, 'win.png');
+  }
+  const sheet = page.locator(scene + '[data-show="settled"]');
+  await sheet.waitFor();
+  assert.deepEqual(await sheet.locator('.yaku-lines dt').allTextContents(), yaku.map(([name]) => name));
+  assert.equal(await sheet.locator('.delta').count(), 4);
+  assert.equal(await sheet.locator('.win-hand .mj-tile').count(), 14);
+  const log = await page.evaluate(() => window.performanceLog);
+  assert.deepEqual(log.readings, ['自摸', ...yaku.map(([name]) => name)]);
+  const clips = log.played.filter(cue => cue.narrator);
+  assert.deepEqual(clips.map(cue => Math.round(cue.offset * 1000)),
+    yaku.map(([name, han]) => yakuClip({ name, han })[0]));
+  assert(clips.every(cue => cue.ended && !cue.stopped));
+  assert(log.accents.some(duration => duration >= 1.25 && duration <= 1.37));
+  for (const slot of [3, 5]) assert(log.played.some(cue => !cue.narrator && cue.offset === slot));
+  for (const file of ['seat-0.mp3', 'yaku-ja.mp3']) assert(requests.has(file), 'Missing audio response: ' + file);
+
+  await interruptReplay(page, 'dialog[open] [data-score="skip"]');
+  await page.waitForFunction(count => window.performanceLog.played.filter(c => c.narrator).length > count, clips.length);
+  await sheet.waitFor();
+  assert(await page.evaluate(() => window.performanceLog.played.filter(c => c.narrator).at(-1).stopped));
+
+  // A reopened result is a static score sheet. An explicit replay remains available.
+  await resume(page, url);
+  await sheet.waitFor();
+  await page.waitForFunction(() => performance.now() > 1400);
+  assert.deepEqual(await page.evaluate(() => window.performanceLog.readings), []);
+  assert.equal(await page.evaluate(() => window.performanceLog.played.filter(c => c.narrator).length), 0);
+  await interruptReplay(page, 'dialog[open] .score-controls [data-action]');
+  await page.locator('dialog[open] .standings').waitFor();
+  assert(await page.evaluate(() => window.performanceLog.played.find(c => c.narrator).stopped));
+}
+
+async function reducedMotion(page, url, touch) {
+  await resume(page, url);
+  await discardDraw(page, touch);
+  const cutIn = page.locator('#table-fx .riichi-sweep.actor-1');
+  await cutIn.waitFor();
+  assert.match(await cutIn.innerText(), /南家.*紅狐/);
+  assert.match(await cutIn.locator('img').getAttribute('src'), /duel-1\.webp$/);
+  assert.equal(await cutIn.evaluate(el => getComputedStyle(el).animationName), 'none');
+  await page.locator('.bet-anchor.seat-1 .bet').waitFor({ state: 'attached' });
+  await discardDraw(page, touch);
+  const sheet = page.locator(scene + '[data-show="settled"]');
+  await sheet.waitFor();
+  assert.match(await sheet.locator('.score-nameplate').innerText(), /紅狐/);
+  assert.match(await sheet.locator('.yaku-lines').innerText(), /ダブル立直/);
+  const next = page.getByRole('button', { name: '次へ', exact: true });
+  await next.click({ trial: true });
+  assert(await next.evaluate(el => {
+    const r = el.getBoundingClientRect();
+    return r.x >= 0 && r.y >= 0 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1;
+  }), 'Score navigation outside viewport');
+  const log = await page.evaluate(() => window.performanceLog);
+  assert.deepEqual(log.readings, []);
+  assert.equal(log.played.filter(c => c.narrator).length, 0);
+  assert.equal(log.played.length, 0, 'The voice preference must silence declarations and narration');
+  assert(log.accents.some(duration => duration >= 1.25 && duration <= 1.37), 'The riichi cue survives a muted voice');
+}
+
+async function run(name, url) {
+  assert(Object.hasOwn(engines, name), 'Unknown browser ' + name);
+  const browser = await engines[name].launch();
+  try {
+    for (const opponent of [false, true]) {
+      const touch = opponent && name !== 'firefox';
+      const viewport = opponent ? { width: 390, height: 844 } : { width: 1440, height: 900 };
+      const context = await browser.newContext({
+        ...(touch ? devices['iPhone 13'] : {}), viewport,
+        reducedMotion: opponent ? 'reduce' : 'no-preference', storageState: storage(url, opponent),
+      });
+      await context.addInitScript(watchPerformance);
+      const page = await context.newPage();
+      const errors = [];
+      page.on('pageerror', error => errors.push(error.message));
+      page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+      page.setDefaultTimeout(18000);
+      try {
+        if (opponent) await reducedMotion(page, url, touch);
+        else await desktop(page, url, name === captureEngine ? process.env.CAPTURES : null);
+        assert.deepEqual(errors, []);
+      } catch (error) {
+        await mkdir('test-results', { recursive: true });
+        await page.screenshot({ path: `test-results/${name}-presentation-${opponent ? 'mobile' : 'desktop'}.png` }).catch(() => {});
+        throw new Error(name + ': ' + [error.message, ...errors].join('\n'), { cause: error });
+      } finally { await context.close(); }
+    }
+    console.log(name + ': player and opponent riichi, yaku sequence and audio, replay/skip, restore and reduced motion passed');
+  } finally { await browser.close(); }
+}
+
+let server;
+try {
+  let url = process.env.SMOKE_URL;
+  if (!url) {
+    server = await preview({ base: '/mahjong/', preview: { host: '127.0.0.1', port: 0 }, logLevel: 'error' });
+    url = `http://127.0.0.1:${server.httpServer.address().port}/mahjong/`;
+  }
+  const outcomes = await Promise.allSettled(names.map(name => run(name, url)));
+  const failures = outcomes.filter(outcome => outcome.status === 'rejected').map(outcome => outcome.reason);
+  if (failures.length) throw new AggregateError(failures, 'Presentation test failed');
+} finally { if (server) await server.close(); }

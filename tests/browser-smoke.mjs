@@ -43,15 +43,22 @@ async function checkLayout(page, scene) {
   for (const viewport of viewports) {
     await page.setViewportSize(viewport);
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-    const overflow = await page.evaluate(() => {
-      const width = document.documentElement.clientWidth;
-      const outside = [...document.querySelectorAll('button, .hand-tile, label:has(input[name="length"])')]
-        .filter(el => {
-          const r = el.getBoundingClientRect();
-          return r.width && (r.left < -1 || r.right > width + 1);
-        })
-        .map(el => el.dataset.cmd || el.textContent.trim().slice(0, 30));
-      return { page: document.documentElement.scrollWidth - width, outside };
+    // Resizing can deliver media-query and container-query updates on different frames.
+    const overflow = await page.evaluate(async () => {
+      let report;
+      const deadline = performance.now() + 1800;
+      do {
+        await new Promise(resolve => requestAnimationFrame(resolve));
+        const width = document.documentElement.clientWidth;
+        const outside = [...document.querySelectorAll('button, .hand-tile, label:has(input[name="length"])')]
+          .filter(el => {
+            const r = el.getBoundingClientRect();
+            return r.width && (r.left < -1 || r.right > width + 1);
+          })
+          .map(el => [el.dataset.cmd || el.className, Math.round(el.getBoundingClientRect().left), Math.round(el.getBoundingClientRect().right)]);
+        report = { page: document.documentElement.scrollWidth - width, outside };
+      } while ((report.page > 1 || report.outside.length) && performance.now() < deadline);
+      return report;
     });
     assert(overflow.page <= 1 && !overflow.outside.length,
       `${scene} overflows at ${viewport.width}×${viewport.height}: ${JSON.stringify(overflow)}`);
@@ -107,7 +114,7 @@ async function visibleState(page) {
       hand: labels('.hand .mj-tile'),
       rivers: [...document.querySelectorAll('.river')].map(el => [...el.querySelectorAll('.mj-tile')].map(t => t.ariaLabel)),
       indicators: labels('.dora-line .mj-tile'),
-      scores: [...document.querySelectorAll('.player strong')].map(el => el.innerText),
+      scores: [0, 1, 2, 3].map(id => document.querySelector(`.nameplate.seat-${id} .table-score`).innerText),
       choices: [...document.querySelectorAll('.hand-tile[data-action]')].map(el => el.dataset.action),
     };
   });
@@ -177,11 +184,16 @@ async function newPlayer(page, url) {
   await page.getByRole('button', { name: '閉じる' }).click();
 }
 
+async function leaveGame(page) {
+  await command(page, 'table-menu').click();
+  await command(page, 'title').click();
+}
+
 async function replacement(page) {
   const original = await saved(page, 'checkpoint');
   await Promise.all([
     ...page.workers().map(worker => worker.waitForEvent('close', { timeout: 20000 })),
-    command(page, 'title').click(),
+    leaveGame(page),
   ]);
   await screen(page, 'title');
   assert.equal(page.workers().length, 0, 'A match kept running behind the title');
@@ -197,7 +209,7 @@ async function replacement(page) {
   await command(page, 'resume').click();
   await screen(page, 'table');
   await page.locator('.table-type').filter({ hasText: '一局戦' }).waitFor();
-  await command(page, 'title').click();
+  await leaveGame(page);
   await command(page, 'choose').click();
   await selectLength(page, 'south');
   await command(page, 'sit').click();
@@ -227,13 +239,31 @@ async function returningPlayer(page, url) {
   assert.deepEqual(await visibleState(page), v1.expected, 'Reload changed the hand or legal choices');
   assert.equal(await page.getByRole('switch', { name: '鳴きなし' }).getAttribute('aria-checked'), 'true');
   await setSwitch(page, '自動和了', true);
+  const matching = page.locator('.hand-tile [data-face="p2"]').first();
+  await matching.hover();
+  assert.equal(await page.locator('#table [data-face="p2"].tile-match').count(),
+    await page.locator('#table [data-face="p2"]').count());
+  await page.locator('[data-river-owner="1"]').click();
+  assert.equal(await page.locator('dialog [data-seat="1"]').getAttribute('aria-pressed'), 'true');
+  for (let seat = 0; seat < 4; seat++) {
+    await page.locator(`dialog [data-seat="${seat}"]`).click();
+    const faces = await page.locator('.record-river .mj-tile').evaluateAll(ts => ts.map(t => t.ariaLabel));
+    assert.deepEqual(faces, v1.expected.rivers[seat], 'Enlarged discard order changed');
+  }
+  await command(page, 'close').click();
+  await command(page, 'table-menu').click();
   assert.equal(await page.locator('[data-speed="2"]').getAttribute('aria-pressed'), 'true');
+  await command(page, 'journal').click();
+  await page.locator('[data-tab="log"]').click();
+  assert(await page.locator('.log-row').count() > 0);
+  await command(page, 'close').click();
 
   // Submit a discard and leave in one task, before the worker can acknowledge the move.
   const count = (await saved(page, 'checkpoint')).decisions.length;
   await page.evaluate(() => {
     const tiles = document.querySelectorAll('.hand-tile[data-action]:enabled');
     tiles[tiles.length - 1].click();
+    document.querySelector('[data-cmd="table-menu"]').click();
     document.querySelector('.table-exit').click();
   });
   await screen(page, 'title');

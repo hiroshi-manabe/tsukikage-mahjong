@@ -1,68 +1,95 @@
 .mj-tile {
-  --mj-width: var(--tile-w, var(--mj-default-w));
-  --mj-height: calc(var(--mj-width) * 1.33);
-  --mj-depth: max(1.3px, calc(var(--mj-width) * var(--mj-depth-ratio, 0.095)));
-  --mj-edge: max(0.65px, calc(var(--mj-width) * 0.018));
-  --mj-radius: max(2px, calc(var(--mj-width) * 0.095));
-  box-sizing: border-box;
+  --mj-width: var(--tile-w, var(--mj-default-w, 48px));
+  --mj-height: calc(var(--mj-width) * 1.34);
+  --mj-depth: max(1.6px, calc(var(--mj-width) * var(--mj-depth-ratio, .14)));
+  --mj-radius: max(1.8px, calc(var(--mj-width) * .09));
   position: relative;
   display: inline-block;
-  flex: 0 0 auto;
-  vertical-align: bottom;
+  flex: none;
   width: var(--mj-width);
   height: calc(var(--mj-height) + var(--mj-depth));
+  box-sizing: border-box;
+  vertical-align: bottom;
   border-radius: var(--mj-radius);
-  background: linear-gradient(to bottom, #e6debe 65%, #d5cdb4 75%, #c0b595 94%, #a99a72 100%);
-  box-shadow: inset 0 0 0 var(--mj-edge) #746d5b66,
-              0 max(1px, calc(var(--mj-width) * 0.032)) max(1px, calc(var(--mj-width) * 0.055)) #0b100d66;
-  isolation: isolate;
+  background: linear-gradient(90deg, #a79875, #ddd4b8 6%, #cbc2a6 72%, #b2a484 95%, #948368);
+  box-shadow: inset 0 -1px 1px #796749ad, 1px 2px 2px #09151270;
   user-select: none;
   -webkit-user-select: none;
 }
 
-.mj-tile--hand { --mj-default-w: 47px; }
-.mj-tile--river { --mj-default-w: 25px; --mj-depth-ratio: 0.075; }
+.mj-tile--river { --mj-default-w: 32px; }
 .mj-tile--indicator { --mj-default-w: 24px; }
-.mj-tile--mini { --mj-default-w: 19px; --mj-depth-ratio: 0.075; }
-.mj-tile--back { --mj-default-w: 22px; }
-
+.mj-tile--mini { --mj-default-w: 19px; }
 .mj-tile__face {
-  position: absolute;
-  inset: 0 0 var(--mj-depth);
   display: grid;
   place-items: center;
+  position: absolute;
+  inset: 0 0 var(--mj-depth);
   border-radius: var(--mj-radius);
-  background: linear-gradient(137deg, #fffff5 0%, #faf8eb 44%, #f0ecd9 100%);
-  box-shadow: inset 0 0 0 var(--mj-edge) #948f7670,
-              inset 0 max(1px, calc(var(--mj-width) * 0.037)) 0 #ffffffeb,
-              inset 0 -1px 0 #ded8c1aa;
+  background: linear-gradient(148deg, #fffef1 2%, #f7f4de 62%, #eae6d0);
+  box-shadow: inset 0 1px 1px #fff, inset 1px 0 1px #fffce8, inset -1px -1px 1px #a69e8080;
 }
-
-.mj-tile__ink {
-  width: 89%;
-  height: 89%;
-  display: block;
-  overflow: visible;
-  pointer-events: none;
-}
-
-.mj-tile--sideways {
-  width: var(--mj-height);
-  height: calc(var(--mj-width) + var(--mj-depth));
-}
-
+.mj-tile__ink { width: 95%; height: 95%; display: block; overflow: visible; pointer-events: none; }
+.mj-tile--sideways { width: var(--mj-height); height: calc(var(--mj-width) + var(--mj-depth)); }
 .mj-tile--sideways .mj-tile__ink {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: calc(var(--mj-width) * 0.89);
-  height: calc(var(--mj-height) * 0.89);
+  width: calc(var(--mj-width) * .95);
+  height: calc(var(--mj-height) * .95);
   transform: translate(-50%, -50%) rotate(-90deg);
 }
-
 .mj-tile--hidden .mj-tile__face {
-  background: linear-gradient(145deg, var(--tile-back-light, #edb95b), var(--tile-back-dark, #cb902f));
-  box-shadow: inset 0 0 0 var(--mj-edge) #8c69188c,
-              inset 0 max(1px, calc(var(--mj-width) * 0.045)) 0 #fff6cf80,
-              inset 0 -1px 0 #b58428;
+  background: linear-gradient(125deg, #f1bb65, #dd9a39 59%, #c98029);
+  box-shadow: inset 1px 1px 1px #ffe7a3, inset -1px -1px 1px #a36523;
 }
+
+/* Standing solids share the same world coordinates as the exposed sets.
+   The crown lies in XY. The long bamboo and ivory faces rise along Z. */
+.mj-tile--back {
+  --body-height: calc(var(--mj-width) * 1.32);
+  --body-depth: calc(var(--mj-width) * .72);
+  width: var(--mj-width);
+  height: var(--body-depth);
+  transform-style: preserve-3d;
+  border-radius: 11%;
+  background: #384237;
+  box-shadow: 0 2px 3px #03100aa6;
+}
+.mj-tile--back > i {
+  position: absolute;
+  display: block;
+  backface-visibility: visible;
+  box-sizing: border-box;
+  border-radius: max(1px, calc(var(--mj-width) * .06));
+}
+.tile-crown {
+  inset: 0;
+  transform: translateZ(var(--body-height));
+  background: linear-gradient(to bottom, #cc852d 0%, #efaf4e 28%, #b67f37 30%, #ede5c9 31%, #fff9e3 40%, #ebe5cc 100%);
+  box-shadow: inset 0 0 0 1px #fff1c640;
+}
+.tile-bamboo, .tile-front {
+  width: 100%;
+  height: var(--body-height);
+  bottom: 0;
+  transform-origin: bottom center;
+  transform: rotateX(-90deg);
+}
+.tile-front { background: linear-gradient(90deg, #ddd5b9, #f5efd9 22%, #ede6ca 90%, #bcb394); }
+.tile-bamboo {
+  bottom: 100%;
+  background: linear-gradient(165deg, #f2ba55 2%, #e8a947 28%, #d99a3e 62%, #c88530 96%);
+  box-shadow: inset 1px 1px 1px #ffe29d, inset -1px -2px 1px #9e652a;
+}
+.tile-end {
+  top: 0;
+  width: var(--body-height);
+  height: var(--body-depth);
+  transform: rotateY(-90deg);
+  transform-origin: left center;
+  background: linear-gradient(to bottom, #ba7629 0%, #da9640 29%, #a17333 30%, #cfc7aa 32%, #eee8cb 39%, #e1d9b9 93%, #c4b999);
+  box-shadow: inset 0 0 1px #a59373;
+}
+.tile-end.left { left: 0; }
+.tile-end.right { left: 100%; }

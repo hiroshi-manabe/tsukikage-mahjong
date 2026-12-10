@@ -4,6 +4,10 @@
 
 The bundled `public/fonts/tsukikage-display.woff` contains a subset of Yuji Syuku for the Japanese title and match-selection lettering. Calligraphy by Yuji Kataoka. Copyright 2021 The Yuji Project Authors. The font is distributed under the SIL Open Font License, Version 1.1. [Yuji project](https://github.com/Kinutafontfactory/Yuji) · [Yuji Syuku distribution](https://github.com/google/fonts/tree/main/ofl/yujisyuku) · [Bundled license](Yuji-OFL.txt)
 
+The win and declaration lettering in `public/fonts/tsukikage-ink.woff` uses a subset of Yuji Boku, also by Yuji Kataoka under the same license. It covers every scored yaku in the bundled engine. [Yuji Boku distribution](https://github.com/google/fonts/tree/main/ofl/yujiboku) · [Bundled license](Yuji-OFL.txt)
+
+For the traditional pon declaration 碰 (U+78B0), `public/fonts/tsukikage-pon.woff` contains one glyph from Ma Shan Zheng. Copyright 2018 The Ma Shan Zheng Project Authors. Distributed under the SIL Open Font License, Version 1.1. [Ma Shan Zheng distribution](https://github.com/google/fonts/tree/main/ofl/mashanzheng) · [Bundled license](Ma-Shan-Zheng-OFL.txt)
+
 ## Riichi rules engine and computer opponents
 
 This game includes @kobalab/majiang-core 1.4.1 and @kobalab/majiang-ai 1.3.0 by Satoshi Kobayashi. Both packages carry the following license. [majiang-core](https://github.com/kobalab/majiang-core) · [majiang-ai](https://github.com/kobalab/majiang-ai)

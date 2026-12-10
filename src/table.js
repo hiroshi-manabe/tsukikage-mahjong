@@ -56,7 +56,16 @@ function river(player, last) {
   const rows = [];
   for (let i = 0; i < visible.length; i += 6)
     rows.push(`<div class="river-row">${visible.slice(i, i + 6).join('')}</div>`);
-  return `<div class="river-anchor seat-${player.id}"><div class="river" aria-label="${escape(player.name)}の捨て牌">${rows.join('')}</div></div>`;
+  return {
+    rows: rows.length,
+    html: `<div class="river-anchor seat-${player.id}"><div class="river" aria-label="${escape(player.name)}の捨て牌">${rows.join('')}</div></div>`,
+  };
+}
+
+function seatBadge(p, current) {
+  return `<button type="button" class="nameplate seat-${p.id} ${current ? 'current' : ''}" data-river-owner="${p.id}" aria-label="${escape(p.name)}の捨て牌を見る、${format(p.score)}点">
+    ${portrait(p.id)}<div class="seat-text"><div class="seat-name">${windBadge(p)}<span>${escape(p.name)}</span></div>
+    <strong class="table-score">${format(p.score)}</strong></div>${p.riichi ? '<i class="riichi-pin" title="立直"></i>' : ''}</button>`;
 }
 
 function opponent(p, current) {
@@ -64,11 +73,29 @@ function opponent(p, current) {
     tile('_', { size: 'back' }),
   ).join('');
   const melding = p.melds.map((m) => meldHTML(m, p.id)).join('');
-  return `<div class="opponent-hand seat-${p.id}" aria-label="${escape(p.name)}の手牌"><div class="concealed">${backs}</div>${melding}</div>
-    <div class="nameplate seat-${p.id} ${current ? 'current' : ''}">${windBadge(p)}<span>${escape(p.name)}</span><strong class="table-score">${format(p.score)}</strong>${p.riichi ? '<i class="riichi-pin" title="立直"></i>' : ''}</div>`;
+  const slots = p.melds.reduce((total, m) => total + .2 +
+    .91 * ((m.added ? 3 : m.tiles.length) + (m.concealed ? 0 : .34)), p.concealedCount);
+  const scale = Math.min(1, 13 / Math.max(1, slots));
+  return `<div class="rack-anchor seat-${p.id}" style="--rack-scale:${scale.toFixed(4)}"><div class="opponent-hand seat-${p.id}" aria-label="${escape(p.name)}の手牌"><div class="concealed">${backs}</div>${melding}</div></div>${seatBadge(p, current)}`;
 }
 
-export function feltHTML(s, last, declaration) {
+function liveWall(remaining) {
+  // The engine models a shuffled sequence, not dice or a physical break.
+  // Lay that sequence out around three consecutive edges, 17 stacks per
+  // edge. Only the public count is used. The dead wall is excluded.
+  const count = Math.max(0, Math.min(70, remaining));
+  const head = 102 - count;
+  return [3, 2, 1].map((seat, edge) => {
+    const stacks = [];
+    for (let i = 0; i < 17; i++) {
+      const depth = Math.min(2, Math.max(0, (edge * 17 + i + 1) * 2 - head));
+      if (depth) stacks.push(`<span class="wall-stack" style="--depth:${depth}"><i class="wall-cap"></i><i class="wall-lip front"></i><i class="wall-lip back"></i><i class="wall-end left"></i><i class="wall-end right"></i></span>`);
+    }
+    return stacks.length ? `<div class="wall-run seat-${seat}">${stacks.join('')}</div>` : '';
+  }).join('');
+}
+
+export function feltHTML(s, last) {
   const { players } = s;
   const compass = [2, 3, 1, 0]
     .map((id) => `<span class="bearing pos-${id} ${s.turn === id ? 'lit' : ''}">${players[id].wind}</span>`)
@@ -76,17 +103,22 @@ export function feltHTML(s, last, declaration) {
   const doraTiles = Array.from({ length: 5 }, (_, i) => tile(s.dora[i] || '_', { size: 'indicator' })).join(
     '',
   );
+  const rivers = players.map((p) => river(p, last));
+  const rows = rivers.map((r) => Math.max(1, r.rows));
+  const sideRows = Math.max(rows[1], rows[3]);
+  const density = `--near-rows:${rows[0]};--far-rows:${rows[2]};--side-rows:${sideRows};--banks:${Math.ceil(Math.max(rows[0], rows[2]) / 2)};--banks-v:${Math.ceil(sideRows / 2)}`;
+  const walls = Math.max(...rows) <= 3 && s.remaining > 0;
   return `<div class="inner-frame" aria-hidden="true"></div>
-    <div class="dora"><div class="board-label"><i></i>ドラ表示牌</div><div class="dora-line">${doraTiles}</div></div>
-    <div class="table-counters"><span title="本場"><i class="stick honba"></i>${s.honba}</span><span title="供託"><i class="stick bet"></i>${s.riichiSticks}</span></div>
+    <div class="dora"><div class="board-label">ドラ表示牌</div><div class="dora-line">${doraTiles}</div>
+    <div class="table-counters"><span title="本場" aria-label="${s.honba}本場"><i class="stick honba"></i>${s.honba}</span><span title="供託" aria-label="供託 ${s.riichiSticks}本"><i class="stick bet"></i>${s.riichiSticks}</span></div></div>
     ${players
       .slice(1)
       .map((p) => opponent(p, s.turn === p.id))
       .join('')}
-    <div class="compass" aria-label="局・残り枚数"><div class="compass-ring">${compass}<div class="round-display"><b>${roundName(s)}</b><div>残り <strong>${s.remaining}</strong> 枚</div></div></div></div>
-    ${players.map((p) => river(p, last)).join('')}
-    ${players[0].riichi ? '<div class="human-riichi"><i class="stick bet"></i></div>' : ''}
-    ${declaration ? `<div class="declaration pos-${declaration.player}" role="status">${escape(declaration.text)}</div>` : ''}`;
+    ${walls ? `<div class="wall" aria-hidden="true">${liveWall(s.remaining)}</div>` : ''}
+    <div class="ground ${walls && s.remaining > 34 ? 'has-far-wall' : ''}" style="${density}"><div class="compass" aria-label="局・残り枚数"><div class="compass-ring">${compass}<div class="round-display"><b>${roundName(s)}</b><div>残り <strong>${s.remaining}</strong> 枚</div></div></div></div>
+    ${rivers.map((r) => r.html).join('')}
+    ${players.filter((p) => p.riichi).map((p) => `<div class="bet-anchor seat-${p.id}"><i class="stick bet"></i></div>`).join('')}</div>`;
 }
 
 export function rackHTML(s, { riichi, selected, confirm, showHints }) {
@@ -126,7 +158,7 @@ export function rackHTML(s, { riichi, selected, confirm, showHints }) {
       : []),
     s.phase !== 'playing' ? '<button class="call-btn primary" data-cmd="result">結果を見る</button>' : '',
   ].join('');
-  return `<div class="rack-header"><div class="self-label">${windBadge(self)}<b>あなた</b><small>YOU</small><strong class="table-score">${format(self.score)}</strong>${self.riichi ? '<span class="ready">立直</span>' : ''}</div>
+  return `<div class="rack-header">${seatBadge(self, s.turn === 0)}
     <div class="turn-message ${active || s.actions.length ? 'active' : ''}"><i></i>${message}</div></div>
     <div class="rack-pieces"><div class="hand">${tiles}</div><div class="own-melds">${self.melds.map((m) => meldHTML(m, 0)).join('')}</div></div>
     <div class="rack-foot"><div class="hand-state">${icon('layers')}${s.furiten ? '<span class="warning">フリテン</span>' : ''}${showHints ? `<span>${s.shanten === -1 ? '和了形' : s.shanten === 0 ? '聴牌' : s.shanten + ' 向聴'}</span>${s.waits?.length ? '<span class="waits">待ち ' + s.waits.map((v) => tile(v, { size: 'mini' })).join('') + '</span>' : ''}` : '手牌'}</div>
@@ -163,11 +195,4 @@ export function scoresHTML(s, log, tab) {
 
 export function switchRow(key, text, value, description = '') {
   return `<button class="switch-row" data-pref="${key}" role="switch" aria-checked="${!!value}"><span>${text}${description ? `<small>${description}</small>` : ''}</span><i class="toggle"></i></button>`;
-}
-
-export function controlsHTML(p) {
-  return `<h2>${icon('sliders-horizontal')}卓上操作</h2><div class="switches">
-    ${switchRow('autoWin', '自動和了', p.autoWin)}
-    ${switchRow('noCalls', '鳴きなし', p.noCalls)}
-    </div><div class="speed-label"><span>${icon('fast-forward')}対局速度</span><div class="segments">${['ゆっくり', '標準', '速い'].map((n, i) => `<button data-speed="${i}" aria-pressed="${p.speed === i}">${n}</button>`).join('')}</div></div>`;
 }

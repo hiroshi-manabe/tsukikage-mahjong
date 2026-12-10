@@ -6,6 +6,8 @@ export const DEFAULT_RULES = Object.freeze({
   ippatsu: true,
   uraDora: true,
   kiriage: false,
+  bustEnd: true,
+  agariYame: true,
 })
 
 export function coreRuleOptions(settings = {}) {
@@ -19,6 +21,8 @@ export function coreRuleOptions(settings = {}) {
     '一発あり': rules.ippatsu,
     '裏ドラあり': rules.uraDora,
     '切り上げ満貫あり': rules.kiriage,
+    'トビ終了あり': rules.bustEnd,
+    'オーラス止めあり': rules.agariYame,
     '喰い替え許可レベル': 0,
   }
 }
