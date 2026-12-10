@@ -89,14 +89,14 @@ function makeRiichiAccent() {
 
 const options = { muted: false, volume: 0.68, voice: true, effects: true, music: true, musicVolume: 0.36 };
 const recordings = new Map();
+const scoreDownloads = new WeakMap();
 const impactBuffers = new Map();
 const menuBuffers = new Map();
 const live = new Set();
 const pendingWinCalls = new Set();
 // Downloads are shared across the entire hand. A late voice may only join its own cue.
 const transferLimitMs = 120000;
-const cueWaitMs = 3000;
-const openingWaitMs = 9000;
+const declarationWaitMs = 3000;
 let context;
 let master;
 let music;
@@ -180,7 +180,7 @@ function loadRecording(name, priority = name.startsWith('yaku/') ? 'high' : 'low
   return recordings.get(name).ready;
 }
 
-function readyForCue(pending, limit = cueWaitMs, signal) {
+function readyForCue(pending, limit, signal) {
   if (signal?.aborted) return Promise.resolve(null);
   return new Promise(resolve => {
     const timer = setTimeout(cancel, limit);
@@ -195,21 +195,34 @@ function readyForCue(pending, limit = cueWaitMs, signal) {
   });
 }
 
-function prepareYaku(yaku) {
+// A replay can retry a failed file. Within one reading, the opening and every
+// award share even a failed response, so a missing sprite never stalls each cue anew.
+function scoreRecording(name, signal, priority) {
+  if (!signal) return loadRecording(name, priority);
+  let downloads = scoreDownloads.get(signal);
+  if (!downloads) {
+    downloads = new Map();
+    scoreDownloads.set(signal, downloads);
+  }
+  if (!downloads.has(name)) downloads.set(name, loadRecording(name, priority));
+  return downloads.get(name);
+}
+
+function prepareYaku(yaku, signal) {
   if (!context || !options.voice || options.muted || !options.volume || document.hidden ||
       recordings.get('yaku-ja')?.buffer) return;
-  for (const item of yaku.slice(0, 2)) {
+  for (const [i, item] of yaku.entries()) {
     const clip = yakuClip(item);
-    if (clip) loadRecording(`yaku/${clip[2]}`);
+    if (clip) scoreRecording(`yaku/${clip[2]}`, signal, i < 2 ? 'high' : 'low');
   }
 }
 
-function loadYaku(clip) {
+function loadYaku(clip, signal) {
   const offset = clip[0] / 1000;
   const cached = recordings.get('yaku-ja')?.buffer;
   if (cached) return Promise.resolve({ buffer: cached, offset });
-  const phrase = loadRecording(`yaku/${clip[2]}`).then(buffer => buffer && { buffer, offset: 0 });
-  const sprite = loadRecording('yaku-ja').then(buffer => buffer && { buffer, offset });
+  const phrase = scoreRecording(`yaku/${clip[2]}`, signal).then(buffer => buffer && { buffer, offset: 0 });
+  const sprite = scoreRecording('yaku-ja', signal).then(buffer => buffer && { buffer, offset });
   // A missing small file can still use the sprite, and a failed sprite can use individual files.
   return Promise.race([phrase.then(result => result || sprite), sprite.then(result => result || phrase)]);
 }
@@ -218,7 +231,7 @@ function waitForOpeningYaku(yaku, signal) {
   const clip = yakuClip(yaku);
   if (!clip || !context || context.state !== 'running' || signal.aborted || !options.voice ||
       options.muted || !options.volume || document.hidden) return Promise.resolve();
-  return readyForCue(loadYaku(clip), openingWaitMs, signal);
+  return readyForCue(loadYaku(clip, signal), transferLimitMs, signal);
 }
 
 // Call directly from a user gesture. Later gestures also resume interrupted iOS sessions.
@@ -322,7 +335,7 @@ async function scheduleDeclaration(call, seat) {
   const speaker = seatPans[seat] !== undefined ? seat : 0;
   const request = generation;
   const currentVoices = voiceGeneration;
-  const buffer = await readyForCue(loadRecording(`seat-${speaker}`, 'high'));
+  const buffer = await readyForCue(loadRecording(`seat-${speaker}`, 'high'), declarationWaitMs);
   if (!buffer || context.state !== 'running' || request !== generation ||
       currentVoices !== voiceGeneration || document.hidden) return;
   // Two players can win on the same discard. Leave room to hear both announcements.
@@ -359,7 +372,8 @@ function narrateYaku(yaku, { signal, onReady } = {}) {
     }
     cancelNarration = finish;
     signal?.addEventListener('abort', finish, { once: true });
-    readyForCue(Promise.all([loadYaku(clip), ...pendingWinCalls])).then(ready => {
+    const pending = Promise.all([loadYaku(clip, signal), ...pendingWinCalls]);
+    readyForCue(pending, transferLimitMs, signal).then(ready => {
       if (finished) return;
       onReady?.();
       const voice = ready?.[0];

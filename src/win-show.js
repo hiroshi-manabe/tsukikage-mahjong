@@ -209,7 +209,7 @@ export function mountScoreShow(dialog, name, s, { autoplay = true } = {}) {
       scene.querySelector('[data-score="skip"]').focus({ preventScroll: true });
     }
     track.forEach((dot) => dot.classList.remove('lit'));
-    sound.prepareYaku(s.result.yaku);
+    sound.prepareYaku(s.result.yaku, signal);
     if (intro) {
       const ron = s.result.kind === 'ron';
       showInk(ron ? '栄和' : '自摸', ron ? 'ロン' : 'ツモ', '和了');
@@ -217,7 +217,6 @@ export function mountScoreShow(dialog, name, s, { autoplay = true } = {}) {
     }
     for (const [i, yaku] of s.result.yaku.entries()) {
       if (signal.aborted) return;
-      sound.prepareYaku(s.result.yaku.slice(i, i + 2));
       showInk(yaku.name, yakuValue(yaku), `成立役　${i + 1} ／ ${track.length}`);
       track[i].classList.add('lit');
       await Promise.all([dwell(900, signal), withLoadingCaption(onReady => sound.narrateYaku(yaku, { signal, onReady }).catch(() => {}))]);

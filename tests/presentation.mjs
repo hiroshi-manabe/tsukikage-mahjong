@@ -118,20 +118,14 @@ async function delayFirstReading(page) {
       await replay.click();
       await fetching;
       await page.getByText('役の音声を読み込み中…', { exact: true }).waitFor();
+      await page.waitForTimeout(3200);
+      assert.equal(await page.locator('[data-ink]').innerText(), '立直', 'A pending replay advanced without its first recording');
       await skip.click();
-      assert.equal(await page.evaluate(() => window.performanceLog.played.filter(c => c.narrator).length), 0);
-
-      await replay.click();
-      // When neither recording is available the first reading expires, and the next one speaks.
-      await page.locator('[data-ink]').filter({ hasText: '一発' }).waitFor({ timeout: 6000 });
-      await page.waitForFunction(() => window.performanceLog.played.some(c => c.file === 'yaku/ippatsu.mp3'));
+      await page.locator(scene + '[data-show="settled"]').waitFor({ timeout: 1500 });
       release();
       await page.waitForFunction(() => ['yaku-ja.mp3', 'yaku/riichi.mp3'].every(f => window.performanceLog.decoded.includes(f)));
-      await skip.click();
-      const voices = await page.evaluate(() => window.performanceLog.played.filter(c => c.narrator));
-      const [offset] = yakuClip({ name: '立直' });
-      assert(voices.every(c => c.file !== 'yaku/riichi.mp3' &&
-        !(c.file === 'yaku-ja.mp3' && Math.round(c.offset * 1000) === offset)), 'A delayed or cancelled riichi spoke over the next role');
+      assert.equal(await page.evaluate(() => window.performanceLog.played.filter(c => c.narrator).length), 0,
+        'A cancelled replay spoke after its recording arrived');
     } finally {
       release();
       await page.unroute(pattern);
@@ -165,7 +159,27 @@ async function skipColdOpening(page, url) {
   }
 }
 
-async function desktop(page, url, directory, delayedSprite = false) {
+async function unavailableReading(page, url, expectedFailures) {
+  const pattern = /\/audio\/(?:yaku-ja|yaku\/menzen-tsumo)\.mp3$/;
+  await page.route(pattern, route => {
+    expectedFailures.add(route.request().url());
+    return route.fulfill({ status: 503, contentType: 'audio/mpeg', body: '' });
+  });
+  try {
+    await resume(page, url);
+    await page.locator('[data-score="replay"]:visible').click();
+    const sheet = page.locator(scene + '[data-show="settled"]');
+    await sheet.waitFor();
+    const log = await page.evaluate(() => window.performanceLog);
+    assert.deepEqual(log.readings, yaku.map(([name]) => name));
+    const available = yaku.filter(([name]) => name !== '門前清自摸和');
+    assert.deepEqual(log.played.filter(cue => cue.narrator).map(cue => cue.file),
+      available.map(([name, han]) => `yaku/${yakuClip({ name, han })[2]}.mp3`));
+    assert.equal(expectedFailures.size, 2);
+  } finally { await page.unroute(pattern); }
+}
+
+async function desktop(page, url, directory, delayedSprite, expectedFailures) {
   const requests = new Set();
   page.on('request', request => requests.add(new URL(request.url()).pathname.split('/').pop()));
   let spriteStarts = 0, releaseSprite, startedAt;
@@ -175,7 +189,8 @@ async function desktop(page, url, directory, delayedSprite = false) {
     await page.route('**/audio/yaku/*.mp3', async route => {
       const response = await route.fetch();
       const bytes = await response.body();
-      const initialQueue = /\/(?:riichi|ippatsu)\.mp3$/.test(route.request().url()) ? 6200 : 0;
+      const filename = route.request().url().split('/').pop();
+      const initialQueue = { 'riichi.mp3': 13000, 'ippatsu.mp3': 13000, 'menzen-tsumo.mp3': 21000 }[filename] || 0;
       await new Promise(resolve => setTimeout(resolve, initialQueue + 200 + bytes.length / 32.768));
       await route.fulfill({ response, body: bytes });
     });
@@ -212,6 +227,14 @@ async function desktop(page, url, directory, delayedSprite = false) {
   const reading = page.locator(scene + '[data-show="reading"]');
   await reading.waitFor();
   assert.match(await reading.locator('[data-ink]').innerText(), /自摸/);
+  if (delayedSprite) {
+    const waiting = reading.locator('.score-ordinal[data-loading]');
+    await waiting.waitFor();
+    assert.equal(await reading.locator('[data-ink]').innerText(), '自摸');
+    await reading.locator('[data-ink]').filter({ hasText: '門前清自摸和' }).waitFor({ timeout: 35000 });
+    await waiting.waitFor();
+    assert.equal(await reading.locator('[data-ink]').innerText(), '門前清自摸和');
+  }
   if (directory) {
     await reading.locator('[data-ink]').filter({ hasText: '一気通貫' }).waitFor();
     await reading.locator('.score-performance').evaluate(async el => {
@@ -236,7 +259,7 @@ async function desktop(page, url, directory, delayedSprite = false) {
   }
   if (delayedSprite) {
     assert(clips.every(cue => cue.file.startsWith('yaku/')));
-    assert(Date.now() - startedAt > 6000);
+    assert(Date.now() - startedAt > 21000);
     assert.equal(spriteStarts, 1, 'A pending sprite must be shared across the seven readings');
     const completed = page.waitForResponse(response => response.url().endsWith('/audio/yaku-ja.mp3') && response.ok());
     releaseSprite();
@@ -268,6 +291,7 @@ async function desktop(page, url, directory, delayedSprite = false) {
   assert.deepEqual(await page.evaluate(() => window.performanceLog.readings), []);
   assert.equal(await page.evaluate(() => window.performanceLog.played.filter(c => c.narrator).length), 0);
   if (checkColdReplay) await checkColdReplay();
+  if (delayedSprite) await unavailableReading(page, url, expectedFailures);
   await interruptReplay(page, 'dialog[open] .score-controls [data-action]');
   await page.locator('dialog[open] .standings').waitFor();
   assert(await page.evaluate(() => window.performanceLog.played.filter(c => c.narrator).at(-1).stopped));
@@ -319,13 +343,18 @@ async function run(name, url) {
       await context.addInitScript(watchPerformance);
       const page = await context.newPage();
       const errors = [];
+      const expectedFailures = new Set();
       page.on('pageerror', error => errors.push(error.message));
-      page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+      page.on('console', message => {
+        if (message.type() !== 'error') return;
+        if (expectedFailures.has(message.location().url) && /503/.test(message.text())) return;
+        errors.push(message.text());
+      });
       page.setDefaultTimeout(process.env.SMOKE_URL ? 60000 : 18000);
       try {
         if (opponent) await reducedMotion(page, url, touch);
         else await desktop(page, url, name === captureEngine ? process.env.CAPTURES : null,
-          name === 'chromium' && (!process.env.SMOKE_URL || process.env.SLOW_NARRATOR === '1'));
+          name === 'chromium' && (!process.env.SMOKE_URL || process.env.SLOW_NARRATOR === '1'), expectedFailures);
         assert.deepEqual(errors, []);
       } catch (error) {
         await mkdir('test-results', { recursive: true });
