@@ -94,7 +94,7 @@ Set `BROWSERS=webkit` to select one browser or `SMOKE_URL` to test a deployed bu
 ## Credits
 
 - Game logic and opponents use Satoshi Kobayashi’s [majiang-core](https://github.com/kobalab/majiang-core) and [majiang-ai](https://github.com/kobalab/majiang-ai). [Dependency notices](third_party/notices.md)
-- Japanese calligraphy and the peacock on the one of bamboo are adapted from Majandofu. The coin and bamboo engravings were drawn for this game. [Tile credits](third_party/tiles.md)
+- The Japanese calligraphy is adapted from Majandofu and the bamboo suit from FluffyStuff’s public-domain SVGs. The circle engravings were drawn for this game. [Tile credits](third_party/tiles.md)
 - The four seat voices and the Japanese yaku announcer use **VOICEVOX Nemo**. The audio files have separate usage and redistribution terms. [Audio credits and terms](third_party/audio.md)
 - Table music uses PeriTune’s “Oboro” (CC BY 4.0) and Kimiko Ishizaka’s Open Goldberg recording of Bach’s Aria (CC0 1.0). [Music credits and sources](third_party/music.md)
 - The title illustration, room prints, woven table surface and player portraits were generated for this game. [Artwork details](docs/artwork.md)

@@ -30,7 +30,7 @@ export function tile(code, { size = 'hand', sideways = false, classes = '' } = {
   for (const name of String(classes).split(/\s+/)) {
     if (/^[a-zA-Z0-9_-]+$/.test(name)) classNames.push(name);
   }
-  // Fewer engraved lines keep the closely spaced pips and stalks distinct in rivers.
+  // Small faces use simpler circle engravings and softer bamboo highlights.
   const compact = ['river', 'indicator', 'mini'].includes(size) && /^(?:p[0-9]|s[02-9])$/.test(value);
   const symbol = compact ? `${value}-small` : value;
   const face = (back || value === 'z5') ? '' : `<svg class="mj-tile__ink" viewBox="0 0 72 96" aria-hidden="true" focusable="false"><use href="#${symbol}"></use></svg>`;
