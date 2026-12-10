@@ -222,8 +222,18 @@ body.table-expanded #game-rail .rail-name img {
   align-items: center;
   justify-items: center;
   gap: 8px 0;
-  --tile-w: clamp(21px, 7.6vw, 42px);
+  --tile-w: clamp(24px, 9.3vw, 42px);
 }
+.record-hand, .record-melds {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 3px;
+  --tile-w: clamp(27px, 8.7vw, 40px);
+}
+.record-melds { gap: 7px 12px; }
+.record-melds .meld:has(.stacked-kan) { padding-top: calc(var(--tile-w) + 3px); }
+.river-view h3 { font-size: 1rem; margin: 14px 0 8px; color: #e2c88e; }
 .record-river p {
   grid-column: 1/-1;
   color: var(--muted);

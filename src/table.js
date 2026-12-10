@@ -72,7 +72,7 @@ function river(player, last) {
   const rows = [];
   for (let i = 0; i < visible.length; i += 6)
     rows.push(`<div class="river-row">${visible.slice(i, i + 6).join('')}</div>`);
-  return `<div class="river-anchor seat-${player.id}"><div class="river" aria-label="${escape(player.name)}の捨て牌">${rows.join('')}</div></div>`;
+  return `<div class="river-anchor seat-${player.id}"><div class="river" data-inspect-seat="${player.id}" aria-label="${escape(player.name)}の捨て牌">${rows.join('')}</div></div>`;
 }
 
 function seatBadge(p, current, declaration = '') {
@@ -90,7 +90,7 @@ function opponent(p, current, declaration, revealed) {
   const slots = p.melds.reduce((total, m) => total + .2 +
     .91 * ((m.added ? 3 : m.tiles.length) + (m.concealed ? 0 : .34)), p.concealedCount + meldGap);
   const scale = Math.min(1, 13 / Math.max(1, slots));
-  return `<div class="rack-anchor seat-${p.id}" style="--rack-scale:${scale.toFixed(4)}"><div class="opponent-hand seat-${p.id}" aria-label="${escape(p.name)}の手牌"><div class="concealed">${revealed ? revealed.hand.map(code => tile(code, { size: 'river' })).join('') : backs}</div>${melding}</div></div>${seatBadge(p, current, declaration)}`;
+  return `<div class="rack-anchor seat-${p.id}" style="--rack-scale:${scale.toFixed(4)}"><div class="opponent-hand seat-${p.id}" data-inspect-seat="${p.id}" aria-label="${escape(p.name)}の手牌"><div class="concealed">${revealed ? revealed.hand.map(code => tile(code, { size: 'river' })).join('') : backs}</div>${melding}</div></div>${seatBadge(p, current, declaration)}`;
 }
 
 function drawSeat(s, p, announced, settled) {
@@ -174,7 +174,7 @@ export function rackHTML(s, { riichi, selected, confirm, showHints, automatic, a
   return `<div class="rack-header">${seatBadge(self, s.turn === 0, declaration)}
     <div class="turn-message ${active || s.actions.length ? 'active' : ''}"><i></i>${message}</div></div>
     <div class="rack-pieces"><output class="wait-preview" hidden aria-live="polite"></output><div class="hand">${tiles}</div><div class="own-melds">${tableMelds(self)}</div></div>
-    <div class="rack-foot"><div class="hand-state">${icon('layers')}${s.furiten ? '<span class="warning">フリテン</span>' : ''}${showHints ? `<span>${s.shanten === -1 ? '和了形' : s.shanten === 0 ? '聴牌' : s.shanten + ' 向聴'}</span>${s.waits?.length ? '<span class="waits">待ち ' + s.waits.map((v) => tile(v, { size: 'mini' })).join('') + '</span>' : ''}` : '手牌'}</div>
+    <div class="rack-foot"><div class="hand-state">${icon('layers')}${s.furiten ? `<span class="warning">${escape(s.furitenReason || 'フリテン')}</span>` : ''}${showHints ? `<span>${s.shanten === -1 ? '和了形' : s.shanten === 0 ? '聴牌' : s.shanten + ' 向聴'}</span>${s.waits?.length ? '<span class="waits">待ち ' + s.waits.map((v) => tile(v, { size: 'mini' })).join('') + '</span>' : ''}` : '手牌'}</div>
     <div class="call-actions">${callBar}</div></div>`;
 }
 

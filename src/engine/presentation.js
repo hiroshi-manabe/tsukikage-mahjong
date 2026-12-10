@@ -114,7 +114,7 @@ export function discardPreviews(game, table, actions) {
     if (Majiang.Util.xiangting(hand) !== 0) continue
     const tiles = Majiang.Util.tingpai(hand)
     previews[code] = {
-      furiten: tiles.some(t => t === normalize(code) || river.includes(t)),
+      furiten: (hand.lizhi && !game._neng_rong[seat]) || tiles.some(t => t === normalize(code) || river.includes(t)),
       waits: tiles.map(tile => ({
         tile, remaining: 4 - (counts[tile] || 0),
         ronYaku: Majiang.Game.allow_hule(game._rule, hand, tile + '+', model.zhuangfeng, seat, hand.lizhi, true),
@@ -132,12 +132,21 @@ export function visibleTable(game, round) {
   const hand = handTiles(humanHand)
   const shanten = Majiang.Util.xiangting(humanHand)
   const waits = shanten === 0 && !humanHand._zimo ? Majiang.Util.tingpai(humanHand) : []
+  // _neng_rong describes ron between turns. While choosing a discard the
+  // waits can change, so only the per-discard previews describe furiten.
+  const canShowWait = waits.length && !['hule', 'pingju', 'jieju'].includes(game._status)
+    && !(model.lunban === seat && ['fulou', 'gang'].includes(game._status))
+  let furitenReason = null
+  if (canShowWait && !game._neng_rong[seat]) {
+    if (waits.some(tile => model.he[seat].find(tile))) furitenReason = '捨て牌フリテン'
+    else furitenReason = humanHand.lizhi ? '立直後フリテン' : '同巡フリテン'
+  }
   return {
     roundWind: WINDS[round.zhuangfeng], handNumber: round.jushu + 1,
     honba: round.changbang, riichiSticks: finished ? 0 : model.lizhibang, remaining: model.shan.paishu,
     turn: finished ? null : model.player_id[model.lunban] ?? null, dora: model.shan.baopai,
     hand: hand.tiles, drawn: hand.drawn, shanten, waits,
-    furiten: !game._neng_rong[seat] && shanten <= 0,
+    furiten: !!furitenReason, furitenReason,
     players: model.player.map((name, id) => {
       const seat = model.player_id.indexOf(id)
       const playerHand = model.shoupai[seat]

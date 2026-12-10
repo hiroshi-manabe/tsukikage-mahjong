@@ -93,9 +93,16 @@ try {
       }
       for (const [width, height] of sizes) {
         await page.setViewportSize({ width, height });
-        for (const [count, openSeat] of [[2, -1], [23, 0], [23, 1], [23, 2], [23, 3]]) {
+        for (const [count, openSeat] of [[2, -1], [23, 0], [23, 1], [23, 2], [23, 3], [30, -1]]) {
           await page.evaluate(([n, seat]) => window.showTable(n, seat), [count, openSeat]);
           assert.deepEqual(await page.evaluate(checkGeometry), [], name + ' ' + width + '×' + height + ' / open seat ' + openSeat);
+          if (openSeat === 1 && [390, 320, 844, 568].includes(width)) {
+            const riverTile = await page.locator('.river-anchor.seat-0 .mj-tile').first().boundingBox();
+            const openTile = await page.locator('.rack-anchor.seat-1 .meld-piece:not(.sideways) .mj-tile').first().boundingBox();
+            const minimum = { 390: [27, 16], 320: [17, 13], 844: [22, 12], 568: [15, 9] }[width];
+            assert(riverTile.width >= minimum[0] && Math.min(openTile.width, openTile.height) >= minimum[1],
+              name + ' ' + width + 'px: river and meld face details need room to remain legible');
+          }
           assert.equal(await page.locator('.round-display strong').innerText(), count === 2 ? '69' : '7');
           assert.deepEqual(await page.locator('.dora-line [data-face]').evaluateAll(nodes => nodes.map(n => n.dataset.face)),
             count === 2 ? ['z6'] : ['z5', 'm1', 'p6', 's5', 's5']);

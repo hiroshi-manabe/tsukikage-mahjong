@@ -1,5 +1,5 @@
 import { icon } from './icons.js';
-import { escape, scoresHTML, switchRow } from './table.js';
+import { escape, meldHTML, scoresHTML, switchRow } from './table.js';
 import { tile, tileName } from './tiles.js';
 import { bonusTile } from './dora.js';
 
@@ -28,7 +28,7 @@ export function updateRail(prefs) {
   win.querySelector('small').textContent = prefs.autoWin ? '入' : '切';
   win.setAttribute('aria-checked', String(prefs.autoWin));
 }
-export function menuHTML(name, state, prefs, log, tab, seat) {
+export function menuHTML(name, state, prefs, log, tab, seat, announced = 0) {
   if (name === 'journal') return scoresHTML(state, log, tab);
   if (name === 'dora') {
     const rows = state.dora.map((indicator, index) => {
@@ -52,7 +52,14 @@ export function menuHTML(name, state, prefs, log, tab, seat) {
           `<span class="record-tile${d.called ? ' was-called' : ''}" title="${i + 1} 打目${d.riichi ? ' · 立直' : ''}${d.called ? ' · 鳴かれた牌' : ''}">${tile(d.tile, { size: 'river', sideways: d.riichi })}${d.called ? '<small>鳴</small>' : ''}</span>`,
       )
       .join('');
-    return `<div class="river-view"><div class="river-tabs">${tabs}</div><div class="river-view-head"><h3>${escape(player.name)}の捨て牌</h3><span>${player.discards.length} 打</span></div><div class="record-river">${discards || '<p>まだ捨て牌はありません。</p>'}</div></div>`;
+    const melds = player.melds.map(m => meldHTML(m, seat, 'hand')).join('');
+    const declared = state.result?.title === '流局' && '東南西北'.indexOf(player.wind) < announced;
+    const hand = declared && state.result.revealed.find(h => h.id === seat);
+    return `<div class="river-view"><div class="river-tabs">${tabs}</div>
+      ${declared ? `<h3>${hand ? 'テンパイ' : 'ノーテン'}</h3>${hand ? `<div class="record-hand">${hand.hand.map(code => tile(code)).join('')}</div>` : ''}` : ''}
+      ${melds ? `<h3>鳴き・槓</h3><div class="record-melds">${melds}</div>` : ''}
+      <div class="river-view-head"><h3>${escape(player.name)}の捨て牌</h3><span>${player.discards.length} 打</span></div>
+      <div class="record-river">${discards || '<p>まだ捨て牌はありません。</p>'}</div></div>`;
   }
   return `<div class="salon-menu"><div class="menu-grid">${tool('rivers', 'layers', '捨て牌')}${tool('journal', 'history', '対局記録')}${tool('rules', 'scroll-text', '卓のルール')}${tool('yaku', 'book-open', '役一覧')}${tool('help', 'circle-help', '遊び方')}${tool('settings', 'settings', '環境設定')}</div>
   <div class="speed-label"><span>${icon('fast-forward')}対局速度</span><div class="segments">${['ゆっくり', '標準', '速い'].map((v, i) => `<button data-speed="${i}" aria-pressed="${prefs.speed === i}">${v}</button>`).join('')}</div></div>

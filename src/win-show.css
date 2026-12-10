@@ -359,6 +359,7 @@
 .score-scene[data-show="reading"]:has(.score-declarations) .score-pay { display: none; }
 @media (max-width: 700px) {
   .score-declarations { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .draw-player .win-hand { --tile-w: min(6.5cqw, 32px); }
 }
 .score-standing-label { border-bottom: 1px solid var(--score-line); padding-bottom: 7px; margin-bottom: 0; }
 .score-standing-label span { font-size: 11px; color: #bcc5b7; }

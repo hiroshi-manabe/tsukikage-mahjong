@@ -21,4 +21,15 @@ export async function seatReveals(page, url) {
   await page.locator('.draw-details-button').click();
   assert(await page.locator('.score-pay').isVisible());
   await page.locator('.draw-details-button').click();
+  // The compact result dialog overlays the table. A tap on a declared hand
+  // behind it still belongs to that player's seat.
+  const hand = page.locator('.opponent-hand.seat-1 .concealed [data-face]');
+  const count = await hand.count();
+  const rect = await hand.first().boundingBox();
+  await page.mouse.click(rect.x + rect.width / 2, rect.y + rect.height / 2);
+  await page.locator('.record-hand').waitFor();
+  assert.equal(await page.locator('.record-hand [data-face]').count(), count);
+  await page.locator('.river-tabs [data-seat="3"]').click();
+  assert.equal(await page.locator('.record-hand').count(), 0);
+  assert(await page.locator('.river-view').getByText('ノーテン', { exact: true }).isVisible());
 }

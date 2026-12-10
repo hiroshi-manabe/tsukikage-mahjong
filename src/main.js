@@ -193,7 +193,7 @@ function renderTable() {
   renderRack();
   if (['journal', 'rivers', 'dora'].includes(dialogName) && $('#dialog').open) {
     const focused = document.activeElement?.dataset;
-    $('.dialog-body').innerHTML = menuHTML(dialogName, state, prefs, journal, scoreTab, riverSeat);
+    $('.dialog-body').innerHTML = menuHTML(dialogName, state, prefs, journal, scoreTab, riverSeat, announcedSeats);
     if (focused?.seat || focused?.tab) {
       $('#dialog')
         .querySelector(focused.seat ? `[data-seat="${focused.seat}"]` : `[data-tab="${focused.tab}"]`)
@@ -217,7 +217,7 @@ function showDialog(name, selectedGroup, opener, autoplay = !opener) {
   $('.dialog-title').innerHTML =
     `<h2>${label}</h2><button class="icon-btn" data-cmd="close" aria-label="閉じる">${icon('x')}</button>`;
   $('.dialog-body').innerHTML = menuTitles[name]
-    ? menuHTML(name, state, prefs, journal, scoreTab, riverSeat)
+    ? menuHTML(name, state, prefs, journal, scoreTab, riverSeat, announcedSeats)
     : dialogBody(name, {
         state: dialogState,
         rules: name === 'custom-rules' ? draftRules : rules,
@@ -496,7 +496,7 @@ function previewDiscard(button) {
   const hint = code && state?.previews?.[code];
   output.hidden = !hint;
   if (!hint) return;
-  output.innerHTML = `<b>打 ${tileName(code)} → 待ち</b>${hint.furiten ? '<strong>フリテン</strong>' : ''}` +
+  output.innerHTML = `<b>打 ${tileName(code)} → 待ち</b>${hint.furiten ? '<strong>打牌後フリテン</strong>' : ''}` +
     hint.waits.map(w => `<span>${tile(w.tile, { size: 'mini' })} 残り${w.remaining}枚${!riichi && !w.ronYaku ? '（通常ロン役なし）' : ''}</span>`).join('');
 }
 for (const type of ['pointerover', 'focusin', 'pointerout', 'focusout']) {
@@ -522,17 +522,20 @@ document.addEventListener('pointerdown', event => {
 for (const type of ['pointerup', 'pointercancel']) {
   document.addEventListener(type, () => clearTimeout(holdTimer));
 }
+function inspectSeat(target) {
+  riverSeat = Number(target.dataset.inspectSeat ?? target.dataset.riverOwner);
+  showDialog('rivers', undefined, $(`[data-river-owner="${riverSeat}"]`));
+}
+
 document.addEventListener('click', (e) => {
+  if (leaving) return;
+  const seatArea = e.target.closest('[data-inspect-seat], [data-river-owner]');
+  if (seatArea) return inspectSeat(seatArea);
   const b = e.target.closest('button');
-  if (!b || b.disabled || leaving) return;
+  if (!b || b.disabled) return;
   if (b === heldButton) {
     heldButton = null;
     previewDiscard(b);
-    return;
-  }
-  if ('riverOwner' in b.dataset) {
-    riverSeat = +b.dataset.riverOwner;
-    showDialog('rivers', undefined, b);
     return;
   }
   if (b.dataset.action) {
@@ -637,10 +640,16 @@ $('#dialog').addEventListener('close', () => {
   autoAction();
 });
 $('#dialog').addEventListener('click', (e) => {
-  if (e.target !== $('#dialog')) return;
-  const box = e.target.getBoundingClientRect();
-  if (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom)
-    closeDialog();
+  const dialog = $('#dialog');
+  if (e.target !== dialog) return;
+  const box = dialog.getBoundingClientRect();
+  if (e.clientX >= box.left && e.clientX <= box.right && e.clientY >= box.top && e.clientY <= box.bottom) return;
+  const inspectDraw = drawSettled && dialog.hasAttribute('data-board-draw') && !dialog.hasAttribute('data-draw-details');
+  closeDialog();
+  if (inspectDraw) {
+    const target = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-inspect-seat], [data-river-owner]');
+    if (target) inspectSeat(target);
+  }
 });
 document.addEventListener('submit', (e) => {
   if (e.target.id !== 'rule-editor') return;

@@ -315,3 +315,113 @@ test('open hand previews compare legal discards without a riichi declaration', (
   assert(discardPreviews(game, visibleTable(game,game.model), [{type:'discard', tile:'s7'}])
     .s7.waits.every(w => !w.ronYaku))
 })
+
+test('a passed ron labels only a settled waiting hand, and only riichi carries it through the next discard', () => {
+  for (const riichi of [false, true]) {
+    const game = table()
+    const view = () => visibleTable(game, game.model)
+    game.model.shoupai[0] = Majiang.Shoupai.fromString('m123456789p34s22' + (riichi ? '*' : ''))
+    for (const seat of [1, 2]) game.model.shoupai[seat] = Majiang.Shoupai.fromString('m123456s123456z1')
+    assert(discardBy(game, 3, 'p2').some(a => a.type === 'ron'))
+    assert.equal(view().furiten, false, 'no pass has been made yet')
+    game.delay = () => {}
+    game._reply = [{}, {}, {}, {}]
+    game.reply_dapai()
+    assert.equal(view().furitenReason, riichi ? '立直後フリテン' : '同巡フリテン')
+    assert(!discardBy(game, 1, 'p5').some(a => a.type === 'ron'), 'all waits are blocked')
+
+    game.model.lunban = 0
+    game._status = 'zimo'
+    const hand = game.model.shoupai[0]
+    hand.zimo('z4')
+    const actions = legalActions(game, { zimo: { l: 0, p: 'z4' } })
+    assert.equal(view().furiten, false, 'a 14-tile hand must not inherit the previous ron warning')
+    assert.equal(discardPreviews(game, view(), actions).z4.furiten, riichi)
+    game.dapai('z4_')
+    assert.equal(view().furitenReason, riichi ? '立直後フリテン' : null)
+    assert.equal(discardBy(game, 1, 'p5').some(a => a.type === 'ron'), !riichi)
+  }
+})
+
+test('changing a two-sided wait clears own-discard furiten, including a red five that was subsequently called', () => {
+  const game = table()
+  game.model.player_id.splice(0, 4, 2, 3, 0, 1)
+  const seat = 2
+  const view = () => visibleTable(game, game.model)
+  game.model.lunban = seat
+  game.model.he[seat].dapai('p0_').fulou('p40-6')
+  game.model.he[3].dapai('p2')
+  game.model.shoupai[seat] = Majiang.Shoupai.fromString('m123456789p34s22z7')
+  game.dapai('z7_')
+  assert.deepEqual(view().waits, ['p2','p5'])
+  assert.equal(view().furitenReason, '捨て牌フリテン')
+  game.model.shoupai[seat].zimo('p1')
+  const options = discardPreviews(game, view(), legalActions(game, { zimo:{ l:seat,p:'p1' } }))
+  assert.equal(options.p1.furiten, true)
+  assert.deepEqual(options.p4.waits.map(w => w.tile), ['p2'])
+  assert.equal(options.p4.furiten, false, 'an opponent’s p2 does not count as an own discard')
+  game.dapai('p4')
+  assert.equal(view().furiten, false)
+})
+
+test('a no-yaku side of an open wait causes temporary furiten only after it passes', () => {
+  const game = table({ openTanyao: true })
+  const view = () => visibleTable(game, game.model)
+  game.model.shoupai[0] = Majiang.Shoupai.fromString('m234p23466s23,m4-56')
+  for (const seat of [1, 2]) game.model.shoupai[seat] = Majiang.Shoupai.fromString('m123456p123456z1')
+  assert(!discardBy(game, 3, 's1').some(a => a.type === 'ron'))
+  assert.equal(view().furiten, false, 'no-yaku and furiten are separate')
+  assert(discardBy(game, 3, 's4').some(a => a.type === 'ron'))
+  discardBy(game, 3, 's1')
+  game.delay = () => {}
+  game._reply = [{}, {}, {}, {}]
+  game.reply_dapai()
+  assert.equal(view().furitenReason, '同巡フリテン')
+  assert(!discardBy(game, 2, 's4').some(a => a.type === 'ron'))
+})
+
+test('furiten allows tsumo, and discarding the winning tile predicts own-discard furiten', () => {
+  const game = table()
+  const view = () => visibleTable(game, game.model)
+  game.model.lunban = 0
+  game._status = 'zimo'
+  game._neng_rong[0] = false
+  game.model.shoupai[0] = Majiang.Shoupai.fromString('m123456789p34s22p2')
+  const actions = legalActions(game, {zimo:{l:0,p:'p2'}})
+  assert(actions.some(a => a.type === 'tsumo'))
+  assert.equal(view().furiten, false)
+  assert.equal(discardPreviews(game, view(), actions).p2.furiten, true)
+  game.dapai('p2_')
+  assert.equal(view().furitenReason, '捨て牌フリテン')
+  game._status = 'pingju'
+  assert.equal(view().furiten, false)
+})
+
+test('declaring riichi clears a previous temporary pass unless the declaration discard leaves own-discard furiten', () => {
+  const game = table()
+  game.model.lunban = 0
+  game.model.shoupai[0] = Majiang.Shoupai.fromString('m123456789p34s22z4')
+  game._neng_rong[0] = false
+  const actions = legalActions(game, { zimo: { l: 0, p: 'z4' } })
+  const declaration = actions.find(a => a.type === 'riichi' && a.tile === 'z4')
+  assert(declaration)
+  assert.equal(discardPreviews(game, visibleTable(game, game.model), actions).z4.furiten, false)
+  game.dapai(declaration.reply.dapai)
+  assert(game.model.shoupai[0].lizhi)
+  assert.equal(visibleTable(game, game.model).furiten, false)
+  assert(discardBy(game, 1, 'p5').some(a => a.type === 'ron'))
+})
+
+test('the thirteen-sided kokushi wait uses the entire personal river for furiten', () => {
+  const game = table()
+  game.model.lunban = 0
+  game.model.shoupai[0] = Majiang.Shoupai.fromString('m19p19s19z1234567s2')
+  game.model.he[0].dapai('z7')
+  const actions = legalActions(game, { zimo: { l: 0, p: 's2' } })
+  const hint = discardPreviews(game, visibleTable(game, game.model), actions).s2
+  assert.equal(hint.furiten, true)
+  assert.equal(hint.waits.length, 13)
+  game.dapai('s2_')
+  assert.equal(visibleTable(game, game.model).furitenReason, '捨て牌フリテン')
+  assert(!discardBy(game, 3, 'm1').some(a => a.type === 'ron'))
+})

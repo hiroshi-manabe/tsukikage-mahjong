@@ -303,7 +303,7 @@ async function returningPlayer(page, url) {
   await matching.hover();
   assert.equal(await page.locator('#table [data-face="p2"].tile-match').count(),
     await page.locator('#table [data-face="p2"]').count());
-  await page.locator('[data-river-owner="1"]').click();
+  await page.locator('.river[data-inspect-seat="1"] .mj-tile').first().click();
   assert.equal(await page.locator('dialog [data-seat="1"]').getAttribute('aria-pressed'), 'true');
   for (let seat = 0; seat < 4; seat++) {
     await page.locator(`dialog [data-seat="${seat}"]`).click();

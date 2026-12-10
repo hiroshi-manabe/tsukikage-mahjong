@@ -184,10 +184,10 @@ export function mountScoreShow(dialog, name, s, { autoplay = true, onSeats } = {
     const details = document.createElement('button');
     details.type = 'button';
     details.className = 'draw-details-button';
-    details.textContent = '点棒移動';
+    details.textContent = '手牌・精算';
     details.onclick = () => {
       const expanded = dialog.toggleAttribute('data-draw-details');
-      details.textContent = expanded ? '卓を見る' : '点棒移動';
+      details.textContent = expanded ? '卓を見る' : '手牌・精算';
     };
     scene.querySelector('.score-controls').prepend(details);
   }
@@ -254,7 +254,7 @@ export function mountScoreShow(dialog, name, s, { autoplay = true, onSeats } = {
     if (exhaustive) {
       if (boardDraw) {
         delete dialog.dataset.drawDetails;
-        scene.querySelector('.draw-details-button').textContent = '点棒移動';
+        scene.querySelector('.draw-details-button').textContent = '手牌・精算';
         onSeats(0);
       }
       const seats = drawSeats(s);
