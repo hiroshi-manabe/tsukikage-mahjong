@@ -194,15 +194,15 @@ async function newPlayer(page, url) {
   await command(page, 'settings').click();
   await music.click();
   await page.waitForFunction(() => window.tableRecording?.currentSrc.endsWith('/aria.mp3')
-    && window.tableRecording.currentTime > 0.2);
+    && window.tableRecording.currentTime > 1.2);
   assert.deepEqual([...tracks], ['aria.mp3']);
+  const beforePause = await page.evaluate(() => window.tableRecording.currentTime);
   await music.click();
-  const pausedAt = await page.evaluate(() => window.tableRecording.paused && window.tableRecording.currentTime);
-  assert(pausedAt > 0);
+  await page.waitForFunction(() => window.tableRecording.paused);
   await music.click();
-  assert(await page.evaluate(position => window.tableRecording.currentTime >= position - 0.01, pausedAt),
+  assert(await page.evaluate(position => window.tableRecording.currentTime >= position - 0.05, beforePause),
     'Resuming restarted the recording');
-  await page.waitForFunction(position => window.tableRecording.currentTime > position + 0.1, pausedAt);
+  await page.waitForFunction(position => window.tableRecording.currentTime > position + 0.1, beforePause);
   await track.selectOption('japanese');
   await page.waitForFunction(() => window.tableRecording.currentSrc.endsWith('/table.mp3')
     && window.tableRecording.currentTime > 0.1);

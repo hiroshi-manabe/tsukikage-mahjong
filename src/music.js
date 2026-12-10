@@ -14,14 +14,14 @@ export function createTableMusic(context, master) {
   let ducked = false;
   let retried = false;
   let retryTimer;
+  let resumePosition = 0;
 
   function start() {
     // A blocked play() can be retried directly by the next table gesture.
     if (media.paused && !media.error) media.play().catch(() => {});
   }
 
-  function reload() {
-    const position = media.currentTime;
+  function reload(position = media.currentTime) {
     media.load();
     if (position > 0) media.currentTime = position;
     start();
@@ -60,8 +60,14 @@ export function createTableMusic(context, master) {
       if (!active || track !== nextTrack) clearTimeout(retryTimer);
       if (!active) {
         if (!media) return;
-        if (!media.paused) media.pause();
-        if ((!atTable || track !== nextTrack) && media.currentTime > 0) media.currentTime = 0;
+        if (!media.paused) {
+          resumePosition = media.currentTime;
+          media.pause();
+        }
+        if (!atTable || track !== nextTrack) {
+          resumePosition = 0;
+          if (media.currentTime > 0) media.currentTime = 0;
+        }
         return;
       }
       if (!media) prepare();
@@ -70,12 +76,16 @@ export function createTableMusic(context, master) {
         track = nextTrack;
         adjustLevel(true);
         retried = false;
+        resumePosition = 0;
         media.src = new URL('audio/music/' + track.file, document.baseURI).href;
         media.load();
       } else if (resumed && media.error) {
         retried = false;
-        reload();
+        reload(resumePosition);
         return;
+      } else if (resumed && resumePosition > 0) {
+        // WebKit can roll its native clock back to the last seek when pausing an MP3.
+        media.currentTime = resumePosition;
       }
       start();
     },
