@@ -1,3 +1,5 @@
+#table { --tile-thickness: .72; }
+
 .felt {
   position: relative;
   isolation: isolate;
@@ -194,7 +196,7 @@
   width: 0;
   height: 0;
   --tile-w: min(4.7cqw, 6.35cqh, 54px);
-  --side-tilt: 17deg;
+  --side-tilt: 12deg;
 }
 .rack-anchor.seat-2 {
   --tile-w: min(5.15cqw, 6.3cqh, 53px);
@@ -204,8 +206,8 @@
   --side-tilt: 0deg;
 }
 .rack-anchor.seat-1, .rack-anchor.seat-3 { top: 54%; }
-.rack-anchor.seat-1 { right: max(8cqw, 12.6cqh); --rotation: -100deg; }
-.rack-anchor.seat-3 { left: max(8cqw, 12.6cqh); --rotation: 100deg; --side-tilt: -17deg; }
+.rack-anchor.seat-1 { right: max(8cqw, 12.6cqh); --rotation: -96deg; }
+.rack-anchor.seat-3 { left: max(8cqw, 12.6cqh); --rotation: 96deg; --side-tilt: -12deg; }
 .opponent-hand {
   display: flex;
   align-items: flex-end;

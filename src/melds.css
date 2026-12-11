@@ -14,7 +14,7 @@
 .meld .stacked-kan { transform-style: preserve-3d; }
 .meld-piece {
   --length: calc(var(--meld-width) * 1.34);
-  --thickness: calc(var(--meld-width) * .63);
+  --thickness: calc(var(--meld-width) * var(--tile-thickness));
   --sole: #bc823b;
   --backing: #deb16a;
   --seam: #a47f4b;
@@ -34,7 +34,7 @@
   --profile: #c8c0a4 0%, #ede7d0 57%, #d8cdb0 68%, var(--seam) 71%, var(--backing) 75%, #dca047 100%;
 }
 .meld-piece.sideways { width: var(--length); height: var(--meld-width); }
-.meld .meld-piece > .mj-tile {
+.meld-piece > .mj-tile {
   --mj-width: var(--meld-width);
   --mj-depth: 0px;
   position: absolute;
@@ -71,3 +71,13 @@
 }
 .meld-end.left { left: 0; }
 .meld-end.right { left: 100%; }
+
+.laid-hand { --meld-width: var(--tile-w); }
+.rack-pieces .laid-hand {
+  transform: rotateX(38deg);
+  transform-origin: bottom center;
+  transform-style: preserve-3d;
+}
+.hand .meld-piece.face-down .mj-tile__face {
+  background: linear-gradient(125deg, #f1bb65, #dd9a39 59%, #c98029);
+}

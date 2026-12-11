@@ -19,13 +19,15 @@ export const portrait = (id) =>
 const windBadge = (player) =>
   `<span class="wind ${player.wind === '東' ? 'dealer' : ''}">${player.wind}</span>`;
 
+function tilePiece(code, size, sideways = false, solid = true) {
+  const face = tile(code, { size, sideways });
+  if (!solid) return face;
+  return `<span class="meld-piece${sideways ? ' sideways' : ''}${code === '_' ? ' face-down' : ''}">${face}<i class="meld-edge near" aria-hidden="true"></i><i class="meld-edge far" aria-hidden="true"></i><i class="meld-end left" aria-hidden="true"></i><i class="meld-end right" aria-hidden="true"></i></span>`;
+}
+
 export function meldHTML(meld, owner, size = 'mini', onTable = false) {
   const { tiles, calledIndex, concealed, added, from } = meld;
-  function piece(code, sideways = false) {
-    const face = tile(code, { size, sideways });
-    if (!onTable) return face;
-    return `<span class="meld-piece${sideways ? ' sideways' : ''}${code === '_' ? ' face-down' : ''}">${face}<i class="meld-edge near" aria-hidden="true"></i><i class="meld-edge far" aria-hidden="true"></i><i class="meld-end left" aria-hidden="true"></i><i class="meld-end right" aria-hidden="true"></i></span>`;
-  }
+  const piece = (code, sideways = false) => tilePiece(code, size, sideways, onTable);
   if (concealed)
     return `<span class="meld" role="group" aria-label="暗槓">${tiles.map((v, i) => piece(i === 0 || i === 3 ? '_' : v)).join('')}</span>`;
   const called = tiles[calledIndex];
@@ -85,12 +87,16 @@ function opponent(p, current, declaration, revealed) {
   const backs = Array.from({ length: Math.max(0, Math.min(14, p.concealedCount)) }, () =>
     tile('_', { size: 'back' }),
   ).join('');
+  const lowered = Boolean(declaration);
+  const laid = lowered
+    ? (revealed?.hand ?? Array(p.concealedCount).fill('_')).map(code => tilePiece(code, 'river')).join('')
+    : backs;
   const melding = tableMelds(p);
   const meldGap = p.melds.length && p.concealedCount ? .5 : 0;
   const slots = p.melds.reduce((total, m) => total + .2 +
     .91 * ((m.added ? 3 : m.tiles.length) + (m.concealed ? 0 : .34)), p.concealedCount + meldGap);
   const scale = Math.min(1, 13 / Math.max(1, slots));
-  return `<div class="rack-anchor seat-${p.id}" style="--rack-scale:${scale.toFixed(4)}"><div class="opponent-hand seat-${p.id}" data-inspect-seat="${p.id}" aria-label="${escape(p.name)}の手牌"><div class="concealed">${revealed ? revealed.hand.map(code => tile(code, { size: 'river' })).join('') : backs}</div>${melding}</div></div>${seatBadge(p, current, declaration)}`;
+  return `<div class="rack-anchor seat-${p.id}" style="--rack-scale:${scale.toFixed(4)}"><div class="opponent-hand seat-${p.id}" data-inspect-seat="${p.id}" aria-label="${escape(p.name)}の手牌"><div class="concealed${lowered ? ' laid-hand' : ''}">${laid}</div>${melding}</div></div>${seatBadge(p, current, declaration)}`;
 }
 
 function drawSeat(s, p, announced, settled) {
@@ -127,6 +133,7 @@ export function feltHTML(s, last, announced = 0, drawSettled = false) {
 export function rackHTML(s, { riichi, selected, confirm, showHints, automatic, announced = 0, drawSettled = false }) {
   const self = s.players[0];
   const { declaration, revealed } = drawSeat(s, self, announced, drawSettled);
+  const lowered = Boolean(declaration);
   const conceal = s.result?.title === '流局' && !revealed;
   const bonuses = s.dora.map(bonusTile);
   const standard = s.actions.filter((a) => a.type === (riichi ? 'riichi' : 'discard'));
@@ -137,6 +144,7 @@ export function rackHTML(s, { riichi, selected, confirm, showHints, automatic, a
   ];
   const tiles = entries
     .map(({ code, drawn }, index) => {
+      if (lowered) return tilePiece(conceal ? '_' : code, 'hand');
       const action = standard.find((a) => a.tile === code && !!a.drawn === drawn);
       const count = bonusCount(code, bonuses);
       const bonus = count ? `、ドラ${count}` : '';
@@ -173,7 +181,7 @@ export function rackHTML(s, { riichi, selected, confirm, showHints, automatic, a
   ].join('');
   return `<div class="rack-header">${seatBadge(self, s.turn === 0, declaration)}
     <div class="turn-message ${active || s.actions.length ? 'active' : ''}"><i></i>${message}</div></div>
-    <div class="rack-pieces"><output class="wait-preview" hidden aria-live="polite"></output><div class="hand">${tiles}</div><div class="own-melds">${tableMelds(self)}</div></div>
+    <div class="rack-pieces"><output class="wait-preview" hidden aria-live="polite"></output><div class="hand${lowered ? ' laid-hand' : ''}">${tiles}</div><div class="own-melds">${tableMelds(self)}</div></div>
     <div class="rack-foot"><div class="hand-state">${icon('layers')}${s.furiten ? `<span class="warning">${escape(s.furitenReason || 'フリテン')}</span>` : ''}${showHints ? `<span>${s.shanten === -1 ? '和了形' : s.shanten === 0 ? '聴牌' : s.shanten + ' 向聴'}</span>${s.waits?.length ? '<span class="waits">待ち ' + s.waits.map((v) => tile(v, { size: 'mini' })).join('') + '</span>' : ''}` : '手牌'}</div>
     <div class="call-actions">${callBar}</div></div>`;
 }

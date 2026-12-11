@@ -64,7 +64,7 @@
    The crown lies in XY. The long bamboo and ivory faces rise along Z. */
 .mj-tile--back {
   --body-height: calc(var(--mj-width) * 1.32);
-  --body-depth: calc(var(--mj-width) * .72);
+  --body-depth: calc(var(--mj-width) * var(--tile-thickness));
   width: var(--mj-width);
   height: var(--body-depth);
   transform-style: preserve-3d;

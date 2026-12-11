@@ -17,6 +17,12 @@ export async function seatReveals(page, url) {
     assert(await page.locator(`.opponent-hand.seat-${seat} .concealed [data-face]`).count() > 0);
   }
   assert.equal(await page.locator('.opponent-hand.seat-3 .concealed [data-face], #rack .hand [data-face]').count(), 0);
+  for (const selector of ['.opponent-hand.seat-3 .concealed', '#rack .hand']) {
+    const laid = page.locator(selector + '.laid-hand');
+    assert(await laid.locator('.meld-piece.face-down').count() > 0);
+    assert.equal(await laid.locator('.tile-crown, [data-face]').count(), 0);
+  }
+  assert.equal(await page.locator('.opponent-hand.seat-3 > .meld .meld-piece.face-down').count(), 0);
   assert.equal(await page.locator('.seat-declaration').count(), 4);
   await page.locator('.draw-details-button').click();
   assert(await page.locator('.score-pay').isVisible());
