@@ -65,6 +65,61 @@ function inspect() {
   });
 }
 
+async function inspectDiscardMotion() {
+  const { feltHTML, rackHTML } = await import('/src/table.js');
+  const { discardOrigin, playTableEvent } = await import('/src/table-effects.js');
+  const felt = document.querySelector('#felt');
+  const rack = document.querySelector('#rack');
+  const players = ['あなた','紅狐','白鶴','夜梟'].map((name, id) => ({
+    name, id, wind: '東南西北'[id], score: 25000, concealedCount: 14, discards: [], melds: [],
+  }));
+  const s = {
+    players, hand: Array(13).fill('m1'), drawn: 'm1', turn: 0, roundWind: '東', handNumber: 1, remaining: 44,
+    dora: ['z1'], honba: 0, riichiSticks: 0, phase: 'playing', actions: [],
+  };
+  const center = node => {
+    const rect = node.getBoundingClientRect();
+    return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+  };
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  for (const player of players) {
+    const id = player.id;
+    const sources = [];
+    for (const drawn of [false, true]) {
+      s.event = { type: 'discard', player: id };
+      felt.innerHTML = feltHTML(s);
+      rack.innerHTML = rackHTML(s, { showHints: false });
+      player.discards.push({ tile: 'm1', tsumogiri: drawn });
+      const origin = discardOrigin(s);
+      felt.innerHTML = feltHTML(s, { player: id });
+      const river = felt.querySelector('.river-anchor.seat-' + id);
+      const placed = river.querySelector('.latest-tile');
+      const settled = center(placed);
+      playTableEvent(s, origin);
+      const flight = placed.getAnimations()[0];
+      if (reduced) {
+        if (flight || origin) throw Error('Discard moved with reduced motion');
+        continue;
+      }
+      if (!flight || !origin) throw Error('Missing discard motion for seat ' + id);
+      if (river.querySelector('.mj-tile:not(.latest-tile)')?.getAnimations().length)
+        throw Error('An older discard moved');
+      flight.pause();
+      flight.currentTime = 0;
+      const start = center(placed);
+      if (Math.hypot(start.x - origin.x, start.y - origin.y) > 1)
+        throw Error('Discard came from the wrong rack at seat ' + id);
+      flight.finish();
+      const end = center(placed);
+      if (Math.hypot(end.x - settled.x, end.y - settled.y) > .1)
+        throw Error('Discard missed its assigned slot');
+      sources.push(origin);
+    }
+    if (!reduced && Math.hypot(sources[0].x - sources[1].x, sources[0].y - sources[1].y) < 10)
+      throw Error('Draw and hand discards had indistinguishable origins for seat ' + id);
+  }
+}
+
 const server = await createServer({ logLevel: 'error', server: { host: '127.0.0.1', port: 0, hmr: false, watch: null } });
 try {
   await server.listen();
@@ -84,7 +139,10 @@ try {
               [name, width, height, code, seat].join(' / '));
           }
         }
+        await page.evaluate(inspectDiscardMotion);
       }
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.evaluate(inspectDiscardMotion);
       console.log(name + ' passed the four-seat chi, pon, closed kan, open kan and added kan views');
     } finally { await browser.close(); }
   }

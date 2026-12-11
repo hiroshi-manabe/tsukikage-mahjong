@@ -1,0 +1,80 @@
+/* The shelf has the same footprint before a decision, during it, and while
+   choosing a combination. This keeps the hand and the four rivers stationary. */
+#rack {
+  --action-row: 44px;
+}
+#rack .call-actions {
+  gap: clamp(4px, 1vw, 10px);
+  overflow: visible;
+}
+#rack .call-btn {
+  box-sizing: border-box;
+  justify-content: center;
+  min-height: var(--action-row);
+  min-width: 48px;
+  padding: 2px clamp(8px, 1.4vw, 22px);
+  border-radius: 5px;
+  font: 700 clamp(15px, 1.5vw, 21px)/1.1 var(--serif);
+}
+#rack .call-btn.primary {
+  background: linear-gradient(175deg, #f0dbad, #d9b780);
+  color: #312919;
+  border-color: #f5e2bd;
+  text-shadow: 0 1px #fff2d87a;
+}
+#rack .call-btn.win {
+  min-width: clamp(72px, 11vw, 142px);
+  border-color: #ffcf9c;
+  color: #fff5df;
+  font-size: clamp(20px, 2.1vw, 28px);
+  background: linear-gradient(155deg, #ac4639, #702b31 85%);
+  box-shadow: inset 0 0 0 2px #ffdaa032, 0 2px 8px #150f12b0;
+  letter-spacing: .12em;
+}
+#rack .call-btn.pass {
+  color: #dfded3;
+  font-family: var(--sans);
+  font-size: clamp(12px, 1.2vw, 15px);
+}
+#rack .call-btn.variant { padding-inline: 5px; }
+#rack .call-tiles { --tile-w: clamp(12px, 2.1vw, 21px); }
+#rack .call-btn:focus-visible { outline: 2px solid #fff1b5; outline-offset: 1px; }
+
+@media (max-width: 620px) and (orientation: portrait) {
+  #rack {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: 22px var(--action-row) var(--hand-row);
+  }
+  #rack .rack-header, #rack .rack-foot { display: contents; }
+  #rack .rack-header .nameplate { grid-area: 1 / 1; }
+  #rack .rack-header .nameplate .portrait { width: 20px; height: 22px; }
+  #rack .rack-foot .hand-state { grid-area: 1 / 2; justify-self: end; }
+  #rack .turn-message { grid-area: 2 / 1 / 3 / -1; }
+  #rack .rack-pieces { grid-row: 3; }
+  #rack .call-actions:not(:empty) {
+    grid-area: 2 / 1 / 3 / -1;
+    justify-self: stretch;
+    justify-content: safe center;
+    overflow-x: auto;
+  }
+  #rack .call-actions:has(.variant:nth-child(5)) { gap: 1px; }
+  #rack .call-actions:has(.variant:nth-child(5)) .call-tiles { --tile-w: min(3.7cqw, 14px); }
+  #rack:has(.call-btn) .turn-message { visibility: hidden; }
+}
+@media (max-width: 650px), (max-height: 480px) and (orientation: landscape) {
+  #rack .call-btn { min-width: 38px; padding-inline: 6px; }
+  #rack .call-btn.win { min-width: 60px; }
+  #rack .call-btn.variant { min-width: 0; padding-inline: 2px; }
+  #rack .call-actions { gap: 3px; }
+}
+@media (max-height: 550px) and (orientation: landscape) {
+  #rack { --action-row: 36px; }
+  #rack .call-tiles { --tile-w: 15px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #rack .call-btn.win { animation: win-prompt-in .22s ease-out; }
+  @keyframes win-prompt-in {
+    from { filter: brightness(1.45); }
+    to { filter: brightness(1); }
+  }
+}

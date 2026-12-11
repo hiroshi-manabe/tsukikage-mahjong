@@ -113,11 +113,12 @@ async function visibleState(page) {
   return page.evaluate(() => {
     const labels = selector => [...document.querySelectorAll(selector)].map(el => el.getAttribute('aria-label'));
     return {
-      round: document.querySelector('.round-display').innerText,
+      round: document.querySelector('.round-display b').innerText,
+      remaining: document.querySelector('.round-display strong').innerText,
       hand: labels('.hand .mj-tile'),
       rivers: [...document.querySelectorAll('.river')].map(el => [...el.querySelectorAll('.mj-tile')].map(t => t.ariaLabel)),
-      bonuses: labels('.dora-line .mj-tile'),
-      scores: [0, 1, 2, 3].map(id => document.querySelector(`.nameplate.seat-${id} .table-score`).innerText),
+      indicators: labels('.dora-line [data-face]'),
+      scores: [0, 1, 2, 3].map(id => document.querySelector(`.compass .center-seat.seat-${id} .table-score`).innerText),
       choices: [...document.querySelectorAll('.hand-tile[data-action]')].map(el => el.dataset.action),
     };
   });
@@ -299,6 +300,10 @@ async function returningPlayer(page, url) {
   assert.equal(await page.locator('.dora-guide [data-face="z5"] .mj-tile__face').innerHTML(), '');
   await command(page, 'close').click();
   await page.waitForFunction(() => document.activeElement?.dataset.cmd === 'dora');
+  await page.locator('.compass .center-seat.seat-3').click();
+  assert.equal(await page.locator('dialog [data-seat="3"]').getAttribute('aria-pressed'), 'true');
+  await command(page, 'close').click();
+  await page.waitForFunction(() => document.activeElement?.matches('.center-seat.seat-3'));
   const matching = page.locator('.hand-tile [data-face="p2"]').first();
   await matching.hover();
   assert.equal(await page.locator('#table [data-face="p2"].tile-match').count(),
@@ -381,12 +386,18 @@ async function touchPlayer(page, url) {
   await page.getByRole('switch', { name: '鳴きなし' }).tap();
   const tile = page.locator(handButton).last();
   await tile.waitFor();
+  const table = page.locator('#match-screen');
+  assert.equal(await table.evaluate(el => getComputedStyle(el).touchAction), 'manipulation');
+  const zoom = await page.evaluate(() => visualViewport.scale);
+  const before = (await saved(page, 'checkpoint')).decisions.length;
   const action = await tile.getAttribute('data-action');
   await tile.tap();
   const selected = page.locator(`.hand-tile.selected[data-action="${action}"]`);
   await selected.waitFor();
   await selected.tap();
   await page.locator(`[data-action="${action}"]`).waitFor({ state: 'detached' });
+  assert.equal((await saved(page, 'checkpoint')).decisions.length, before + 1);
+  assert.equal(await page.evaluate(() => visualViewport.scale), zoom);
 }
 
 function legacyStorage(url) {

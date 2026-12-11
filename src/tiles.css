@@ -69,9 +69,10 @@
   height: var(--body-depth);
   transform-style: preserve-3d;
   border-radius: 11%;
-  background: #384237;
-  box-shadow: 0 2px 3px #03100aa6;
+  background: #83612e;
+  box-shadow: 0 1px 1px #102216d6, 1px 3px 4px #03100a70;
 }
+.draw-pending .mj-tile--back:last-child { margin-inline-start: calc(var(--mj-width) * .23); }
 .mj-tile--back > i {
   position: absolute;
   display: block;
@@ -82,8 +83,8 @@
 .tile-crown {
   inset: 0;
   transform: translateZ(var(--body-height));
-  background: linear-gradient(to bottom, #cc852d 0%, #efaf4e 28%, #b67f37 30%, #ede5c9 31%, #fff9e3 40%, #ebe5cc 100%);
-  box-shadow: inset 0 0 0 1px #fff1c640;
+  background: linear-gradient(to bottom, #b17d32 0%, #efbc68 25%, #8c632f 29%, #e1d6ae 32%, #fff9de 44%, #f4efda 83%, #d9cfb4);
+  box-shadow: inset 1px 0 1px #fff8d884, inset -1px -1px 1px #8c80564a;
 }
 .tile-bamboo, .tile-front {
   width: 100%;
@@ -92,11 +93,12 @@
   transform-origin: bottom center;
   transform: rotateX(-90deg);
 }
-.tile-front { background: linear-gradient(90deg, #ddd5b9, #f5efd9 22%, #ede6ca 90%, #bcb394); }
+.tile-front { background: linear-gradient(95deg, #c5bba2, #f6efdc 13%, #e4dbc3 83%, #b4a586); }
 .tile-bamboo {
   bottom: 100%;
-  background: linear-gradient(165deg, #f2ba55 2%, #e8a947 28%, #d99a3e 62%, #c88530 96%);
-  box-shadow: inset 1px 1px 1px #ffe29d, inset -1px -2px 1px #9e652a;
+  background: linear-gradient(105deg, #92652f30, transparent 9% 86%, #72471c40),
+    linear-gradient(168deg, #f4c77e, #e8af59 27%, #ce9140 68%, #aa7031);
+  box-shadow: inset 1px 1px 1px #ffe6b0, inset -1px -1.5px 1px #8b602f;
 }
 .tile-end {
   top: 0;
@@ -109,3 +111,24 @@
 }
 .tile-end.left { left: 0; }
 .tile-end.right { left: 100%; }
+
+/* Lighting stays upper left on the screen as the illustrated face turns. */
+.seat-0 { --face-light: 138deg; --light-x: 1px; --light-y: 1px; }
+.seat-1 { --face-light: 228deg; --light-x: -1px; --light-y: 1px; }
+.seat-2 { --face-light: 318deg; --light-x: -1px; --light-y: -1px; }
+.seat-3 { --face-light: 48deg; --light-x: 1px; --light-y: -1px; }
+.river-anchor .river .mj-tile__face,
+.meld-piece:not(.face-down) > .mj-tile .mj-tile__face {
+  background: linear-gradient(var(--face-light, 138deg), #fffef7 10%, #faf6e9 68%, #e5dfcc);
+  box-shadow: inset var(--light-x, 1px) var(--light-y, 1px) 1px #fffff7,
+    inset calc(-1 * var(--light-x, 1px)) calc(-1 * var(--light-y, 1px)) 1px #b3a995;
+}
+.river-anchor .river .mj-tile {
+  background: linear-gradient(var(--face-light), #f1ead4, #c6ba9c 68%, #a79a7d);
+  box-shadow: var(--light-x) var(--light-y) 1px #10201baf,
+    calc(2 * var(--light-x)) calc(2 * var(--light-y)) 3px #071d176b;
+}
+/* Only a sliver of the camera-facing side is visible from overhead. Give the
+   short axis back to the engraving on the left and right players' discards. */
+.river-anchor.seat-1 .river .mj-tile__face { left: calc(var(--mj-depth) * .5); }
+.river-anchor.seat-3 .river .mj-tile__face { right: calc(var(--mj-depth) * .5); }

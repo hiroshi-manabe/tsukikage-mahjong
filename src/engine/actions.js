@@ -2,7 +2,7 @@ import { meldInfo } from './presentation.js'
 
 const LABELS = {
   discard: '打牌', riichi: 'リーチ', chi: 'チー', pon: 'ポン', kan: 'カン',
-  tsumo: 'ツモ', ron: 'ロン', abort: '九種九牌', pass: 'スキップ', next: '次へ',
+  tsumo: 'ツモ', ron: 'ロン', abort: '九種九牌', pass: '見送り', next: '次へ',
 }
 
 function choice(type, reply, properties = {}) {

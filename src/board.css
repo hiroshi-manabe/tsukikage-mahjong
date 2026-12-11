@@ -76,111 +76,129 @@
 }
 .stick.honba::after { background: #363832; box-shadow: 4px 0 #363832, -4px 0 #363832; width: 2px; height: 2px; }
 
-/* The four rivers start at successive corners of the centre console.
-   Reserve space for five rows from the first discard. Only the viewport sizes the tiles. */
+/* The rectangular console divides the four rivers into a pinwheel. Each
+   seat gets the largest constant tile size that fits five six-tile rows.
+   Rows fill outward first and continue in a fixed-width bank alongside. */
 .ground {
-  --hub: clamp(74px, min(15.6cqw, 24cqh), 165px);
-  --cy: 54cqh;
-  --side-room: max(11.5cqw, 20cqh);
-  --far-room: clamp(63px, 13.8cqh, 113px);
-  --edge-gap: clamp(7px, 1.2cqh, 12px);
-  --across-rows: 5;
-  --across-banks: 1;
-  --river-w: min(7.4cqw, 9cqh, 62px,
-    calc((50cqw - var(--side-room) - var(--hub) / 2 - 7px) / (5 * 1.49)),
-    calc((50cqw + var(--hub) / 2 - var(--side-room) - calc(var(--across-banks) * 8px)) / (var(--across-banks) * 6.34)),
-    calc((var(--cy) - var(--far-room) - var(--hub) * .42 - 11px) / (var(--across-rows) * 1.26)),
-    calc((100cqh - var(--cy) - var(--hub) * .42 - 13px) / (var(--across-rows) * 1.26)),
-    calc((var(--cy) - var(--far-room) + var(--hub) * .42 - 8px) / 5.6),
-    calc((100cqh - var(--cy) + var(--hub) * .42 - 10px) / 5.6));
+  --hub-width: clamp(132px, 19cqw, 230px);
+  --hub-height: clamp(62px, 13cqh, 110px);
+  --side-room: max(11.5cqw, 21cqh);
+  --far-room: min(14cqh, 122px);
+  --near-room: 8px;
+  --cy: calc((100cqh + var(--far-room) - var(--near-room)) / 2);
+  --edge-gap: clamp(5px, .9cqh, 9px);
+  --river-gap: .65px;
   position: absolute;
   top: var(--cy);
   left: 50%;
   width: 0;
   height: 0;
-  transform: scaleY(.84);
   z-index: 1;
 }
 .compass {
   position: absolute;
-  width: var(--hub);
-  height: var(--hub);
+  width: var(--hub-width);
+  height: var(--hub-height);
   transform: translate(-50%, -50%);
-  padding: max(3px, calc(var(--hub) * .04));
-  border-radius: 12%;
-  background: linear-gradient(135deg, #ede3ba, #82714a 13%, #303732 35%, #a28e5d 80%, #c6bc91);
-  box-shadow: 0 4px 1px #2c302a, 0 6px 1px #111f1e, 2px 8px 9px #08171399;
+  border: 1px solid #a28c60;
+  padding: 2px;
+  border-radius: 7px;
+  color: #fff7d8;
+  background: linear-gradient(135deg, #75806c, #223832 35%, #766544);
+  box-shadow: 0 2px 0 #101b19, 0 3px 6px #0513109c;
 }
 .compass-ring {
+  display: grid;
+  grid-template: 1fr auto 1fr / minmax(0, 1fr) auto minmax(0, 1fr);
   position: relative;
+  align-items: center;
+  justify-items: center;
   width: 100%;
   height: 100%;
-  border: 1px solid #b3a577;
-  border-radius: 9%;
-  background: linear-gradient(145deg, #354944, #172d30 50%, #0d1f22);
-  box-shadow: inset 0 0 0 2px #182b29;
+  background: radial-gradient(ellipse at 50% 0%, #29423a, #102324 75%);
+  border-radius: 5px;
 }
-.round-display {
-  display: flex;
-  position: absolute;
-  inset: 16%;
+.center-seat {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex-direction: column;
-  border: 1px solid #a295673f;
-  border-radius: 19%;
-  background: radial-gradient(ellipse at 42% 28%, #244842, #152c29 60%, #101e20);
-  box-shadow: inset 0 1px 4px #081e1c;
+  gap: 2px;
+  color: #f7eccd;
+  background: none;
+  border: 0;
+  padding: 0 2px;
+  border-radius: 3px;
+  line-height: 1;
   white-space: nowrap;
 }
-.round-display b { font: 700 calc(var(--hub) * .186)/1.3 var(--serif); color: #f5e6b9; letter-spacing: .045em; }
-.round-display div { margin-top: 3%; font-size: clamp(8px, calc(var(--hub) * .089), 14px); color: #c0ccbb; }
-.round-display strong { font: 600 1.46em/1 system-ui, sans-serif; color: #b8e5d1; }
-.bearing {
-  display: grid;
-  place-items: center;
+.center-seat.seat-2 { grid-area: 1 / 1 / 2 / 4; }
+.center-seat.seat-0 { grid-area: 3 / 1 / 4 / 4; }
+.center-seat.seat-3 { grid-area: 2 / 1; }
+.center-seat:is(.seat-1,.seat-3) { flex-direction: column; gap: 0; }
+.center-seat:is(.seat-1,.seat-3) .wind { border: 0; width: auto; height: auto; }
+.center-seat.seat-1 { grid-area: 2 / 3; }
+.center-seat .wind { width: 1.25em; height: 1.25em; border-radius: 2px; font: 600 clamp(8px, min(1.2cqw, 1.8cqh), 13px)/1 var(--serif); }
+.center-seat .table-score { font: 650 clamp(10px, min(1.5cqw, 2.6cqh), 19px)/1.1 system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.center-seat.current { color: #fff7ce; background: #49604a; box-shadow: inset 0 -2px #e7c577; }
+.center-seat:focus-visible { outline: 2px solid #f7d68b; }
+.round-display { grid-area: 2 / 2; text-align: center; font-size: 0; line-height: 1; white-space: nowrap; }
+.round-display b { display: block; font: 600 clamp(8px, min(1.1cqw, 1.9cqh), 14px)/1 var(--serif); color: #e4cf9d; }
+.round-display strong { display: block; color: #a4ead3; font: 650 clamp(12px, min(1.7cqw, 3.2cqh), 23px)/1 system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.river-anchor, .bet-anchor {
+  --along-hub: var(--hub-width);
+  --outward-hub: var(--hub-height);
   position: absolute;
-  min-width: 21%;
-  height: 14%;
-  font: 600 calc(var(--hub) * .088)/1 var(--serif);
-  color: #b1b6a3;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
 }
-.bearing.pos-0 { bottom: 0; left: 50%; translate: -50% 0; }
-.bearing.pos-2 { top: 0; left: 50%; translate: -50% 0; rotate: 180deg; }
-.bearing.pos-1, .bearing.pos-3 { top: 50%; translate: 0 -50%; }
-.bearing.pos-1 { right: -3%; rotate: -90deg; }
-.bearing.pos-3 { left: -3%; rotate: 90deg; }
-.bearing.lit { color: #fff0b8; background: linear-gradient(0deg, #cfa354a3, transparent 32%); text-shadow: 0 0 5px #ffc05f; }
-.river-anchor, .bet-anchor { position: absolute; width: 0; height: 0; transform-origin: 0 0; }
-.river-anchor { --tile-w: var(--river-w); --mj-depth-ratio: .105; }
+.river-anchor {
+  --along: calc(50cqw - var(--side-room) + var(--along-hub) / 2 - 2px);
+  --depth: calc(100cqh - var(--cy) - var(--near-room) - var(--outward-hub) / 2 - var(--edge-gap));
+}
+.river-anchor.seat-2 {
+  --depth: calc(var(--cy) - var(--far-room) - var(--outward-hub) / 2 - var(--edge-gap));
+}
+:is(.river-anchor,.bet-anchor):is(.seat-1,.seat-3) {
+  --along-hub: var(--hub-height);
+  --outward-hub: var(--hub-width);
+}
+.river-anchor:is(.seat-1,.seat-3) {
+  --depth: calc(50cqw - var(--side-room) - var(--outward-hub) / 2 - var(--edge-gap));
+}
+.river-anchor.seat-1 { --along: calc(var(--cy) - var(--far-room) + var(--along-hub) / 2 - 2px); }
+.river-anchor.seat-3 { --along: calc(100cqh - var(--cy) - var(--near-room) + var(--along-hub) / 2 - 2px); }
 .river-anchor.seat-1, .bet-anchor.seat-1 { transform: rotate(-90deg); }
 .river-anchor.seat-2, .bet-anchor.seat-2 { transform: rotate(180deg); }
 .river-anchor.seat-3, .bet-anchor.seat-3 { transform: rotate(90deg); }
 .river {
+  /* One bank is six faces, up to one of them sideways, plus the five gaps.
+     Allocate the same track for an empty bank as for a complete one. */
+  --projection: .90;
+  --row-space: calc(var(--depth) / var(--projection));
+  --one-bank: min(calc((var(--along) - 5 * var(--river-gap)) / 6.34), calc((var(--row-space) - 5 * var(--river-gap)) / 7.45));
+  --two-banks: min(calc((var(--along) - 13 * var(--river-gap)) / 12.68), calc((var(--row-space) - 3 * var(--river-gap)) / 4.47));
+  --three-banks: min(calc((var(--along) - 21 * var(--river-gap)) / 19.02), calc((var(--row-space) - 2 * var(--river-gap)) / 2.98));
+  --five-banks: min(calc((var(--along) - 37 * var(--river-gap)) / 31.7), calc((var(--row-space) - var(--river-gap)) / 1.49));
+  --tile-w: max(var(--one-bank), var(--two-banks), var(--three-banks), var(--five-banks));
+  --row-size: calc(1.49 * var(--tile-w));
   position: absolute;
-  left: calc(var(--hub) / -2);
-  top: calc(var(--hub) / 2 + var(--edge-gap));
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-.river-row {
-  display: flex;
-  align-items: flex-end;
-  gap: 1px;
+  left: calc(var(--along-hub) / -2);
+  top: calc(var(--outward-hub) / 2 + var(--edge-gap));
+  display: grid;
+  grid-template-rows: repeat(auto-fill, var(--row-size));
+  grid-auto-columns: calc(6.34 * var(--tile-w) + 5 * var(--river-gap));
+  grid-auto-flow: column;
+  gap: var(--river-gap) calc(3 * var(--river-gap));
+  align-content: start;
+  height: var(--row-space);
+  transform: scaleY(var(--projection));
+  transform-origin: top left;
   width: max-content;
-  /* A sideways first discard must keep the upright row pitch. */
-  height: calc(var(--tile-w) * 1.34 + max(1.6px, var(--tile-w) * .15));
 }
-.river .mj-tile {
-  --mj-depth-ratio: .15;
-  background: linear-gradient(108deg, #a99f7e, #dfd4b6 15%, #c6bca0 70%, #a3987b);
-  box-shadow: inset 0 -1px 1px #7e7356, 1px 2px 0 #1227218f, 2px 4px 4px #03171599;
-}
-.river .mj-tile__face {
-  box-shadow: inset 1px 1.5px 1px #fffdf3, inset -1px -1.5px 1px #aaa387;
-  background: linear-gradient(142deg, #fffef1 5%, #f6f2dd 65%, #e5dfc4);
-}
+.river-anchor:is(.seat-1,.seat-3) .river { --projection: 1; }
+.river-row { display: flex; align-items: flex-end; gap: var(--river-gap); height: var(--row-size); width: max-content; }
+.river .mj-tile { --mj-depth-ratio: .15; }
 .river .latest-tile { outline: 2px solid #e7aa48; outline-offset: 0; z-index: 1; }
 .river-anchor.seat-1 .mj-tile__face { inset: 0 0 0 var(--mj-depth); }
 .river-anchor.seat-2 .mj-tile__face { inset: var(--mj-depth) 0 0; }
@@ -188,10 +206,10 @@
 .shade-discards .tsumogiri .mj-tile__face { filter: brightness(.83); }
 .bet-anchor > .stick {
   position: absolute;
-  --stick-height: clamp(6px, calc(var(--hub) * .077), 13px);
-  top: calc(var(--hub) / 2 + var(--edge-gap) - var(--stick-height) - 1px);
-  left: calc(var(--hub) * -.36);
-  width: calc(var(--hub) * .72);
+  --stick-height: clamp(6px, calc(var(--outward-hub) * .055), 13px);
+  top: calc(var(--outward-hub) / 2 - var(--stick-height) + 1px);
+  left: calc(var(--along-hub) * -.23);
+  width: calc(var(--along-hub) * .46);
   height: var(--stick-height);
   background: linear-gradient(#fffdf1 28%, #f7eacb 77%, #b5a57d 78%);
   box-shadow: 0 0 0 1px #6b4026, 0 0 5px #ffc76c90;
@@ -261,7 +279,6 @@
 .seat-text { display: flex; flex-direction: column; gap: 3px; }
 .seat-name { display: flex; gap: 4px; align-items: center; white-space: nowrap; font: 600 clamp(10px, 1.8cqh, 14px)/1.1 var(--serif); }
 .nameplate .wind { width: 1.35em; height: 1.35em; font-size: .8em; border-radius: 2px; }
-.table-score { display: inline; font: 600 clamp(13px, 2.8cqh, 20px)/1.12 'Avenir Next', system-ui, sans-serif; font-variant-numeric: tabular-nums; color: #f6e7c3; }
 .nameplate.current { border-color: #f4d386; box-shadow: 0 0 0 1px #a28348, 0 2px 8px #161b12b3; }
 .nameplate.current::after { content: ''; position: absolute; left: 5px; right: 5px; bottom: -1px; height: 2px; background: #f6dc96; box-shadow: 0 0 6px #e1b86b96; }
 .nameplate.seat-2 { top: clamp(7px, 2.7cqh, 22px); right: clamp(7px, 2cqw, 33px); }
@@ -318,7 +335,6 @@
 .rack .nameplate .portrait { width: 32px; height: 35px; }
 .rack .nameplate.current::after { display: none; }
 .rack .seat-text { flex-direction: row; gap: clamp(5px, .7cqw, 11px); align-items: center; }
-.rack .table-score { font-size: clamp(14px, 1.55cqw, 22px); }
 .rack .seat-name { font-size: clamp(11px, 1.15cqw, 15px); }
 .turn-message, .hand-state {
   display: inline-flex;
@@ -390,12 +406,10 @@
 .stacked-kan { position: relative; display: inline-flex; }
 .stacked-kan > span:last-child { position: absolute; bottom: 100%; left: 0; }
 @container (max-width: 620px) {
-  .ground { --side-room: max(11.5cqw, 20cqh); --far-room: 102px; --hub: clamp(66px, 18cqw, 99px); }
   .rack-anchor.seat-2 { --tile-w: min(5.9cqw, 5.3cqh, 35px); top: calc(60px + var(--tile-w) * 1.32); }
   .nameplate { padding: 2px 6px 2px 2px; gap: 5px; }
   .nameplate .portrait { width: 29px; height: 32px; }
   .seat-name { font-size: 10px; }
-  .table-score { font-size: 14px; }
   .dora { display: grid; grid-template-columns: auto auto; column-gap: 7px; padding: 4px 5px; }
   .board-label { font-size: 10px; align-self: center; grid-row: 1; grid-column: 1; }
   .dora-line { --tile-w: clamp(16px, 4.4cqw, 22px); grid-column: 2; grid-row: 1 / 3; margin: 0; }
@@ -407,43 +421,16 @@
   .hand-state .icon { display: none; }
   .turn-message, .hand-state { font-size: 10px; }
   .rack .seat-text { flex-direction: column; gap: 1px; }
-  .rack .table-score { font-size: 12px; }
   .call-actions { gap: 3px; }
   .call-btn { font-size: 12px; padding: 5px 7px; }
 }
-/* Wide tables have room beside the first eighteen near/far discards.
-   Reserve both banks even when only the first has tiles. */
-@container (min-aspect-ratio: 17/10) {
-  .ground { --across-rows: 3; --across-banks: 2; }
-  .river-anchor.seat-0 .river, .river-anchor.seat-2 .river {
-    display: grid;
-    grid-template-rows: repeat(3, auto);
-    grid-auto-flow: column;
-    gap: 1px 5px;
-  }
-}
 @container (max-height: 375px) and (min-aspect-ratio: 17/10) {
-  .ground {
-    --hub: clamp(51px, 21cqh, 80px);
-    --side-room: 12.5cqw;
-    --far-room: max(41px, 19cqh);
-    --cy: 55cqh;
-    --edge-gap: 5px;
-    --river-w: min(4.5cqw, 10.5cqh, 35px,
-      calc((50cqw - var(--side-room) - var(--hub) / 2 - 7px) / (5 * 1.49)),
-      calc((50cqw + var(--hub) / 2 - var(--side-room) - 12px) / (2 * 6.65)),
-      calc((var(--cy) - var(--far-room) - var(--hub) * .42 - 6px) / (3 * 1.26)),
-      calc((100cqh - var(--cy) - var(--hub) * .42 - 10px) / (3 * 1.26)),
-      calc((var(--cy) - 17cqh + var(--hub) * .42) / 5.6),
-      calc((100cqh - var(--cy) + var(--hub) * .42 - 8px) / 5.6));
-  }
   .rack-anchor.seat-2 { --tile-w: min(4cqw, 8cqh); top: calc(var(--tile-w) * 1.35 + 4px); }
   .rack-anchor.seat-1, .rack-anchor.seat-3 { --tile-w: min(4cqw, 5.8cqh); top: 52%; }
   .rack-anchor.seat-1 { right: 6.2cqw; }
   .rack-anchor.seat-3 { left: 6.2cqw; }
   .nameplate { min-width: 0; gap: 4px; padding: 2px 5px 2px 2px; }
   .nameplate .portrait { width: 22px; height: 25px; }
-  .table-score { font-size: 12px; }
   .seat-name { font-size: 9px; }
   .seat-text { gap: 1px; }
   .nameplate.seat-2 { top: 5px; }
@@ -457,7 +444,6 @@
 @media (orientation: landscape) and (max-height: 550px) {
   .rack { --action-row: 25px; padding: 3px 9px max(4px, env(safe-area-inset-bottom)); gap: 4px; }
   .rack .nameplate .portrait { height: 20px; width: 19px; }
-  .rack .table-score { font-size: 12px; }
   .rack .seat-name, .turn-message, .hand-state { font-size: 10px; }
   .rack .seat-text { flex-direction: row; }
   .call-btn { font-size: 12px; padding: 3px 8px; }
@@ -486,21 +472,7 @@
 @container (min-aspect-ratio: 6/5) and (min-height: 376px) {
   .rack-anchor.seat-1, .rack-anchor.seat-3 { top: 55%; }
 }
-@container (max-aspect-ratio: 6/5) {
-  .ground {
-    --side-room: min(16.6cqw, 113px);
-    --far-room: clamp(106px, 17cqh, 138px);
-    --river-w: min(7.4cqw, 8.5cqh, 54px,
-      calc((50cqw - var(--side-room) - var(--hub) / 2 - 8px) / (3 * 1.56)),
-      calc((50cqw + var(--hub) / 2 - var(--side-room) - 10px) / 6.65),
-      calc((var(--cy) - var(--far-room) - var(--hub) * .42 - 11px) / (5 * 1.28)),
-      calc((100cqh - var(--cy) - var(--hub) * .42 - 13px) / (5 * 1.28)),
-      calc((var(--cy) - var(--far-room) + var(--hub) * .42 - 10px) / (2 * 5.64)),
-      calc((100cqh - var(--cy) + var(--hub) * .42 - 19px) / (2 * 5.64)));
-  }
-  .river-anchor.seat-1 .river, .river-anchor.seat-3 .river {
-    display: grid; grid-template-rows: repeat(3, auto); grid-auto-flow: column; gap: 1px 5px;
-  }
+@container (max-aspect-ratio: 7/5) {
   .rack-anchor.seat-2 { top: calc(clamp(53px, 9.5cqh, 82px) + var(--tile-w) * 1.32); }
   .rack-anchor.seat-1, .rack-anchor.seat-3 { --tile-w: min(4.8cqw, 6.1cqh, 35px); }
   .rack-anchor.seat-1 { right: min(8.8cqw, 70px); --rotation: -90deg; }
@@ -534,7 +506,13 @@
   padding: 0;
   cursor: pointer;
 }
-.dora-name { color: #fff1c8; margin-inline-start: .25em; letter-spacing: normal; }
+.dora-slot {
+  flex: 0 0 var(--tile-w);
+  height: calc(var(--tile-w) * 1.34);
+  border: 1px solid #b29c6542;
+  border-radius: 2px;
+  background: linear-gradient(150deg, #514939, #393c32);
+}
 .dora-inspect .icon { width: .85em; height: .85em; }
 .dora-inspect::after { content: ''; position: absolute; inset: 0; }
 .dora:has(.dora-inspect:focus-visible) { outline: 2px solid #ffe297; outline-offset: 2px; }
@@ -567,30 +545,6 @@
 /* On a phone, look down on the table. Reserve the side margins for exposed
    sets and use the long dimension of the felt for overflow discard rows. */
 @container (max-width: 620px) and (max-aspect-ratio: 6/5) {
-  .ground {
-    --hub: clamp(42px, 12cqw, 64px);
-    --side-room: 8cqw;
-    --far-room: clamp(69px, 13cqh, 85px);
-    --edge-gap: 4px;
-    --cy: 56cqh;
-    --river-w: min(7.1cqw, 32px,
-      calc((50cqw - var(--side-room) - var(--hub) / 2 - 9px) / 4.47),
-      calc((var(--cy) - var(--far-room) - var(--hub) / 2 - 10px) / 5.7),
-      calc((100cqh - var(--cy) - var(--hub) / 2 - 10px) / 5.7),
-      calc((var(--cy) - var(--far-room) + var(--hub) / 2 - 16px) / 8.65),
-      calc((100cqh - var(--cy) + var(--hub) / 2 - 16px) / 8.65));
-    transform: none;
-  }
-  .river-row:nth-child(n+4) {
-    --tile-w: min(var(--river-w),
-      calc((var(--cy) - 95px - var(--hub) / 2 - 10px - var(--river-w) * 4.47) / 2.98),
-      calc((100cqh - var(--cy) - var(--hub) / 2 - 10px - var(--river-w) * 4.47) / 2.98));
-  }
-  :is(.river-anchor.seat-1, .river-anchor.seat-3) .river-row:nth-child(n+4) {
-    --tile-w: min(var(--river-w),
-      calc((var(--cy) - var(--far-room) + var(--hub) / 2 - 16px - var(--river-w) * 6.34) / 6.34),
-      calc((100cqh - var(--cy) + var(--hub) / 2 - 16px - var(--river-w) * 6.34) / 6.34));
-  }
   .rack-anchor.seat-2 { top: calc(51px + var(--tile-w)); --tile-w: min(6.6cqw, 28px); }
   .rack-anchor.seat-1, .rack-anchor.seat-3 { top: 55%; --tile-w: min(6.5cqw, 28px); }
   .rack-anchor.seat-1 { right: 4.5cqw; --rotation: -90deg; }
@@ -598,24 +552,10 @@
   .opponent-hand { transform: translate(-50%, -50%) rotateX(24deg) rotateZ(var(--rotation)); }
 }
 @container (max-height: 375px) and (min-aspect-ratio: 17/10) {
-  .ground {
-    --hub: clamp(42px, 17cqh, 62px);
-    --cy: 56cqh;
-    --river-w: min(4.5cqw, 11cqh, 34px,
-      calc((50cqw + var(--hub) / 2 - 11.5cqw - 15px) / 12.8),
-      calc((var(--cy) - 17cqh - var(--hub) * .42 - 10px) / 3.14),
-      calc((100cqh - var(--cy) - var(--hub) * .42 - 12px) / 3.14),
-      calc((100cqh - var(--cy) + var(--hub) * .42 - 10px) / 5.6));
-  }
-  :is(.river-anchor.seat-0, .river-anchor.seat-2) .river-row:nth-child(3n) {
-    --tile-w: min(var(--river-w),
-      calc((var(--cy) - 17cqh - var(--hub) * .42 - 10px - var(--river-w) * 2.52) / 1.26),
-      calc((100cqh - var(--cy) - var(--hub) * .42 - 12px - var(--river-w) * 2.52) / 1.26));
-  }
-  .rack-anchor.seat-1, .rack-anchor.seat-3 { --tile-w: min(3.4cqw, 7cqh); }
+  .rack-anchor.seat-1, .rack-anchor.seat-3 { --tile-w: min(3.4cqw, 7.4cqh); }
   .rack-anchor.seat-1 { right: 5.8cqh; --rotation: -90deg; }
   .rack-anchor.seat-3 { left: 5.8cqh; --rotation: 90deg; }
-  .dora, .nameplate.seat-3 { left: 19cqh; }
+  .dora { left: 11cqh; }
   .nameplate.seat-1, .nameplate.seat-2 { right: 19cqh; }
   .opponent-hand { transform: translate(-50%, -50%) rotateX(28deg) rotateZ(var(--rotation)); }
 }
@@ -627,35 +567,29 @@
   .nameplate.seat-2 .seat-declaration { position: static; order: -1; transform: none; padding: 3px 4px; }
   .nameplate.seat-2:has(.seat-declaration) .portrait { display: none; }
 }
-/* In shorter portrait tables, the last twelve side discards have only a
-   corner left. Three tiles per line use its width without shrinking to dots. */
-@container (max-width: 620px) and (max-height: 540px) and (max-aspect-ratio: 6/5) {
-  :is(.river-anchor.seat-1, .river-anchor.seat-3) .river {
-    --corner-w: min(var(--river-w),
-      calc((50cqw - var(--side-room) - var(--hub) / 2 - 10px) / 5.96),
-      calc((var(--cy) - var(--far-room) + var(--hub) / 2 - 25px - var(--river-w) * 6.34) / 3.34),
-      calc((100cqh - var(--cy) + var(--hub) / 2 - 16px - var(--river-w) * 6.34) / 3.34));
-  }
-  :is(.river-anchor.seat-1, .river-anchor.seat-3) .river-row:nth-child(n+4) {
-    --tile-w: var(--corner-w);
-    position: absolute;
-    left: calc(var(--river-w) * 6.34 + 10px);
-    top: 0;
-    display: flex;
-    flex-wrap: wrap;
-    width: calc(var(--tile-w) * 3.34 + 2.5px);
-    align-content: flex-start;
-    align-items: flex-start;
-    height: auto;
-  }
-  :is(.river-anchor.seat-1, .river-anchor.seat-3) .river-row:nth-child(5) { top: calc(var(--corner-w) * 2.98 + 2px); }
+@container (max-aspect-ratio: 7/5) {
+  .ground { --side-room: min(14.5cqw, 112px); --far-room: calc(min(9.5cqh, 82px) + min(5.15cqw, 6.3cqh, 53px) * 1.9 + 5px); }
+}
+@container (max-width: 620px) and (max-aspect-ratio: 6/5) {
+  .ground { --hub-height: clamp(51px, 10cqh, 75px); --side-room: 10.9cqw; --far-room: calc(53px + min(6.6cqw, 28px) * 1.44); --near-room: 5px; }
+}
+@container (max-height: 375px) and (min-aspect-ratio: 17/10) {
+  .ground { --hub-width: clamp(132px, 21cqw, 172px); --hub-height: clamp(50px, 21cqh, 58px); --side-room: 14cqh; --far-room: 17cqh; --near-room: 17px; --edge-gap: 4px; }
 }
 
-@container (max-width: 620px) and (max-aspect-ratio: 6/5) {
-  .nameplate:is(.seat-1,.seat-3) .portrait { display: none; }
-  .nameplate:is(.seat-1,.seat-3) { min-width: 0; padding-inline: 5px; }
+@container (max-width: 750px) {
+  .center-seat .table-score { font-size: 10px; }
 }
-@container (max-width: 620px) and (max-height: 375px) and (min-aspect-ratio: 17/10) {
+
+@container (max-width: 1240px) {
+  .nameplate:is(.seat-1,.seat-3) { bottom: 4px; min-width: 0; padding: 2px 4px; }
   .nameplate:is(.seat-1,.seat-3) .portrait { display: none; }
-  .nameplate:is(.seat-1,.seat-3) { min-width: 0; padding-inline: 5px; }
+  .nameplate.seat-1 { right: 3px; }
+  .nameplate.seat-3 { left: 3px; }
+}
+@container (max-height: 375px) and (min-aspect-ratio: 17/10) {
+  .rack-anchor.seat-2 { --tile-w: min(2.95cqw, 8cqh); top: calc(var(--tile-w) * 1.1 + 2px); }
+  .nameplate:is(.seat-1,.seat-3) { padding: 1px 3px; bottom: 1px; }
+  .nameplate.seat-1 { right: 14cqh; }
+  .nameplate.seat-3 { left: 14cqh; }
 }

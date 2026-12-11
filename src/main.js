@@ -3,8 +3,9 @@ import './board.css';
 import './dialogs.css';
 import './foyer.css';
 import './match-shell.css';
+import './decisions.css';
 import { mountScoreShow, stopScoreShow, yakuCues } from './win-show.js';
-import { clearEffects, playTableEvent, installInspection } from './table-effects.js';
+import { clearEffects, discardOrigin, playTableEvent, installInspection } from './table-effects.js';
 import { menuTitles, menuHTML, railHTML, updateRail } from './match-menu.js';
 import { callChoices } from './call-controls.js';
 import { selectionHTML, titleHTML, ruleSummary } from './foyer.js';
@@ -75,6 +76,7 @@ let selected = null;
 let announcedSeats = 0;
 let drawSettled = false;
 let riichi = false;
+let callPicker = null;
 let lastDiscard = null;
 let riverSeat = 0;
 let introTimer;
@@ -177,6 +179,7 @@ function renderRack() {
     const { manual, automatic } = callChoices(state, prefs);
     $('#rack').innerHTML = rackHTML({ ...state, actions: manual }, {
       automatic,
+      picker: callPicker,
       riichi,
       selected,
       confirm: prefs.confirm,
@@ -190,6 +193,9 @@ function renderTable() {
   $('.table-type').textContent = lengths[rules.length];
   $('#felt').classList.toggle('shade-discards', prefs.shadeDiscards);
   $('#felt').innerHTML = feltHTML(state, lastDiscard, announcedSeats, drawSettled);
+  if (state.event.type === 'draw' && state.event.player !== 0) {
+    $(`.rack-anchor.seat-${state.event.player} .concealed`)?.classList.add('draw-pending');
+  }
   renderRack();
   if (['journal', 'rivers', 'dora'].includes(dialogName) && $('#dialog').open) {
     const focused = document.activeElement?.dataset;
@@ -333,6 +339,7 @@ function receive(next) {
     }
     selected = null;
     riichi = false;
+    callPicker = null;
     announcedSeats = 0;
     drawSettled = false;
     reportEvent(next, restoring);
@@ -346,8 +353,13 @@ function receive(next) {
             .filter((v, i, a) => a.indexOf(v) === i)
             .join('、');
   }
-  renderTable();
-  if (fresh && !wasRestored && !leaving) playTableEvent(next);
+  const liveEvent = fresh && !wasRestored && !leaving;
+  const origin = liveEvent ? discardOrigin(next) : null;
+  // Accepting an action republishes the same event with an empty action list.
+  // Update its controls without interrupting a discard already in flight.
+  if (fresh) renderTable();
+  else renderRack();
+  if (liveEvent) playTableEvent(next, origin, speedMs[prefs.speed]);
   if (fresh && next.phase !== 'playing') {
     if (next.phase === 'finished') store.write('final', next);
     if (!leaving) {
@@ -426,6 +438,7 @@ async function start(resume) {
 function changePref(key) {
   if (!(key in prefs) || typeof prefs[key] !== 'boolean') return;
   prefs[key] = !prefs[key];
+  callPicker = null;
   store.write('prefs', prefs);
   selected = null;
   updateMute();
@@ -470,6 +483,11 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && !$('#dialog').open && document.body.dataset.screen === 'select') {
     e.preventDefault();
     void leaveTable();
+    return;
+  }
+  if (e.key === 'Escape' && !$('#dialog').open && $('#rack [data-call-picker=""]')) {
+    e.preventDefault();
+    $('#rack [data-call-picker=""]').click();
     return;
   }
   if (e.key === 'Escape' && !$('#dialog').open && document.body.classList.contains('table-expanded')) {
@@ -524,7 +542,8 @@ for (const type of ['pointerup', 'pointercancel']) {
 }
 function inspectSeat(target) {
   riverSeat = Number(target.dataset.inspectSeat ?? target.dataset.riverOwner);
-  showDialog('rivers', undefined, $(`[data-river-owner="${riverSeat}"]`));
+  const source = target.matches('button') ? target : $(`.center-seat[data-river-owner="${riverSeat}"]`);
+  showDialog('rivers', undefined, source);
 }
 
 document.addEventListener('click', (e) => {
@@ -536,6 +555,14 @@ document.addEventListener('click', (e) => {
   if (b === heldButton) {
     heldButton = null;
     previewDiscard(b);
+    return;
+  }
+  if ('callPicker' in b.dataset) {
+    const previous = callPicker;
+    callPicker = b.dataset.callPicker || null;
+    renderRack();
+    const focus = callPicker ? '.call-btn.variant' : `[data-call-picker="${previous}"]`;
+    $('#rack').querySelector(focus)?.focus({ preventScroll: true });
     return;
   }
   if (b.dataset.action) {
@@ -617,8 +644,9 @@ $('#dialog').addEventListener('close', () => {
   syncMusic();
   // Safari does not always focus a button clicked with a pointer.
   const owner = dialogOpener?.dataset.riverOwner;
+  const seatControl = dialogOpener?.classList.contains('center-seat') ? '.center-seat' : '.nameplate';
   const source = dialogOpener?.dataset.cmd === 'dora' ? $('.dora-inspect')
-    : owner != null ? $(`[data-river-owner="${owner}"]`) : dialogOpener;
+    : owner != null ? $(`${seatControl}[data-river-owner="${owner}"]`) : dialogOpener;
   dialogOpener = null;
   if (pendingSheet && !leaving && state && state.phase !== 'playing') {
     showDialog(state.phase === 'finished' ? 'final' : 'result', undefined, source, false);

@@ -64,7 +64,7 @@ function payments(s) {
   }
   return `<section class="score-pay"><div class="score-pay-title"><h4>点棒移動</h4>${extras.length ? '<span>' + extras.join('　') + '</span>' : ''}</div><div class="deltas">${s.players.map((p) => {
     const d = s.result.deltas[p.id];
-    return `<div class="delta"><span>${escape(p.wind)} · ${escape(p.name)}</span><strong class="${d > 0 ? 'gain' : d < 0 ? 'loss' : ''}">${signed(d)}</strong><small>${format(p.score + d)} 点</small></div>`;
+    return `<div class="delta" data-seat="${p.id}"><span><b>${escape(p.wind)}</b> ${escape(p.name)}</span><strong class="${d > 0 ? 'gain' : d < 0 ? 'loss' : ''}">${signed(d)}</strong><small>${format(p.score + d)} 点</small></div>`;
   }).join('')}</div></section>`;
 }
 

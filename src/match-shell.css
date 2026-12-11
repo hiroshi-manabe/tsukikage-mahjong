@@ -335,3 +335,6 @@ body.table-expanded #game-rail .rail-name img {
     padding-inline: 6px;
   }
 }
+#match-screen, body[data-screen="table"] dialog {
+  touch-action: manipulation;
+}

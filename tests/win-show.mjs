@@ -147,7 +147,16 @@ async function verify(browser, engine) {
   assert.match(await page.locator('.score-pay-title').innerText(), /本場 300点.*供託 1,000点/);
   assert.equal(await page.locator('.win-hand .mj-tile').count(), 14);
   assert.equal(await page.locator('.yaku-lines dt').count(), 4);
-  assert.equal(await page.locator('.delta').count(), 4);
+  const deltas = page.locator('.delta');
+  assert.deepEqual(await deltas.locator('strong').allTextContents(), ['0', '+9,000', '-8,000', '0']);
+  assert.deepEqual(await deltas.locator('small').allTextContents(), ['25,000 点', '33,000 点', '17,000 点', '25,000 点']);
+  const positions = await deltas.evaluateAll(rows => rows.map(row => {
+    const rect = row.getBoundingClientRect();
+    return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+  }));
+  const [self, right, across, left] = positions;
+  assert(across.y < left.y && left.y === right.y && right.y < self.y);
+  assert(left.x < self.x && self.x === across.x && across.x < right.x);
   await replay.click();
   await expected('[data-ink]', '立直');
   // Consecutive rons replace content in the same open dialog, cancelling the previous voice.

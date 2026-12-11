@@ -33,6 +33,7 @@ async function checkRivers() {
       const discards = player.discards.map((discard, i) => ({ ...discard, i })).filter(d => !d.called);
       const nodes = felt.querySelectorAll('.river-anchor.seat-' + player.id + ' .mj-tile');
       if (nodes.length !== discards.length) throw Error('Visible discard count changed');
+      let uprightSize;
       nodes.forEach((tile, i) => {
         const d = discards[i];
         if (tile.dataset.face !== d.tile) throw Error('Discard order changed');
@@ -42,6 +43,11 @@ async function checkRivers() {
         if (!rect.width || rect.left < board.left - 1 || rect.top < board.top - 1
           || rect.right > board.right + 1 || rect.bottom > board.bottom + 1)
           throw Error('Seat/discard ' + key + ' lies outside the table');
+        if (!tile.classList.contains('mj-tile--sideways')) {
+          if (uprightSize && (Math.abs(rect.width - uprightSize.width) > .03 || Math.abs(rect.height - uprightSize.height) > .03))
+            throw Error('Seat/discard ' + key + ' has a different tile size in its continuation bank');
+          uprightSize = rect;
+        }
         const coordinates = [rect.left, rect.top, rect.width, rect.height];
         if (previous.has(key)) {
           const before = previous.get(key);

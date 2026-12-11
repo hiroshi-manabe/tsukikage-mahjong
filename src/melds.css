@@ -15,12 +15,12 @@
 .meld-piece {
   --length: calc(var(--meld-width) * 1.34);
   --thickness: calc(var(--meld-width) * var(--tile-thickness));
-  --sole: #bc823b;
-  --backing: #deb16a;
-  --seam: #a47f4b;
-  --body: #d9d1b6;
-  --rim: #f0ead3;
-  --profile: var(--sole) 0%, var(--backing) 27%, var(--seam) 30%, var(--body) 33%, var(--rim) 95%, #cbc2a7 100%;
+  --sole: #976631;
+  --backing: #d5a059;
+  --seam: #a5814b;
+  --body: #d1c7ad;
+  --rim: #f6f0dc;
+  --profile: var(--sole), var(--backing) 15% 27%, var(--seam) 30%, var(--body) 33%, var(--rim) 93%, #e4dbc7;
   display: block;
   flex: none;
   position: relative;
@@ -28,7 +28,8 @@
   height: var(--length);
   transform-style: preserve-3d;
   border-radius: calc(var(--meld-width) * .075);
-  box-shadow: 0 1px 3px #06191380;
+  box-shadow: var(--light-x, 1px) var(--light-y, 1px) 1px #061913ab,
+    calc(2 * var(--light-x, 1px)) calc(2 * var(--light-y, 1px)) 3px #06191352;
 }
 .meld-piece.face-down {
   --profile: #c8c0a4 0%, #ede7d0 57%, #d8cdb0 68%, var(--seam) 71%, var(--backing) 75%, #dca047 100%;
@@ -71,6 +72,10 @@
 }
 .meld-end.left { left: 0; }
 .meld-end.right { left: 100%; }
+/* The two end caps turn toward different sides of the lamp after rotation. */
+.seat-1 .meld-end.left, .seat-3 .meld-end.right {
+  background: linear-gradient(#65553822, #65553822), linear-gradient(90deg, var(--profile));
+}
 
 .laid-hand { --meld-width: var(--tile-w); }
 .rack-pieces .laid-hand {

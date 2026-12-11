@@ -20,7 +20,7 @@ async function mount() {
   ];
   window.showTable = (discards, openSeat, remaining = discards < 6 ? 69 : 7) => {
     const players = ['あなた', '紅狐', '白鶴', '夜梟'].map((name, id) => ({
-      id, name, wind: '東南西北'[id], score: 25000, riichi: id !== openSeat,
+      id, name, wind: '東南西北'[id], score: [25400, -11800, -22200, 108600][id], riichi: id !== openSeat,
       concealedCount: id === openSeat ? 1 : 14,
       melds: id === openSeat ? sets.map(m => ({ ...m, from: (id + 2) % 4 })) : [],
       discards: Array.from({ length: discards }, (_, i) => ({
@@ -64,6 +64,11 @@ function checkGeometry() {
     'rivers clear the centre console and badges': !collide(rivers, controls),
     'opponents and discards are distinct': !collide(rivers, players),
     'each seat has a visible score': nodes('.table-score').length === 4 && collect('.table-score').length === 4,
+    'all score and wind labels fit the center console': collect('.center-seat .table-score,.center-seat .wind,.round-display')
+      .every(rect => inside(rect, bounds(document.querySelector('.compass')))),
+    'score buttons clear the round and one another': nodes('.center-seat').every((button, i, buttons) =>
+      !overlap(bounds(button), bounds(document.querySelector('.round-display'))) &&
+      buttons.slice(i + 1).every(other => !overlap(bounds(button), bounds(other)))),
     'opponents reveal only public melds': !document.querySelector('.concealed [data-face],.concealed svg'),
     'every revealed dora fits in its panel': collect('.dora-line .mj-tile').every(face => inside(face, bounds(document.querySelector('.dora')))),
   };
@@ -102,11 +107,11 @@ try {
             const openTile = await page.locator('.rack-anchor.seat-1 .meld-piece:not(.sideways) .mj-tile').first().boundingBox();
             const minimum = { 390: [27, 16], 320: [17, 13], 844: [22, 12], 568: [15, 9] }[width];
             assert(riverTile.width >= minimum[0] && Math.min(openTile.width, openTile.height) >= minimum[1],
-              name + ' ' + width + 'px: river and meld face details need room to remain legible');
+              `${name} ${width}px: river ${riverTile.width.toFixed(1)}px and meld ${Math.min(openTile.width, openTile.height).toFixed(1)}px`);
           }
           assert.equal(await page.locator('.round-display strong').innerText(), count === 2 ? '69' : '7');
           assert.deepEqual(await page.locator('.dora-line [data-face]').evaluateAll(nodes => nodes.map(n => n.dataset.face)),
-            count === 2 ? ['z6'] : ['z5', 'm1', 'p6', 's5', 's5']);
+            count === 2 ? ['z5'] : ['z7', 'm9', 'p0', 's4', 's4']);
         }
       }
       console.log(name + ' passed upright, called, stacked and four-row table layouts at ' + sizes.length + ' viewport sizes');

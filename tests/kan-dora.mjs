@@ -39,7 +39,8 @@ export async function fourKans(page, url) {
   for (let count = 0; count <= 4; count++) {
     const shown = page.locator('.dora-line [data-face]');
     await shown.nth(count).waitFor();
-    assert.deepEqual(await faces(shown), bonuses.slice(0, count + 1));
+    assert.deepEqual(await faces(shown), indicators.slice(0, count + 1));
+    assert.equal(await page.locator('.dora-line .dora-slot').count(), 4 - count);
     await page.locator('.dora-inspect').click();
     const rows = page.locator('.dora-guide tbody tr');
     assert.equal(await rows.count(), count + 1);
@@ -49,10 +50,22 @@ export async function fourKans(page, url) {
     }
     await page.locator('dialog [data-cmd="close"]').click();
     if (count === 4) break;
-    const buttons = page.locator('.call-btn[data-action]').filter({ hasText: 'カン' });
-    await buttons.first().waitFor();
-    const kan = await buttons.count() === 1 ? buttons : buttons.filter({ has: page.locator('[data-face="' + kans[count] + '"]') });
-    await kan.click();
+    const picker = page.locator('[data-call-picker="kan"]');
+    if (await picker.count()) {
+      const hand = page.locator('#rack .hand');
+      const before = await hand.boundingBox();
+      await picker.click();
+      assert.deepEqual(await hand.boundingBox(), before, 'Opening the call picker moved the hand');
+      if (count === 0) {
+        assert((await page.locator('.call-btn.variant').count()) > 1);
+        await page.getByRole('button', { name: '戻る', exact: true }).click();
+        assert.equal(await page.locator('.call-btn.variant').count(), 0);
+        await picker.click();
+      }
+      await page.locator('.call-btn.variant').filter({ has: page.locator('[data-face="' + kans[count] + '"]') }).click();
+    } else {
+      await page.getByRole('button', { name: 'カン', exact: true }).click();
+    }
   }
   await page.locator('.call-btn').filter({ hasText: 'ツモ' }).click();
   const scored = page.locator('.score-dora .score-indicators');
