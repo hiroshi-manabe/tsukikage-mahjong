@@ -4,10 +4,15 @@ import { chromium, devices, firefox, webkit } from 'playwright';
 import { createServer } from 'vite';
 
 const engines = { chromium, firefox, webkit };
+const compactSizes = [
+  [375, 496], [375, 500], [375, 515], [375, 548], [375, 600],
+  [320, 480], [412, 550], [414, 414], [507, 620], [621, 720],
+];
 const sizes = [
+  ...compactSizes,
   [820, 1021], [1021, 820], [820, 1180], [1180, 820], [507, 1021], [1366, 1024],
   [1440, 900], [1280, 720], [900, 780], [768, 1024], [820, 1012],
-  [390, 844], [320, 568], [844, 390], [568, 320],
+  [390, 844], [320, 568], [844, 390], [568, 320], [568, 430], [667, 500],
 ];
 
 async function mount() {
@@ -22,7 +27,7 @@ async function mount() {
     { tiles: ['s4', 's4', 's4', 's4'], concealed: true },
     { tiles: ['z1', 'z1', 'z1', 'z1'], calledIndex: 1 },
   ];
-  window.showTable = (discards, openSeat, remaining = discards < 6 ? 69 : 7) => {
+  window.showTable = (discards, openSeat, remaining = discards < 6 ? 69 : 7, scene = 'playing') => {
     const players = ['あなた', '紅狐', '白鶴', '夜梟'].map((name, id) => ({
       id, name, wind: '東南西北'[id], score: [25400, -11800, -22200, 108600][id], riichi: id !== openSeat,
       concealedCount: id === openSeat ? 1 : 14,
@@ -33,18 +38,52 @@ async function mount() {
         riichi: id !== openSeat && i === (id === 0 && discards > 2 ? 2 : 1),
       })),
     }));
+    if (scene !== 'playing') {
+      const caller = players[openSeat];
+      caller.concealedCount = 10;
+      caller.melds = scene === 'kan' ? [{ ...sets[0], from: (openSeat + 2) % 4 }]
+        : [{ kind: 'pon', tiles: ['z7', 'z7', 'z7'], calledIndex: 1, from: (openSeat + 2) % 4 }];
+    }
     const hand = sample.slice(0, openSeat === 0 ? 1 : 13);
     const state = {
       hand, players, turn: 1, roundWind: '東', handNumber: 1, remaining,
       dora: discards < 6 ? ['z5'] : ['z7', 'm9', 'p0', 's4', 's4'], honba: 1, riichiSticks: 2, drawn: 'z1', phase: 'playing',
       actions: hand.map((tile, i) => ({ tile, type: 'discard', id: 'discard-' + i })),
     };
-    document.querySelector('#felt').innerHTML = feltHTML(state, { player: 2 });
-    document.querySelector('#rack').innerHTML = rackHTML(state, { showHints: false });
+    // The reported hand had an early red-dragon pon on the left and all four
+    // scores concentrated around the centre. Keep that sparse position for
+    // both the discard prompt and the decision shelf.
+    if (['pon', 'call', 'picker'].includes(scene)) {
+      for (const player of players) {
+        player.wind = '南西北東'[player.id];
+        player.score = [7000, 18300, 20000, 54700][player.id];
+        player.riichi = false;
+        player.discards = player.discards.slice(0, [2, 2, 1, 3][player.id])
+          .map(d => ({ ...d, called: false, riichi: false }));
+      }
+      state.riichiSticks = 0;
+      state.handNumber = 3;
+      state.turn = 0;
+      state.shanten = 2;
+    }
+    const settled = scene === 'draw';
+    if (settled) {
+      state.phase = 'result';
+      state.result = { title: '流局', deltas: [-1500, 1500, -1500, 1500],
+        revealed: [1, 3].map(id => ({ id, hand: sample.slice(0, players[id].concealedCount) })) };
+    }
+    if (scene === 'call' || scene === 'picker') {
+      state.actions = [{ type: 'ron', id: 'ron', label: 'ロン' },
+        ...[['m1', 'm2', 'm3'], ['m2', 'm3', 'm4']].map((tiles, i) => ({ type: 'chi', id: 'chi-' + i, label: 'チー', tiles })),
+        { type: 'pass', id: 'pass', label: '見送り' }];
+    }
+    document.querySelector('#felt').innerHTML = feltHTML(state, { player: 2 }, settled ? 4 : 0, settled);
+    document.querySelector('#rack').innerHTML = rackHTML(state, { showHints: state.shanten === 2, picker: scene === 'picker' ? 'chi' : null,
+      announced: settled ? 4 : 0, drawSettled: settled });
   };
 }
 
-function checkGeometry() {
+function checkGeometry(compact = false) {
   const bounds = el => el.getBoundingClientRect();
   const nodes = selector => [...document.querySelectorAll(selector)];
   const inside = (a, b) => a.left >= b.left - 1 && a.right <= b.right + 1 && a.top >= b.top - 1 && a.bottom <= b.bottom + 1;
@@ -53,9 +92,13 @@ function checkGeometry() {
   const collect = selector => nodes(selector).map(bounds).filter(b => b.width);
   const felt = bounds(document.querySelector('#felt'));
   const playerTiles = collect('.hand .mj-tile,.own-melds .mj-tile');
-  const players = collect('.opponent-hand i,.opponent-hand .meld .mj-tile');
+  // Standing tiles are projected solids. Measure their painted sides, and
+  // measure the face of each tile once a hand is laid down or called.
+  const rackParts = 'i,.mj-tile:not(.mj-tile--back)';
+  const racks = nodes('.opponent-hand').map(rack => [...rack.querySelectorAll(rackParts)].map(bounds).filter(b => b.width));
+  const players = racks.flat();
   const rivers = collect('.river .mj-tile');
-  const controls = collect('#felt .nameplate,.dora,.compass');
+  const controls = collect(compact ? '#felt .nameplate,#felt .riichi-pin,#felt .seat-declaration,.dora,.compass' : '#felt .nameplate,.dora,.compass');
   const collide = (a, b) => a.some(first => b.some(second => overlap(first, second)));
   const viewport = { left: 0, right: innerWidth, top: 0, bottom: innerHeight };
   const handFaces = collect('.hand .mj-tile');
@@ -73,10 +116,17 @@ function checkGeometry() {
     'score buttons clear the round and one another': nodes('.center-seat').every((button, i, buttons) =>
       !overlap(bounds(button), bounds(document.querySelector('.round-display'))) &&
       buttons.slice(i + 1).every(other => !overlap(bounds(button), bounds(other)))),
-    'opponents reveal only public melds': !document.querySelector('.concealed [data-face],.concealed svg'),
+    'standing hands conceal their faces': !document.querySelector('.concealed:not(.laid-hand) [data-face],.concealed:not(.laid-hand) svg'),
     'every dora indicator and reserved slot fits in its panel': collect('.dora-line > *')
       .every(slot => inside(slot, bounds(document.querySelector('.dora')))),
   };
+  if (compact) {
+    check['controls fit on the felt'] = controls.every(rect => inside(rect, felt));
+    const ownDeclaration = collect('#rack .seat-declaration');
+    check['the player’s draw declaration clears their hand and result button'] = ownDeclaration.every(rect => inside(rect, viewport))
+      && !collide(ownDeclaration, [...playerTiles, ...collect('#rack .call-btn')]);
+    check['the opposing racks clear one another'] = racks.every((rack, i) => !racks.slice(i + 1).some(other => collide(rack, other)));
+  }
   const seats = nodes('.river');
   check['all four seats have discards to compare'] = new Set(seats.map(river => river.dataset.inspectSeat)).size === 4
     && seats.every(river => river.querySelector('.mj-tile:not(.mj-tile--sideways)'));
@@ -123,6 +173,67 @@ async function resizeTable(page, width, height) {
   await page.waitForFunction(h => Math.abs(document.querySelector('#table').getBoundingClientRect().height - h) < 1, height);
 }
 
+async function checkSingleKans(page, label, compact) {
+  // With only one set the remaining upright tiles keep the rack nearly full
+  // length. A stacked kan reaches further toward the felt than an upright pon.
+  for (const seat of [1, 2, 3]) {
+    await page.evaluate(id => window.showTable(23, id, 8, 'kan'), seat);
+    assert.deepEqual(await page.evaluate(checkGeometry, compact), [], label + ' / single added kan at ' + seat);
+  }
+}
+
+async function checkShortPortrait(page, name, width, height) {
+  let rackHeight;
+  for (const scene of ['pon', 'call', 'picker', 'draw']) {
+    await page.evaluate(scene => window.showTable(scene === 'draw' ? 18 : 3, 3, 61, scene), scene);
+    const label = name + ' ' + width + '×' + height + ' / ' + scene;
+    assert.deepEqual(await page.evaluate(checkGeometry, true), [], label);
+    if (scene === 'draw') {
+      assert.equal(await page.locator('.seat-declaration:visible').count(), 4, label + ' shows each player’s declaration');
+      assert.equal(await page.locator('.opponent-hand.seat-3 .laid-hand [data-face]:visible').count(), 10, label);
+      continue;
+    }
+    const rack = await page.locator('#rack').boundingBox();
+    rackHeight ??= rack.height;
+    assert(Math.abs(rack.height - rackHeight) < .1, label + ' keeps the same felt height during a decision');
+    if (scene === 'pon') {
+      assert.equal(await page.locator('.opponent-hand.seat-3 .meld [data-face="z7"]').count(), 3, label);
+      assert.match(await page.locator('.hand-state:visible').innerText(), /2 向聴/, label);
+      if (width === 375 && [500, 515].includes(height)) {
+        const face = await page.locator('.river-anchor.seat-0 .mj-tile__face').first().boundingBox();
+        assert(face.width >= 17.5, label + ' has a readable discard face (' + face.width + 'px)');
+      }
+      const hand = await page.locator('.hand').boundingBox();
+      if (width <= 620) assert(rack.height - hand.height <= 60, label + ' leaves at most one control row above the hand');
+    } else {
+      const buttons = page.locator('.call-actions button');
+      assert.equal(await buttons.count(), 3, label);
+      for (const button of await buttons.all()) {
+        const tappable = await button.evaluate((el, minWidth) => {
+          const r = el.getBoundingClientRect();
+          return r.width >= minWidth && r.height >= 44 &&
+            el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+        }, width <= 620 ? 44 : 24);
+        assert(tappable, label + ' can tap ' + await button.innerText());
+      }
+    }
+  }
+}
+
+async function checkPhoneToolbarResize(browser, url) {
+  const page = await browser.newPage(devices['iPhone SE (3rd gen)']);
+  try {
+    await openTable(page, url);
+    await page.evaluate(() => window.showTable(3, 3, 61, 'pon'));
+    // The address bar and browser controls change height during the same hand.
+    for (const height of [515, 600, 500, 667]) {
+      await resizeTable(page, 375, height);
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      assert.deepEqual(await page.evaluate(checkGeometry, true), [], 'iPhone SE WebKit 2× height ' + height);
+    }
+  } finally { await page.close(); }
+}
+
 async function checkIPadRotation(browser, url) {
   const page = await browser.newPage({ ...devices['iPad Pro 11'], viewport: { width: 820, height: 1021 } });
   try {
@@ -146,17 +257,23 @@ try {
       const page = await browser.newPage();
       const url = server.resolvedUrls.local[0];
       await openTable(page, url);
-      if (name.trim() === 'webkit') await checkIPadRotation(browser, url);
+      if (name.trim() === 'webkit') {
+        await checkIPadRotation(browser, url);
+        await checkPhoneToolbarResize(browser, url);
+      }
       for (const remaining of [70, 35, 34, 1, 0]) {
         await page.evaluate(n => window.showTable(2, -1, n), remaining);
         assert.equal(await page.locator('.round-display strong').innerText(), String(remaining));
       }
       for (const [width, height] of sizes) {
         await resizeTable(page, width, height);
+        const compact = compactSizes.some(([w, h]) => width === w && height === h);
+        if (compact || height <= 390) await checkSingleKans(page, name + ' ' + width + '×' + height, compact);
+        if (compact) await checkShortPortrait(page, name, width, height);
         for (const [count, openSeat] of [[2, -1], [23, 0], [23, 1], [23, 2], [23, 3], [30, -1]]) {
           await page.evaluate(([n, seat]) => window.showTable(n, seat), [count, openSeat]);
-          assert.deepEqual(await page.evaluate(checkGeometry), [], name + ' ' + width + '×' + height + ' / open seat ' + openSeat);
-          if (openSeat === 1 && [390, 320, 844, 568].includes(width)) {
+          assert.deepEqual(await page.evaluate(checkGeometry, compact), [], name + ' ' + width + '×' + height + ' / open seat ' + openSeat);
+          if (!compact && openSeat === 1 && [390, 320, 844, 568].includes(width)) {
             const riverTile = await page.locator('.river-anchor.seat-0 .mj-tile').first().boundingBox();
             const openTile = await page.locator('.rack-anchor.seat-1 .meld-piece:not(.sideways) .mj-tile').first().boundingBox();
             const minimum = { 390: [27, 16], 320: [17, 13], 844: [22, 12], 568: [15, 9] }[width];

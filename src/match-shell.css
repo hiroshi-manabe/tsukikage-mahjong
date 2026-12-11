@@ -335,6 +335,25 @@ body.table-expanded #game-rail .rail-name img {
     padding-inline: 6px;
   }
 }
+/* The complete toolbar fits a narrow portrait screen with one touch target per action. */
+@media (max-width: 620px) and (orientation: portrait) {
+  #game-rail {
+    --rail-hit: 44px;
+    height: var(--rail-hit);
+    border-bottom: 0;
+    box-shadow: inset 0 -2px #947d4e, 0 2px 8px #061112a6;
+  }
+  body.table-expanded #game-rail { --rail-hit: 33px; }
+  #game-rail .rail-prefs button, #game-rail .rail-tool {
+    height: var(--rail-hit);
+    min-height: var(--rail-hit);
+    min-width: 44px;
+  }
+}
+@media (max-width: 359px) and (orientation: portrait) {
+  #game-rail { gap: 3px; }
+  #game-rail .rail-name { display: none; }
+}
 #match-screen, body[data-screen="table"] dialog {
   touch-action: manipulation;
 }

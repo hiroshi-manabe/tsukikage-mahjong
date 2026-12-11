@@ -90,12 +90,45 @@ function firstFive(slots, allowed) {
   return chosen;
 }
 
-function pack({ x, y, hubX, hubY, edge, corners = [] }, width) {
+// On a near-square felt, shift the outer two horizontal rows towards the
+// left. A fifth row fits beside the last one, past the end of the side river.
+// The side river uses an inner row and a two-by-two block at the edge.
+function steppedBanks({ x, y, hubX, hubY, edge, corners = [] }, width, bank, height) {
+  const gap = GAP + .01; // leave room for fractional CSS coordinates
+  const pitch = height + gap;
+  const inner = x - height - 2 * pitch;
+  const middle = inner + pitch;
+  const near = y - height - 3 * pitch;
+  if (near > hubY + height || inner > hubX + height) return;
+
+  const first = inner - bank - gap;
+  const outer = -middle + gap;
+  const end = y - bank;
+  const start = end - bank - gap;
+  const row = (x1, y1) => ({ x1, y1, x2: x1 + bank, y2: y1 + height });
+  const horizontal = [row(first, near), row(first, near + pitch), row(outer, near + 2 * pitch),
+    row(outer, near + 3 * pitch), row(outer + bank + gap, near + 3 * pitch)];
+  const vertical = [row(-bank / 2, inner), row(start, middle), row(start, middle + pitch),
+    row(end, middle), row(end, middle + pitch)];
+
+  const occupied = [{ x1: -hubX - edge, x2: hubX + edge, y1: -hubY - edge, y2: hubY + edge }, ...corners];
+  for (const tileRow of [...horizontal, ...vertical.map(rotate)]) {
+    for (const r of [tileRow, opposite(tileRow)]) {
+      if (r.x1 < -x - EPS || r.x2 > x + EPS || r.y1 < -y - EPS || r.y2 > y + EPS ||
+          occupied.some(other => overlap(other, r))) return;
+      occupied.push(r);
+    }
+  }
+  return { width, horizontal, vertical };
+}
+
+function pack(bounds, width) {
+  const { x, y, hubX, hubY, edge, corners = [] } = bounds;
   const bank = 6.34 * width + 5 * GAP;
   const height = 1.34 * width;
   const horizontal = configurations(x, y, hubX, hubY, bank, height, edge, corners);
   const vertical = configurations(y, x, hubY, hubX, bank, height, edge, corners.map(rotate));
-  if (!horizontal.length || !vertical.length) return;
+  if (!horizontal.length || !vertical.length) return steppedBanks(bounds, width, bank, height);
   let best;
   // Try both placements first: the scarce direction gets first use of its
   // available slots, and the perpendicular rivers fill around those slots.
@@ -115,7 +148,7 @@ function pack({ x, y, hubX, hubY, edge, corners = [] }, width) {
       }
     }
   }
-  return best;
+  return best || steppedBanks(bounds, width, bank, height);
 }
 
 let observed;

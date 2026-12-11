@@ -436,15 +436,6 @@
 @media (max-width: 620px) {
   .rack { gap: 5px; padding: 5px 5px max(7px, env(safe-area-inset-bottom)); }
 }
-@media (max-width: 620px) and (orientation: portrait) {
-  .rack { grid-template-columns: auto minmax(0, 1fr); grid-template-rows: 28px 32px var(--hand-row); }
-  .rack-header, .rack-foot { display: contents; }
-  .rack-header .nameplate { grid-area: 1 / 1; }
-  .rack-foot .hand-state { grid-area: 1 / 2; justify-self: end; }
-  .turn-message { grid-area: 2 / 1; }
-  .call-actions { grid-area: 2 / 2; justify-self: end; max-width: 100%; }
-  .rack-pieces { grid-row: 3; }
-}
 @media (prefers-reduced-motion: reduce) {
   .hand-tile { transition: none; }
 }
@@ -528,15 +519,6 @@
 .nameplate.seat-3 .seat-declaration, .rack .nameplate .seat-declaration { left:0; transform:none; }
 .nameplate.seat-1 .seat-declaration { left:auto; right:0; transform:none; }
 
-/* On a phone, look down on the table. Reserve the side margins for exposed
-   sets and use the long dimension of the felt for overflow discard rows. */
-@container (max-width: 620px) and (max-aspect-ratio: 6/5) {
-  .rack-anchor.seat-2 { top: calc(51px + var(--tile-w)); --tile-w: min(6.6cqw, 28px); }
-  .rack-anchor.seat-1, .rack-anchor.seat-3 { top: 55%; --tile-w: min(6.5cqw, 28px); }
-  .rack-anchor.seat-1 { right: 4.5cqw; --rotation: -90deg; }
-  .rack-anchor.seat-3 { left: 4.5cqw; --rotation: 90deg; }
-  .opponent-hand { transform: translate(-50%, -50%) rotateX(24deg) rotateZ(var(--rotation)); }
-}
 @container (max-height: 375px) and (min-aspect-ratio: 17/10) {
   .rack-anchor.seat-1, .rack-anchor.seat-3 { --tile-w: min(3.4cqw, 7.4cqh); }
   .rack-anchor.seat-1 { right: 5.8cqh; --rotation: -90deg; }
@@ -546,9 +528,6 @@
   .opponent-hand { transform: translate(-50%, -50%) rotateX(28deg) rotateZ(var(--rotation)); }
 }
 
-@container (max-width: 620px) and (max-aspect-ratio: 6/5) {
-  .nameplate.seat-2, .dora { top: 5px; }
-}
 @media (max-width: 620px), (orientation: landscape) and (max-height: 550px) {
   .nameplate.seat-2 .seat-declaration { position: static; order: -1; transform: none; padding: 3px 4px; }
   .nameplate.seat-2:has(.seat-declaration) .portrait { display: none; }
@@ -556,11 +535,8 @@
 @container (max-aspect-ratio: 7/5) {
   .ground { --side-room: min(14.5cqw, 112px); --far-room: calc(min(9.5cqh, 82px) + min(5.15cqw, 6.3cqh, 53px) * 1.9 + 5px); }
 }
-@container (max-width: 620px) and (max-aspect-ratio: 6/5) {
-  .ground { --hub-height: clamp(51px, 10cqh, 75px); --side-room: 10.9cqw; --far-room: calc(52px + min(6.6cqw, 28px) * 2.1); --near-room: 5px; }
-}
 @container (max-height: 375px) and (min-aspect-ratio: 17/10) {
-  .ground { --hub-width: clamp(132px, 21cqw, 172px); --hub-height: clamp(50px, 21cqh, 58px); --side-room: 14cqh; --far-room: 17cqh; --near-room: 17px; --edge-gap: 4px; }
+  .ground { --hub-width: clamp(132px, 21cqw, 172px); --hub-height: clamp(50px, 21cqh, 58px); --side-room: 14cqh; --far-room: calc(17cqh + 3px); --near-room: 14px; --edge-gap: 4px; }
 }
 
 @container (max-width: 750px) {
@@ -575,16 +551,62 @@
 }
 @container (max-height: 375px) and (min-aspect-ratio: 17/10) {
   .rack-anchor.seat-2 { --tile-w: min(2.95cqw, 8cqh); top: calc(var(--tile-w) * 1.1 + 2px); }
+  .nameplate:is(.seat-1,.seat-3) .seat-declaration {
+    position: static; transform: none; font-size: 9px; line-height: 1; padding: 0 3px;
+  }
   .nameplate:is(.seat-1,.seat-3) { padding: 1px 3px; bottom: 1px; }
   .nameplate.seat-1 { right: 14cqh; }
   .nameplate.seat-3 { left: 14cqh; }
 }
 
-@container (max-width: 420px) and (max-aspect-ratio: 6/5) {
-  /* Stack each side player's wind and name in the rack margin, leaving the
-     full height of the playing area available for late discard banks. */
-  .nameplate:is(.seat-1,.seat-3) .seat-name { flex-direction: column; gap: 1px; }
+/* In a short, moderately wide viewport the far rack fills the centre of
+   the top edge. Stack the corner panels to keep the whole rack visible. */
+@container (max-height: 375px) and (min-aspect-ratio: 17/10) and (max-aspect-ratio: 8/3) {
+  .dora { grid-template-columns: auto auto; column-gap: 3px; }
+  .dora-line { grid-area: 2 / 1 / 3 / 3; justify-content: center; }
+  .table-counters { grid-area: 1 / 2; }
+  .nameplate.seat-2:has(.seat-declaration) { flex-direction: column-reverse; gap: 1px; }
+  .nameplate.seat-2 .seat-declaration { font-size: 9px; padding: 1px 2px; }
 }
-@container (max-width: 345px) and (max-aspect-ratio: 6/5) {
-  .ground { --edge-gap: 2px; --near-room: 2px; }
+
+/* These clearances are shared by the racks and the river planner. They use
+   the actual felt height, which changes as the mobile browser bars appear. */
+@container ((max-width: 760px) or (max-height: 620px)) and (max-aspect-ratio: 17/10) {
+  .ground, .rack-anchor {
+    --far-tile: min(5.3cqw, 6.8cqh, 34px);
+    --side-tile: min(6.5cqw, calc((100cqh - 60px) / 13.5), 34px);
+  }
+  .ground {
+    --hub-width: clamp(130px, 23cqw, 174px);
+    --hub-height: clamp(51px, 12cqh, 68px);
+    --far-room: calc(34px + 2.1 * var(--far-tile));
+    --near-room: 21px;
+    /* A stacked fourth tile on a side meld projects furthest inwards. */
+    --side-room: calc(var(--side-tile) * 1.94 + 1px);
+    --edge-gap: 3px;
+  }
+  .rack-anchor.seat-2 { --tile-w: var(--far-tile); top: calc(33px + var(--tile-w)); }
+  .rack-anchor:is(.seat-1,.seat-3) { --tile-w: var(--side-tile); top: calc(50% + 13px); }
+  .rack-anchor.seat-1 { right: calc(var(--side-tile) * .68 + 1px); }
+  .rack-anchor.seat-3 { left: calc(var(--side-tile) * .68 + 1px); }
+  .opponent-hand { transform: translate(-50%, -50%) rotateX(24deg) rotateZ(var(--rotation)); }
+  .dora, .nameplate.seat-2 { top: 3px; }
+  .dora { left: 4px; display: grid; grid-template-columns: auto auto; gap: 0 5px; padding: 2px 5px; }
+  .board-label { grid-area: 1 / 1; font-size: 9px; }
+  .dora-line { grid-area: 1 / 2 / 3; margin: 0; --tile-w: min(4.1cqw, 17px); }
+  .table-counters { grid-area: 2 / 1; gap: 5px; }
+  .table-counters span { font-size: 9px; gap: 3px; }
+  .table-counters .stick { width: 12px; }
+  .nameplate.seat-2 { right: 4px; min-width: 0; padding: 2px 5px 2px 2px; }
+  .nameplate.seat-2 .portrait { width: 20px; height: 21px; }
+  .nameplate:is(.seat-1,.seat-3) { bottom: 2px; padding: 1px 4px; }
+  .nameplate:is(.seat-1,.seat-3) .riichi-pin,
+  .nameplate:is(.seat-1,.seat-2,.seat-3) .seat-declaration {
+    position: static;
+    transform: none;
+    border-radius: 2px;
+    font-size: 10px;
+    line-height: 1.1;
+    padding: 0 3px;
+  }
 }
