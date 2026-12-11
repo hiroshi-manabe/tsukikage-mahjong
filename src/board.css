@@ -196,18 +196,18 @@
   width: 0;
   height: 0;
   --tile-w: min(4.7cqw, 6.35cqh, 54px);
-  --side-tilt: 12deg;
 }
 .rack-anchor.seat-2 {
   --tile-w: min(5.15cqw, 6.3cqh, 53px);
   left: 50%;
   top: calc(var(--tile-w) * 1.24 + 2.1cqh);
   --rotation: 180deg;
-  --side-tilt: 0deg;
 }
 .rack-anchor.seat-1, .rack-anchor.seat-3 { top: 54%; }
-.rack-anchor.seat-1 { right: max(8cqw, 12.6cqh); --rotation: -96deg; }
-.rack-anchor.seat-3 { left: max(8cqw, 12.6cqh); --rotation: 96deg; --side-tilt: -12deg; }
+.rack-anchor.seat-1 { right: max(8cqw, 12.6cqh); --rotation: -90deg; }
+.rack-anchor.seat-3 { left: max(8cqw, 12.6cqh); --rotation: 90deg; }
+/* Side racks turn in the table plane. Yawing the CSS solids edge-on
+   makes adjacent faces compete for depth at fractional pixel positions. */
 .opponent-hand {
   display: flex;
   align-items: flex-end;
@@ -216,7 +216,7 @@
   width: max-content;
   position: absolute;
   transform-style: preserve-3d;
-  transform: translate(-50%, -50%) rotateX(45deg) rotateY(var(--side-tilt)) rotateZ(var(--rotation));
+  transform: translate(-50%, -50%) rotateX(45deg) rotateZ(var(--rotation));
 }
 .concealed {
   display: flex;
@@ -472,8 +472,8 @@
   }
   .rack-anchor.seat-2 { top: calc(clamp(53px, 9.5cqh, 82px) + var(--tile-w) * 1.32); }
   .rack-anchor.seat-1, .rack-anchor.seat-3 { --tile-w: min(4.8cqw, 6.1cqh, 35px); }
-  .rack-anchor.seat-1 { right: min(8.8cqw, 70px); --rotation: -93deg; --side-tilt: 10deg; }
-  .rack-anchor.seat-3 { left: min(8.8cqw, 70px); --rotation: 93deg; --side-tilt: -10deg; }
+  .rack-anchor.seat-1 { right: min(8.8cqw, 70px); --rotation: -90deg; }
+  .rack-anchor.seat-3 { left: min(8.8cqw, 70px); --rotation: 90deg; }
 }
 @container (min-width: 621px) and (min-height: 376px) {
   .dora { display: grid; grid-template-columns: auto auto; align-items: center; gap: 3px 8px; }
@@ -561,7 +561,7 @@
       calc((100cqh - var(--cy) + var(--hub) / 2 - 16px - var(--river-w) * 6.34) / 6.34));
   }
   .rack-anchor.seat-2 { top: calc(51px + var(--tile-w)); --tile-w: min(6.6cqw, 28px); }
-  .rack-anchor.seat-1, .rack-anchor.seat-3 { top: 55%; --tile-w: min(6.5cqw, 28px); --side-tilt: 0deg; }
+  .rack-anchor.seat-1, .rack-anchor.seat-3 { top: 55%; --tile-w: min(6.5cqw, 28px); }
   .rack-anchor.seat-1 { right: 4.5cqw; --rotation: -90deg; }
   .rack-anchor.seat-3 { left: 4.5cqw; --rotation: 90deg; }
   .opponent-hand { transform: translate(-50%, -50%) rotateX(24deg) rotateZ(var(--rotation)); }
@@ -581,7 +581,7 @@
       calc((var(--cy) - 17cqh - var(--hub) * .42 - 10px - var(--river-w) * 2.52) / 1.26),
       calc((100cqh - var(--cy) - var(--hub) * .42 - 12px - var(--river-w) * 2.52) / 1.26));
   }
-  .rack-anchor.seat-1, .rack-anchor.seat-3 { --tile-w: min(3.4cqw, 7cqh); --side-tilt: 0deg; }
+  .rack-anchor.seat-1, .rack-anchor.seat-3 { --tile-w: min(3.4cqw, 7cqh); }
   .rack-anchor.seat-1 { right: 5.8cqh; --rotation: -90deg; }
   .rack-anchor.seat-3 { left: 5.8cqh; --rotation: 90deg; }
   .dora, .nameplate.seat-3 { left: 19cqh; }

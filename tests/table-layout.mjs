@@ -4,7 +4,7 @@ import { chromium, firefox, webkit } from 'playwright';
 import { createServer } from 'vite';
 
 const engines = { chromium, firefox, webkit };
-const sizes = [[1440, 900], [1280, 720], [900, 780], [768, 1024], [390, 844], [320, 568], [844, 390], [568, 320]];
+const sizes = [[1440, 900], [1280, 720], [900, 780], [768, 1024], [820, 1012], [390, 844], [320, 568], [844, 390], [568, 320]];
 
 async function mount() {
   const { feltHTML, rackHTML } = await import('/src/table.js');
