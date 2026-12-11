@@ -18,6 +18,24 @@ function limitName(r, rules) {
   return '';
 }
 
+export function yakuCues(yaku) {
+  const paired = new Set();
+  return yaku.flatMap((item, index) => {
+    if (paired.has(index)) return [];
+    const wind = /^(場風|自風) ([東南西北])$/.exec(item.name);
+    if (wind) {
+      const counterpart = (wind[1] === '場風' ? '自風' : '場風') + ' ' + wind[2];
+      const other = yaku.findIndex(candidate => candidate.name === counterpart);
+      if (other > index) {
+        paired.add(other);
+        return [{ name: 'ダブ' + wind[2], han: item.han + yaku[other].han,
+          label: item.name + '・' + counterpart, rows: [index, other] }];
+      }
+    }
+    return [{ ...item, label: item.name, rows: [index] }];
+  });
+}
+
 function yakuValue(yaku) {
   if (yaku.yakuman) return (yaku.yakuman > 1 ? (inkDigits[yaku.yakuman] || yaku.yakuman) + '倍' : '') + '役満';
   return yaku.han + ' 翻';
@@ -194,6 +212,13 @@ export function mountScoreShow(dialog, name, s, { autoplay = true, onSeats } = {
   const declarations = scene.querySelector('.score-declarations');
   const caption = scene.querySelector('.score-draw-title p');
   const track = [...scene.querySelectorAll('.score-reading-track i')];
+  const yakuRows = [...scene.querySelectorAll('.yaku-lines > div')];
+  const cues = declarations || !stage ? [] : yakuCues(s.result.yaku);
+
+  function highlightRows(indices) {
+    scene.toggleAttribute('data-double-wind', indices.length === 2);
+    yakuRows.forEach((row, index) => row.classList.toggle('reading-yaku', indices.includes(index)));
+  }
   const media = matchMedia('(prefers-reduced-motion: reduce)');
   const lifetime = new AbortController();
   let sequence;
@@ -204,6 +229,7 @@ export function mountScoreShow(dialog, name, s, { autoplay = true, onSeats } = {
     sequence?.abort();
     const skipFocused = scene.querySelector('[data-score="skip"]') === document.activeElement;
     scene.dataset.show = 'settled';
+    highlightRows([]);
     if (exhaustive) {
       declarations.innerHTML = drawSeats(s).map(p => declarationRow(s, p, true)).join('');
       caption.textContent = drawSummary(s);
@@ -272,16 +298,18 @@ export function mountScoreShow(dialog, name, s, { autoplay = true, onSeats } = {
       return;
     }
     track.forEach((dot) => dot.classList.remove('lit'));
-    sound.prepareYaku(s.result.yaku, signal);
+    highlightRows([]);
+    sound.prepareYaku(cues, signal);
     if (intro) {
       const ron = s.result.kind === 'ron';
       showInk(ron ? '栄和' : '自摸', ron ? 'ロン' : 'ツモ', '和了');
-      await Promise.all([dwell(1150, signal), withLoadingCaption(() => sound.waitForOpeningYaku(s.result.yaku[0], signal))]);
+      await Promise.all([dwell(1150, signal), withLoadingCaption(() => sound.waitForOpeningYaku(cues[0], signal))]);
     }
-    for (const [i, yaku] of s.result.yaku.entries()) {
+    for (const [i, yaku] of cues.entries()) {
       if (signal.aborted) return;
-      showInk(yaku.name, yakuValue(yaku), `成立役　${i + 1} ／ ${track.length}`);
-      track[i].classList.add('lit');
+      showInk(yaku.label, yakuValue(yaku), `成立役　${i + 1} ／ ${cues.length}`);
+      yaku.rows.forEach(index => track[index].classList.add('lit'));
+      highlightRows(yaku.rows);
       await Promise.all([dwell(900, signal), withLoadingCaption(onReady => sound.narrateYaku(yaku, { signal, onReady }).catch(() => {}))]);
     }
     if (!signal.aborted) settle();

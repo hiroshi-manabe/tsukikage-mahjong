@@ -167,7 +167,7 @@ function loadRecording(name, priority = name.startsWith('yaku/') ? 'high' : 'low
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), transferLimitMs);
     recording.ready = fetch(url, {
-      signal: controller.signal, priority,
+      signal: controller.signal, priority, cache: 'no-cache',
     }).then(response => {
       if (!response.ok) throw new Error(`Voice file unavailable (${response.status})`);
       return response.arrayBuffer();

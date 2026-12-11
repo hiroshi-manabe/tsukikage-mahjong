@@ -14,7 +14,7 @@ The Japanese voice recordings in `public/audio/` were synthesized for this game 
 
 The eight one-second slots of `draw-calls.mp3` alternate テンパイ and ノーテン for the four seat voices above.
 
-The announcer uses familiar Japanese table readings such as チャンタ and メンゼンツモ. Seat and round winds, dragon tiles, double-yakuman variants and numbered dora awards have distinct recordings. The cue boundaries and kana are in [yaku-voice.js](../src/yaku-voice.js).
+The recordings follow the preferred readings and Tokyo-style pitch patterns in [Riichi Voice Lexicon](https://github.com/hiroshi-manabe/riichi-voice-lexicon/tree/8614683), including テꜜンパイ in the draw declarations. Dragons and individual winds use their tile names. When a wind scores as both round and seat wind, the announcer reads the double-wind cue once. The cue boundaries and accented kana are in [yaku-voice.js](../src/yaku-voice.js).
 
 Use and redistribution of the voice clips are subject to the VOICEVOX Nemo terms. Credit **VOICEVOX Nemo** when using them, follow the voice library terms, and require anyone you authorize to use the clips to follow those terms and pass the same obligations on. [VOICEVOX Nemo terms](https://voicevox.hiroshiba.jp/nemo/term/)
 

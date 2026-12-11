@@ -3,7 +3,7 @@ import './board.css';
 import './dialogs.css';
 import './foyer.css';
 import './match-shell.css';
-import { mountScoreShow, stopScoreShow } from './win-show.js';
+import { mountScoreShow, stopScoreShow, yakuCues } from './win-show.js';
 import { clearEffects, playTableEvent, installInspection } from './table-effects.js';
 import { menuTitles, menuHTML, railHTML, updateRail } from './match-menu.js';
 import { callChoices } from './call-controls.js';
@@ -329,7 +329,7 @@ function receive(next) {
   rules = next.rules || rules;
   if (fresh) {
     if (!wasRestored && !leaving && next.phase === 'result' && next.result?.yaku.length) {
-      sound.prepareYaku(next.result.yaku);
+      sound.prepareYaku(yakuCues(next.result.yaku));
     }
     selected = null;
     riichi = false;

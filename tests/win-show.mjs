@@ -165,6 +165,25 @@ async function verify(browser, engine) {
   await replay.waitFor(); // Natural completion shows the score, even if narration returns instantly.
   await page.evaluate(() => window.present('result', false));
   assert(await replay.isVisible(), 'Restored score should immediately show the settlement');
+  for (const wind of '東南西北') {
+    await page.evaluate(wind => {
+      window.voices.length = 0;
+      window.present('result', true, {
+        yaku: [{ name: '場風 ' + wind, han: 1 }, { name: '自風 ' + wind, han: 1 }, { name: '役牌 白', han: 1 }],
+      });
+    }, wind);
+    await expected('[data-ink]', '場風 ' + wind + '・自風 ' + wind);
+    const highlighted = page.locator('.reading-yaku:visible');
+    assert.deepEqual(await highlighted.locator('dt').allTextContents(), ['場風 ' + wind, '自風 ' + wind]);
+    assert.equal(await page.locator('.score-reading-track i.lit').count(), 2);
+    assert.deepEqual(await page.evaluate(() => window.voices.map(v => v.name)), ['ダブ' + wind]);
+    await page.evaluate(() => window.endVoice());
+    await expected('[data-ink]', '役牌 白');
+    assert.deepEqual(await page.evaluate(() => window.voices.map(v => v.name)), ['ダブ' + wind, '役牌 白']);
+    await page.locator('[data-score="skip"]').click();
+    assert.equal(await page.locator('.reading-yaku').count(), 0);
+    assert.deepEqual(await page.locator('.yaku-lines dt').allTextContents(), ['場風 ' + wind, '自風 ' + wind, '役牌 白']);
+  }
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.evaluate(() => window.present());
   assert(await replay.isVisible(), 'Reduced motion should initially open the settlement');

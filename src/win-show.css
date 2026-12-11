@@ -298,6 +298,19 @@
 .score-reading-track i.lit { background: #e5bb70; box-shadow: 0 0 6px #f5c97366; }
 .score-scene[data-show="settled"] :is(.score-performance, .score-reading-track, [data-score="skip"]),
 .score-scene[data-show="reading"] :is(.score-verdict, .score-review, [data-score="replay"]) { display: none; }
+.score-scene[data-show="reading"][data-double-wind] .score-review {
+  display: block;
+  margin-top: 8px;
+}
+.score-scene[data-show="reading"][data-double-wind] .score-pay,
+.score-scene[data-show="reading"][data-double-wind] .yaku-lines > :not(.reading-yaku) {
+  display: none;
+}
+.score-scene[data-show="reading"][data-double-wind] .reading-yaku {
+  background: #70512866;
+  box-shadow: inset 2px 0 #e5bb70;
+  padding-inline: 8px;
+}
 .score-controls {
   flex: none;
   display: flex;
