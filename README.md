@@ -93,6 +93,10 @@ npm run test:browser
 
 Set `BROWSERS=webkit` to select one browser or `SMOKE_URL` to test a deployed build. The Pages workflow builds and deploys `dist/` on a push to `main`.
 
+## 発声辞典
+
+リーチ麻雀のゲーム内発声を集めた関連データベースです。役名や対局中の発声を、かな読み・発音・アクセントとともに収録しています。[リーチ麻雀 発声辞典](https://github.com/hiroshi-manabe/riichi-voice-lexicon)
+
 ## Credits
 
 - Game logic and opponents use Satoshi Kobayashi’s [majiang-core](https://github.com/kobalab/majiang-core) and [majiang-ai](https://github.com/kobalab/majiang-ai). [Dependency notices](third_party/notices.md)
