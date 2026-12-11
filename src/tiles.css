@@ -123,12 +123,17 @@
   box-shadow: inset var(--light-x, 1px) var(--light-y, 1px) 1px #fffff7,
     inset calc(-1 * var(--light-x, 1px)) calc(-1 * var(--light-y, 1px)) 1px #b3a995;
 }
+.river-anchor.seat-0 { --rim-x: 0; --rim-y: 1; }
+.river-anchor.seat-1 { --rim-x: -1; --rim-y: 0; }
+.river-anchor.seat-2 { --rim-x: 0; --rim-y: -1; }
+.river-anchor.seat-3 { --rim-x: 1; --rim-y: 0; }
 .river-anchor .river .mj-tile {
-  background: linear-gradient(var(--face-light), #f1ead4, #c6ba9c 68%, #a79a7d);
-  box-shadow: var(--light-x) var(--light-y) 1px #10201baf,
-    calc(2 * var(--light-x)) calc(2 * var(--light-y)) 3px #071d176b;
+  /* The shallow ivory edge always points down-screen. Painting it below
+     the top leaves every engraved face the same size after a quarter-turn. */
+  --rim: clamp(1px, calc(var(--tile-w) * .075), 3.5px);
+  --dx: calc(var(--rim-x) * var(--rim));
+  --dy: calc(var(--rim-y) * var(--rim));
+  box-shadow: calc(var(--dx) * .45) calc(var(--dy) * .45) #dfd4b8,
+    var(--dx) var(--dy) #b8aa89,
+    calc(var(--dx) + var(--light-x)) calc(var(--dy) + var(--light-y)) 2px #071d1799;
 }
-/* Only a sliver of the camera-facing side is visible from overhead. Give the
-   short axis back to the engraving on the left and right players' discards. */
-.river-anchor.seat-1 .river .mj-tile__face { left: calc(var(--mj-depth) * .5); }
-.river-anchor.seat-3 .river .mj-tile__face { right: calc(var(--mj-depth) * .5); }

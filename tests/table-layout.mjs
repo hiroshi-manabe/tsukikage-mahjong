@@ -1,10 +1,14 @@
 // Run with node tests/table-layout.mjs. BROWSERS selects the Playwright engines.
 import assert from 'node:assert/strict';
-import { chromium, firefox, webkit } from 'playwright';
+import { chromium, devices, firefox, webkit } from 'playwright';
 import { createServer } from 'vite';
 
 const engines = { chromium, firefox, webkit };
-const sizes = [[1440, 900], [1280, 720], [900, 780], [768, 1024], [820, 1012], [390, 844], [320, 568], [844, 390], [568, 320]];
+const sizes = [
+  [820, 1021], [1021, 820], [820, 1180], [1180, 820], [507, 1021], [1366, 1024],
+  [1440, 900], [1280, 720], [900, 780], [768, 1024], [820, 1012],
+  [390, 844], [320, 568], [844, 390], [568, 320],
+];
 
 async function mount() {
   const { feltHTML, rackHTML } = await import('/src/table.js');
@@ -26,7 +30,7 @@ async function mount() {
       discards: Array.from({ length: discards }, (_, i) => ({
         tile: sample[(i + id * 3) % sample.length],
         called: i === 2 && id === 0,
-        riichi: i === 2 && id === 0 && openSeat !== 0,
+        riichi: id !== openSeat && i === (id === 0 && discards > 2 ? 2 : 1),
       })),
     }));
     const hand = sample.slice(0, openSeat === 0 ? 1 : 13);
@@ -70,9 +74,33 @@ function checkGeometry() {
       !overlap(bounds(button), bounds(document.querySelector('.round-display'))) &&
       buttons.slice(i + 1).every(other => !overlap(bounds(button), bounds(other)))),
     'opponents reveal only public melds': !document.querySelector('.concealed [data-face],.concealed svg'),
-    'every revealed dora fits in its panel': collect('.dora-line .mj-tile').every(face => inside(face, bounds(document.querySelector('.dora')))),
+    'every dora indicator and reserved slot fits in its panel': collect('.dora-line > *')
+      .every(slot => inside(slot, bounds(document.querySelector('.dora')))),
   };
   const seats = nodes('.river');
+  check['all four seats have discards to compare'] = new Set(seats.map(river => river.dataset.inspectSeat)).size === 4
+    && seats.every(river => river.querySelector('.mj-tile:not(.mj-tile--sideways)'));
+  // CSS widths alone miss projected or inset faces. Compare both rendered
+  // rectangles after a quarter-turn, including sideways riichi tiles.
+  const reference = new Map();
+  for (const river of seats) {
+    const seat = Number(river.dataset.inspectSeat);
+    for (const tile of river.querySelectorAll('.mj-tile')) {
+      const body = bounds(tile);
+      const face = bounds(tile.querySelector('.mj-tile__face'));
+      const horizontal = (seat % 2 === 1) !== tile.classList.contains('mj-tile--sideways');
+      for (const [kind, rect] of [['body', body], ['face', face]]) {
+        const size = horizontal ? [rect.height, rect.width] : [rect.width, rect.height];
+        if (size[0] >= size[1]) return [`Seat ${seat} discard ${kind} has the wrong orientation`];
+        if (!reference.has(kind)) reference.set(kind, size);
+        const expected = reference.get(kind);
+        if (size.some((value, i) => Math.abs(value - expected[i]) > .1)) {
+          const format = dimensions => dimensions.map(n => n.toFixed(2)).join(' × ');
+          return [`Seat ${seat} discard ${kind} measures ${format(size)} px, expected ${format(expected)} px`];
+        }
+      }
+    }
+  }
   for (let a = 0; a < seats.length; a++) {
     const first = [...seats[a].querySelectorAll('.mj-tile')].map(bounds);
     for (let b = a + 1; b < seats.length; b++) {
@@ -83,6 +111,32 @@ function checkGeometry() {
   return Object.keys(check).filter(name => !check[name]);
 }
 
+async function openTable(page, url) {
+  await page.goto(url);
+  await page.locator('body[data-screen="title"] #foyer button').first().waitFor();
+  await page.evaluate(mount);
+}
+
+async function resizeTable(page, width, height) {
+  await page.setViewportSize({ width, height });
+  // The dynamic viewport can update a frame later than innerHeight.
+  await page.waitForFunction(h => Math.abs(document.querySelector('#table').getBoundingClientRect().height - h) < 1, height);
+}
+
+async function checkIPadRotation(browser, url) {
+  const page = await browser.newPage({ ...devices['iPad Pro 11'], viewport: { width: 820, height: 1021 } });
+  try {
+    await openTable(page, url);
+    await page.evaluate(() => window.showTable(23, 2));
+    // Rotate the populated table in both directions without another game render.
+    for (const [width, height] of [[820, 1021], [1021, 820], [820, 1021]]) {
+      await resizeTable(page, width, height);
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      assert.deepEqual(await page.evaluate(checkGeometry), [], `iPad WebKit 2× ${width}×${height} after resize`);
+    }
+  } finally { await page.close(); }
+}
+
 const server = await createServer({ logLevel: 'error', server: { host: '127.0.0.1', port: 0, hmr: false, watch: null } });
 try {
   await server.listen();
@@ -90,15 +144,15 @@ try {
     const browser = await engines[name.trim()].launch();
     try {
       const page = await browser.newPage();
-      await page.goto(server.resolvedUrls.local[0]);
-      await page.locator('body[data-screen="title"] #foyer button').first().waitFor();
-      await page.evaluate(mount);
+      const url = server.resolvedUrls.local[0];
+      await openTable(page, url);
+      if (name.trim() === 'webkit') await checkIPadRotation(browser, url);
       for (const remaining of [70, 35, 34, 1, 0]) {
         await page.evaluate(n => window.showTable(2, -1, n), remaining);
         assert.equal(await page.locator('.round-display strong').innerText(), String(remaining));
       }
       for (const [width, height] of sizes) {
-        await page.setViewportSize({ width, height });
+        await resizeTable(page, width, height);
         for (const [count, openSeat] of [[2, -1], [23, 0], [23, 1], [23, 2], [23, 3], [30, -1]]) {
           await page.evaluate(([n, seat]) => window.showTable(n, seat), [count, openSeat]);
           assert.deepEqual(await page.evaluate(checkGeometry), [], name + ' ' + width + '×' + height + ' / open seat ' + openSeat);
@@ -114,7 +168,7 @@ try {
             count === 2 ? ['z5'] : ['z7', 'm9', 'p0', 's4', 's4']);
         }
       }
-      console.log(name + ' passed upright, called, stacked and four-row table layouts at ' + sizes.length + ' viewport sizes');
+      console.log(name + ' passed four-seat discard dimensions, melds and table layouts at ' + sizes.length + ' viewport sizes');
     } finally { await browser.close(); }
   }
 } finally { await server.close(); }

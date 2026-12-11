@@ -76,18 +76,18 @@
 }
 .stick.honba::after { background: #363832; box-shadow: 4px 0 #363832, -4px 0 #363832; width: 2px; height: 2px; }
 
-/* The rectangular console divides the four rivers into a pinwheel. Each
-   seat gets the largest constant tile size that fits five six-tile rows.
-   Rows fill outward first and continue in a fixed-width bank alongside. */
+/* Reserve five six-tile rows at every seat before the first discard. The
+   two orientations share the largest tile width that fits both. */
 .ground {
   --hub-width: clamp(132px, 19cqw, 230px);
   --hub-height: clamp(62px, 13cqh, 110px);
   --side-room: max(11.5cqw, 21cqh);
-  --far-room: min(14cqh, 122px);
+  --far-room: calc(2.1cqh + min(5.15cqw, 6.3cqh, 53px) * 2.18 + 1px);
   --near-room: 8px;
   --cy: calc((100cqh + var(--far-room) - var(--near-room)) / 2);
   --edge-gap: clamp(5px, .9cqh, 9px);
   --river-gap: .65px;
+  --tile-w: var(--discard-width, 18px);
   position: absolute;
   top: var(--cy);
   left: 50%;
@@ -152,57 +152,42 @@
   height: 0;
   transform-origin: 0 0;
 }
-.river-anchor {
-  --along: calc(50cqw - var(--side-room) + var(--along-hub) / 2 - 2px);
-  --depth: calc(100cqh - var(--cy) - var(--near-room) - var(--outward-hub) / 2 - var(--edge-gap));
-}
-.river-anchor.seat-2 {
-  --depth: calc(var(--cy) - var(--far-room) - var(--outward-hub) / 2 - var(--edge-gap));
-}
 :is(.river-anchor,.bet-anchor):is(.seat-1,.seat-3) {
   --along-hub: var(--hub-height);
   --outward-hub: var(--hub-width);
 }
-.river-anchor:is(.seat-1,.seat-3) {
-  --depth: calc(50cqw - var(--side-room) - var(--outward-hub) / 2 - var(--edge-gap));
-}
-.river-anchor.seat-1 { --along: calc(var(--cy) - var(--far-room) + var(--along-hub) / 2 - 2px); }
-.river-anchor.seat-3 { --along: calc(100cqh - var(--cy) - var(--near-room) + var(--along-hub) / 2 - 2px); }
 .river-anchor.seat-1, .bet-anchor.seat-1 { transform: rotate(-90deg); }
 .river-anchor.seat-2, .bet-anchor.seat-2 { transform: rotate(180deg); }
 .river-anchor.seat-3, .bet-anchor.seat-3 { transform: rotate(90deg); }
-.river {
-  /* One bank is six faces, up to one of them sideways, plus the five gaps.
-     Allocate the same track for an empty bank as for a complete one. */
-  --projection: .90;
-  --row-space: calc(var(--depth) / var(--projection));
-  --one-bank: min(calc((var(--along) - 5 * var(--river-gap)) / 6.34), calc((var(--row-space) - 5 * var(--river-gap)) / 7.45));
-  --two-banks: min(calc((var(--along) - 13 * var(--river-gap)) / 12.68), calc((var(--row-space) - 3 * var(--river-gap)) / 4.47));
-  --three-banks: min(calc((var(--along) - 21 * var(--river-gap)) / 19.02), calc((var(--row-space) - 2 * var(--river-gap)) / 2.98));
-  --five-banks: min(calc((var(--along) - 37 * var(--river-gap)) / 31.7), calc((var(--row-space) - var(--river-gap)) / 1.49));
-  --tile-w: max(var(--one-bank), var(--two-banks), var(--three-banks), var(--five-banks));
-  --row-size: calc(1.49 * var(--tile-w));
-  position: absolute;
-  left: calc(var(--along-hub) / -2);
-  top: calc(var(--outward-hub) / 2 + var(--edge-gap));
+.river-measure {
   display: grid;
-  grid-template-rows: repeat(auto-fill, var(--row-size));
-  grid-auto-columns: calc(6.34 * var(--tile-w) + 5 * var(--river-gap));
-  grid-auto-flow: column;
-  gap: var(--river-gap) calc(3 * var(--river-gap));
-  align-content: start;
-  height: var(--row-space);
-  transform: scaleY(var(--projection));
-  transform-origin: top left;
+  grid-template-columns: var(--side-room) var(--far-room) var(--near-room) var(--hub-width) var(--hub-height) var(--edge-gap);
+  visibility: hidden;
+}
+.river-row {
+  position: absolute;
+  left: var(--bank-x);
+  top: var(--bank-y);
+  display: flex;
+  align-items: flex-end;
+  gap: var(--river-gap);
+  height: calc(1.34 * var(--tile-w));
   width: max-content;
 }
-.river-anchor:is(.seat-1,.seat-3) .river { --projection: 1; }
-.river-row { display: flex; align-items: flex-end; gap: var(--river-gap); height: var(--row-size); width: max-content; }
-.river .mj-tile { --mj-depth-ratio: .15; }
+.river-row:nth-child(1) { --bank-x: var(--horizontal-x0); --bank-y: var(--horizontal-y0); }
+.river-row:nth-child(2) { --bank-x: var(--horizontal-x1); --bank-y: var(--horizontal-y1); }
+.river-row:nth-child(3) { --bank-x: var(--horizontal-x2); --bank-y: var(--horizontal-y2); }
+.river-row:nth-child(4) { --bank-x: var(--horizontal-x3); --bank-y: var(--horizontal-y3); }
+.river-row:nth-child(5) { --bank-x: var(--horizontal-x4); --bank-y: var(--horizontal-y4); }
+.river-anchor:is(.seat-1,.seat-3) .river-row:nth-child(1) { --bank-x: var(--vertical-x0); --bank-y: var(--vertical-y0); }
+.river-anchor:is(.seat-1,.seat-3) .river-row:nth-child(2) { --bank-x: var(--vertical-x1); --bank-y: var(--vertical-y1); }
+.river-anchor:is(.seat-1,.seat-3) .river-row:nth-child(3) { --bank-x: var(--vertical-x2); --bank-y: var(--vertical-y2); }
+.river-anchor:is(.seat-1,.seat-3) .river-row:nth-child(4) { --bank-x: var(--vertical-x3); --bank-y: var(--vertical-y3); }
+.river-anchor:is(.seat-1,.seat-3) .river-row:nth-child(5) { --bank-x: var(--vertical-x4); --bank-y: var(--vertical-y4); }
+.river .mj-tile { height: var(--mj-height); }
+.river .mj-tile--sideways { height: var(--mj-width); }
+.river .mj-tile__face { inset: 0; }
 .river .latest-tile { outline: 2px solid #e7aa48; outline-offset: 0; z-index: 1; }
-.river-anchor.seat-1 .mj-tile__face { inset: 0 0 0 var(--mj-depth); }
-.river-anchor.seat-2 .mj-tile__face { inset: var(--mj-depth) 0 0; }
-.river-anchor.seat-3 .mj-tile__face { inset: 0 var(--mj-depth) 0 0; }
 .shade-discards .tsumogiri .mj-tile__face { filter: brightness(.83); }
 .bet-anchor > .stick {
   position: absolute;
@@ -507,7 +492,8 @@
   cursor: pointer;
 }
 .dora-slot {
-  flex: 0 0 var(--tile-w);
+  flex: none;
+  width: var(--tile-w);
   height: calc(var(--tile-w) * 1.34);
   border: 1px solid #b29c6542;
   border-radius: 2px;
@@ -571,7 +557,7 @@
   .ground { --side-room: min(14.5cqw, 112px); --far-room: calc(min(9.5cqh, 82px) + min(5.15cqw, 6.3cqh, 53px) * 1.9 + 5px); }
 }
 @container (max-width: 620px) and (max-aspect-ratio: 6/5) {
-  .ground { --hub-height: clamp(51px, 10cqh, 75px); --side-room: 10.9cqw; --far-room: calc(53px + min(6.6cqw, 28px) * 1.44); --near-room: 5px; }
+  .ground { --hub-height: clamp(51px, 10cqh, 75px); --side-room: 10.9cqw; --far-room: calc(52px + min(6.6cqw, 28px) * 2.1); --near-room: 5px; }
 }
 @container (max-height: 375px) and (min-aspect-ratio: 17/10) {
   .ground { --hub-width: clamp(132px, 21cqw, 172px); --hub-height: clamp(50px, 21cqh, 58px); --side-room: 14cqh; --far-room: 17cqh; --near-room: 17px; --edge-gap: 4px; }
@@ -592,4 +578,13 @@
   .nameplate:is(.seat-1,.seat-3) { padding: 1px 3px; bottom: 1px; }
   .nameplate.seat-1 { right: 14cqh; }
   .nameplate.seat-3 { left: 14cqh; }
+}
+
+@container (max-width: 420px) and (max-aspect-ratio: 6/5) {
+  /* Stack each side player's wind and name in the rack margin, leaving the
+     full height of the playing area available for late discard banks. */
+  .nameplate:is(.seat-1,.seat-3) .seat-name { flex-direction: column; gap: 1px; }
+}
+@container (max-width: 345px) and (max-aspect-ratio: 6/5) {
+  .ground { --edge-gap: 2px; --near-room: 2px; }
 }

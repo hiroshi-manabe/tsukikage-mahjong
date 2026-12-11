@@ -1,3 +1,4 @@
+import { prepareRivers } from './river-layout.js';
 import { tile, tileName } from './tiles.js';
 import { bonusTile, bonusCount } from './dora.js';
 import { icon } from './icons.js';
@@ -108,6 +109,7 @@ function drawSeat(s, p, announced, settled) {
 }
 
 export function feltHTML(s, last, announced = 0, drawSettled = false) {
+  prepareRivers(() => [1, 3].map(id => seatBadge({ ...s.players[id], riichi: true })).join(''));
   const { players } = s;
   const compass = players.map((p) =>
     `<button type="button" class="center-seat seat-${p.id}${s.turn === p.id ? ' current' : ''}" data-river-owner="${p.id}" aria-label="${escape(p.name)}、${p.wind}家、${format(p.score)}点、捨て牌を見る">
