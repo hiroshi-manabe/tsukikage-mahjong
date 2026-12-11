@@ -479,7 +479,10 @@
 }
 .nameplate:focus-visible { outline: 2px solid #f0d59e; outline-offset: 2px; }
 .rack .nameplate:has(.riichi-pin) .wind { color: #fff1bd; border-color: #e6bd78; }
-.nameplate.seat-1, .nameplate.seat-3 { bottom: 1.7%; }
+.nameplate.seat-1, .nameplate.seat-3 { bottom: 4%; }
+@container (max-aspect-ratio: 1/1) and (min-height: 550px) {
+  .nameplate.seat-1, .nameplate.seat-3 { bottom: 9%; }
+}
 @container (min-aspect-ratio: 6/5) and (min-height: 376px) {
   .rack-anchor.seat-1, .rack-anchor.seat-3 { top: 55%; }
 }
