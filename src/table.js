@@ -78,9 +78,9 @@ function river(player, last) {
 }
 
 function seatBadge(p, current, declaration = '') {
-  return `<button type="button" class="nameplate seat-${p.id} ${current ? 'current' : ''}" data-river-owner="${p.id}" aria-label="${escape(p.name)}の捨て牌を見る、${format(p.score)}点">
+  return `<button type="button" class="nameplate seat-${p.id} ${current ? 'current' : ''}" data-river-owner="${p.id}" aria-label="${escape(p.name)}の捨て牌を見る、${format(p.score)}点${p.riichi ? '、立直' : ''}">
     ${declaration ? `<strong class="seat-declaration">${declaration}</strong>` : ''}${portrait(p.id)}<div class="seat-text"><div class="seat-name">${windBadge(p)}<span>${escape(p.name)}</span></div>
-    <strong class="table-score">${format(p.score)}</strong></div>${p.riichi ? '<i class="riichi-pin" title="立直"></i>' : ''}</button>`;
+    <strong class="table-score">${format(p.score)}</strong></div>${p.riichi && !declaration ? '<span class="riichi-pin" aria-hidden="true">立直</span>' : ''}</button>`;
 }
 
 function opponent(p, current, declaration, revealed) {
@@ -117,7 +117,7 @@ export function feltHTML(s, last, announced = 0, drawSettled = false) {
   const rivers = players.map((p) => river(p, last));
   return `<div class="inner-frame" aria-hidden="true"></div>
     <div class="dora"><button type="button" class="board-label dora-inspect" data-cmd="dora" aria-haspopup="dialog" aria-label="ドラ ${bonuses.map(tileName).join('・')}。表示牌を確認">ドラ${bonuses.length === 1 ? `<b class="dora-name">${tileName(bonuses[0])}</b>` : ''}${icon('chevron-right')}</button><div class="dora-line">${doraTiles}</div>
-    <div class="table-counters"><span title="本場" aria-label="${s.honba}本場"><i class="stick honba"></i>${s.honba}</span><span title="供託" aria-label="供託 ${s.riichiSticks}本"><i class="stick bet"></i>${s.riichiSticks}</span></div></div>
+    <div class="table-counters"><span title="本場" aria-label="${s.honba}本場"><i class="stick honba"></i>${s.honba}</span><span title="供託" aria-label="供託 ${s.riichiSticks}本"><i class="stick bet" aria-hidden="true"></i>${s.riichiSticks}</span></div></div>
     ${players
       .slice(1)
       .map((p) => {
@@ -127,7 +127,7 @@ export function feltHTML(s, last, announced = 0, drawSettled = false) {
       .join('')}
     <div class="ground"><div class="compass" aria-label="局・残り枚数"><div class="compass-ring">${compass}<div class="round-display"><b>${roundName(s)}</b><div>残り <strong>${s.remaining}</strong> 枚</div></div></div></div>
     ${rivers.join('')}
-    ${players.filter((p) => p.riichi).map((p) => `<div class="bet-anchor seat-${p.id}"><i class="stick bet"></i></div>`).join('')}</div>`;
+    ${players.filter((p) => p.riichi).map((p) => `<div class="bet-anchor seat-${p.id}"><i class="stick bet" aria-hidden="true"></i></div>`).join('')}</div>`;
 }
 
 export function rackHTML(s, { riichi, selected, confirm, showHints, automatic, announced = 0, drawSettled = false }) {

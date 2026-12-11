@@ -20,7 +20,7 @@ async function mount() {
   ];
   window.showTable = (discards, openSeat, remaining = discards < 6 ? 69 : 7) => {
     const players = ['あなた', '紅狐', '白鶴', '夜梟'].map((name, id) => ({
-      id, name, wind: '東南西北'[id], score: 25000, riichi: id === 0 && openSeat !== 0,
+      id, name, wind: '東南西北'[id], score: 25000, riichi: id !== openSeat,
       concealedCount: id === openSeat ? 1 : 14,
       melds: id === openSeat ? sets.map(m => ({ ...m, from: (id + 2) % 4 })) : [],
       discards: Array.from({ length: discards }, (_, i) => ({
@@ -60,6 +60,7 @@ function checkGeometry() {
     'all faces lie on felt': [...players, ...rivers].every(face => inside(face, felt)),
     'entire human hand is visible': playerTiles.every(face => inside(face, viewport)),
     'seat badges and indicators clear all racks': !collide(players, controls),
+    'riichi sticks clear the rivers': !collide(rivers, collect('.bet-anchor .stick')),
     'rivers clear the centre console and badges': !collide(rivers, controls),
     'opponents and discards are distinct': !collide(rivers, players),
     'each seat has a visible score': nodes('.table-score').length === 4 && collect('.table-score').length === 4,

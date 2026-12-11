@@ -233,7 +233,10 @@ async function desktop(page, url, directory, delayedSprite, expectedFailures) {
   const tsumo = page.getByRole('button', { name: 'ツモ', exact: true });
   await tsumo.waitFor();
   assert.equal(await page.locator('.hand-tile.drawn [data-face]').getAttribute('data-face'), 'p2');
-  assert.equal(await page.locator('.bet-anchor.seat-0 .bet').count(), 1);
+  const stick = page.locator('.bet-anchor.seat-0 .bet');
+  assert(await stick.isVisible());
+  assert((await stick.boundingBox()).height >= 5);
+  assert.equal(await page.locator('#rack .riichi-pin').innerText(), '立直');
   await tsumo.click();
   const reading = page.locator(scene + '[data-show="reading"]');
   await reading.waitFor();
@@ -322,7 +325,8 @@ async function reducedMotion(page, url, touch) {
   assert.match(cutIn.text, /南家.*紅狐/);
   assert.match(cutIn.art, /duel-1\.webp$/);
   assert.equal(cutIn.animation, 'none');
-  await page.locator('.bet-anchor.seat-1 .bet').waitFor({ state: 'attached' });
+  await page.locator('.bet-anchor.seat-1 .bet').waitFor();
+  assert.equal(await page.locator('.nameplate.seat-1 .riichi-pin').innerText(), '立直');
   await discardDraw(page, touch);
   const sheet = page.locator(scene + '[data-show="settled"]');
   await sheet.waitFor();

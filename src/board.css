@@ -186,7 +186,21 @@
 .river-anchor.seat-2 .mj-tile__face { inset: var(--mj-depth) 0 0; }
 .river-anchor.seat-3 .mj-tile__face { inset: 0 var(--mj-depth) 0 0; }
 .shade-discards .tsumogiri .mj-tile__face { filter: brightness(.83); }
-.bet-anchor > .stick { position: absolute; left: calc(var(--hub) * -.24); top: calc(var(--hub) / 2 + 2px); width: calc(var(--hub) * .48); height: max(3px, calc(var(--hub) * .032)); }
+.bet-anchor > .stick {
+  position: absolute;
+  --stick-height: clamp(6px, calc(var(--hub) * .077), 13px);
+  top: calc(var(--hub) / 2 + var(--edge-gap) - var(--stick-height) - 1px);
+  left: calc(var(--hub) * -.36);
+  width: calc(var(--hub) * .72);
+  height: var(--stick-height);
+  background: linear-gradient(#fffdf1 28%, #f7eacb 77%, #b5a57d 78%);
+  box-shadow: 0 0 0 1px #6b4026, 0 0 5px #ffc76c90;
+}
+.bet-anchor > .stick::after {
+  width: calc(var(--stick-height) * .59);
+  height: calc(var(--stick-height) * .59);
+  background: #b82324;
+}
 
 /* Side racks converge towards the far edge. CSS projects all five surfaces
    of each standing tile from a single local ground plane. */
@@ -253,7 +267,23 @@
 .nameplate.seat-2 { top: clamp(7px, 2.7cqh, 22px); right: clamp(7px, 2cqw, 33px); }
 .nameplate.seat-1 { right: clamp(7px, 2cqw, 33px); }
 .nameplate.seat-3 { left: clamp(7px, 2cqw, 33px); }
-.riichi-pin { position: absolute; right: 3px; top: 3px; width: 5px; height: 5px; border-radius: 50%; background: #eaca8b; box-shadow: 0 0 4px #d9a751; }
+.riichi-pin {
+  position: absolute;
+  bottom: 100%;
+  right: 0;
+  color: #54231c;
+  background: #f5cc83;
+  border: 1px solid #fff1bd;
+  border-radius: 3px 3px 0 0;
+  padding: 1px 5px;
+  font: 700 10px/1.2 var(--sans);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.nameplate.seat-2 .riichi-pin, .rack .riichi-pin {
+  position: static;
+  border-radius: 3px;
+}
 .rack {
   container-type: inline-size;
   position: relative;
@@ -290,7 +320,6 @@
 .rack .seat-text { flex-direction: row; gap: clamp(5px, .7cqw, 11px); align-items: center; }
 .rack .table-score { font-size: clamp(14px, 1.55cqw, 22px); }
 .rack .seat-name { font-size: clamp(11px, 1.15cqw, 15px); }
-.rack .riichi-pin { top: auto; right: -5px; bottom: 1px; }
 .turn-message, .hand-state {
   display: inline-flex;
   align-items: center;
@@ -449,7 +478,6 @@
   .hand-tile { transition: none; }
 }
 .nameplate:focus-visible { outline: 2px solid #f0d59e; outline-offset: 2px; }
-.rack .riichi-pin { display: none; }
 .rack .nameplate:has(.riichi-pin) .wind { color: #fff1bd; border-color: #e6bd78; }
 .nameplate.seat-1, .nameplate.seat-3 { bottom: 1.7%; }
 @container (min-aspect-ratio: 6/5) and (min-height: 376px) {
