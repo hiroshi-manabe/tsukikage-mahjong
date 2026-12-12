@@ -22,6 +22,27 @@ function animateDraw(player) {
   );
 }
 
+// The rack is replaced on each announcement. Only the transition from standing
+// to laid tiles belongs to our seat. Skip and restore already show the final pose.
+export function layDownHand(standing, laid) {
+  if (!laid || reducedMotion() || document.hidden) return;
+  const down = laid.firstElementChild?.classList.contains('face-down');
+  const fronts = standing.querySelectorAll('.mj-tile__face');
+  if (down) {
+    // For noten the old faces form the underside of the turning hand.
+    fronts.forEach((front, i) => {
+      front.setAttribute('aria-hidden', 'true');
+      laid.children[i].append(front);
+    });
+  }
+  // The upright hand shows 15° of edge. Compensate for its foreshortening.
+  const turn = laid.animate([
+    { '--hand-pitch': down ? '195deg' : '15deg', transform: 'scaleY(1.035)' },
+    { '--hand-pitch': '38deg', transform: 'scaleY(1)' },
+  ], { duration: down ? 340 : 260, easing: 'cubic-bezier(.32,.05,.38,1)' });
+  if (down) turn.onfinish = turn.oncancel = () => fronts.forEach(front => front.remove());
+}
+
 // Read the rack before the draw disappears. Only the public discard flag is
 // needed: a hand discard always starts at the same part of the concealed rack.
 export function discardOrigin({ event, players }) {

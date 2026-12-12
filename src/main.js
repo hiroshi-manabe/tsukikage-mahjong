@@ -6,7 +6,7 @@ import './match-shell.css';
 import './decisions.css';
 import './kogyoku.css';
 import { mountScoreShow, stopScoreShow, yakuCues } from './win-show.js';
-import { clearEffects, discardOrigin, playTableEvent, installInspection } from './table-effects.js';
+import { clearEffects, discardOrigin, playTableEvent, layDownHand, installInspection } from './table-effects.js';
 import { menuTitles, menuHTML, railHTML, updateRail } from './match-menu.js';
 import { callChoices } from './call-controls.js';
 import { selectionHTML, titleHTML, ruleSummary } from './foyer.js';
@@ -235,9 +235,11 @@ function showDialog(name, selectedGroup, opener, autoplay = !opener) {
   if (!dialog.open) dialog.showModal();
   syncMusic();
   mountScoreShow(dialog, name, dialogState, { autoplay, onSeats: (count, settled = false) => {
+    const standing = !settled && $('#rack .hand:not(.laid-hand)');
     drawSettled = settled;
     announcedSeats = count;
     renderTable();
+    if (standing) layDownHand(standing, $('#rack .laid-hand'));
   } });
   if (group) dialog.querySelector(`[data-group="${CSS.escape(group)}"]`)?.focus({ preventScroll: true });
 }

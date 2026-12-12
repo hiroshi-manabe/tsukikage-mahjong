@@ -78,11 +78,44 @@
 }
 
 .laid-hand { --meld-width: var(--tile-w); }
-.rack-pieces .laid-hand {
-  transform: rotateX(38deg);
-  transform-origin: bottom center;
-  transform-style: preserve-3d;
+/* Project both faces and the visible edge from one angle. WebKit can flatten
+   nested 3D rotations mid-turn and show the underside through the back. */
+@property --hand-pitch {
+  syntax: '<angle>';
+  inherits: true;
+  initial-value: 38deg;
 }
-.hand .meld-piece.face-down .mj-tile__face {
+.rack-pieces .laid-hand {
+  --hand-pitch: 38deg;
+  --face-scale: cos(var(--hand-pitch));
+  --edge-scale: sin(var(--hand-pitch));
+  /* Keep the standing rack's footprint as the tiles rotate about their centres. */
+  padding-block: calc(var(--tile-w) * var(--mj-depth-ratio) / 2);
+}
+.hand .meld-piece {
+  --face-offset: calc(var(--thickness) * var(--edge-scale) / 2);
+  --edge-offset: calc(var(--length) * var(--face-scale) / 2);
+  transform-style: flat;
+  box-shadow: none;
+}
+.hand .meld-piece > .mj-tile {
+  transform: translateY(calc(-1 * var(--face-offset))) scaleY(max(0, var(--face-scale)));
+}
+.hand .meld-piece > .mj-tile__face {
+  inset: 0;
+  border-radius: inherit;
+  transform: translateY(var(--face-offset)) scaleY(max(0, -1 * var(--face-scale)));
+}
+.hand .meld-end { display: none; }
+.hand .meld-edge {
+  top: 50%;
+  bottom: auto;
+  transform-origin: center;
+  transform: translateY(calc(-50% + var(--edge-offset))) scaleY(max(0, var(--edge-scale)));
+}
+.hand .meld-edge.far {
+  transform: translateY(calc(-50% - var(--edge-offset))) scaleY(min(0, var(--edge-scale)));
+}
+.hand .meld-piece.face-down .mj-tile--hidden .mj-tile__face {
   background: linear-gradient(125deg, #f1bb65, #dd9a39 59%, #c98029);
 }

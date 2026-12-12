@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdir, readFile } from 'node:fs/promises';
 import { chromium, devices, firefox, webkit } from 'playwright';
 import { preview } from 'vite';
-import { seatReveals } from './seat-reveals.mjs';
+import { humanDeclaration, seatReveals } from './seat-reveals.mjs';
 import { fourKans } from './kan-dora.mjs';
 
 const engines = { chromium, firefox, webkit };
@@ -460,6 +460,10 @@ async function run(name, url) {
     });
     await scenario(browser, name + '-return', url, { storageState: legacyStorage(url) }, returningPlayer);
     await scenario(browser, name + '-draw', url, { viewport: { width: 390, height: 844 } }, seatReveals);
+    for (const tenpai of [false, true]) {
+      await scenario(browser, name + (tenpai ? '-tenpai' : '-noten'), url, { reducedMotion: 'no-preference' },
+        (page, url) => humanDeclaration(page, url, tenpai));
+    }
     await scenario(browser, name + '-kan', url, { viewport: { width: 320, height: 568 } }, fourKans);
     if (name === 'webkit') await scenario(browser, name + '-touch', url, devices['iPhone 13'], touchPlayer);
     console.log(`${name}: title, format selection, replacement, v1 resume, four kan-dora reveals, final standings and layout checks passed`);

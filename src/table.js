@@ -183,7 +183,6 @@ export function rackHTML(s, { riichi, picker, selected, confirm, showHints, auto
   const self = s.players[0];
   const { declaration, revealed } = drawSeat(s, self, announced, drawSettled);
   const lowered = Boolean(declaration);
-  const conceal = s.result?.title === '流局' && !revealed;
   const bonuses = s.dora.map(bonusTile);
   const standard = s.actions.filter((a) => a.type === (riichi ? 'riichi' : 'discard'));
   const active = standard.length > 0;
@@ -193,11 +192,10 @@ export function rackHTML(s, { riichi, picker, selected, confirm, showHints, auto
   ];
   const tiles = entries
     .map(({ code, drawn }, index) => {
-      if (lowered) return tilePiece(conceal ? '_' : code, 'hand');
+      if (lowered) return tilePiece(revealed ? code : '_', 'hand');
       const action = standard.find((a) => a.tile === code && !!a.drawn === drawn);
       const count = bonusCount(code, bonuses);
       const bonus = count ? `、ドラ${count}` : '';
-      if (conceal) return `<span class="hand-tile">${tile('_')}</span>`;
       const hint = showHints && action && s.previews?.[code];
       return `<button ${hint ? `data-preview="${code}" aria-description="打牌後の待ちを表示"` : ''} class="hand-tile ${count ? 'hand-dora' : ''} ${drawn ? 'drawn' : ''} ${selected === index ? 'selected' : ''}" ${action ? `data-hand="${index}" data-action="${escape(action.id)}"` : 'disabled'} aria-label="${drawn ? 'ツモ牌 ' : ''}${tileName(code)}${action ? 'を打牌' : ''}${bonus}">${tile(code)}</button>`;
     })
