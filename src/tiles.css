@@ -43,9 +43,6 @@
   box-shadow: inset 1px 1px 1px #fff, inset -1px -1px 1px #b5a995,
     inset 0 calc(var(--mj-width) * -.035) calc(var(--mj-width) * .042) #aa9b7e38;
 }
-.hand .mj-tile__ink {
-  filter: drop-shadow(0 .52px 0 #fffdf6);
-}
 .mj-tile--sideways { width: var(--mj-height); height: calc(var(--mj-width) + var(--mj-depth)); }
 .mj-tile--sideways .mj-tile__ink {
   position: absolute;

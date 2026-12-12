@@ -111,6 +111,12 @@ async function delayedTileArt(browser) {
     await page.route('**/tiles/faces.svg*', route => { externalFaces++; return route.abort(); });
     await page.addInitScript(save => {
       localStorage.setItem('tsukikage.v1.checkpoint', JSON.stringify(save));
+      // An inline image can have a non-empty bounding box before its pixels exist.
+      const decode = SVGImageElement.prototype.decode;
+      SVGImageElement.prototype.decode = async function () {
+        await decode.call(this);
+        if (this.id === 'marks-6p') await new Promise(resolve => { window.finishFace = resolve; });
+      };
       new MutationObserver((_, observer) => {
         if (!document.querySelector('.hand-tile[data-action]')) return;
         observer.disconnect();
@@ -125,6 +131,10 @@ async function delayedTileArt(browser) {
     await page.locator('#boot-default').waitFor();
     assert.equal(await page.locator('button[data-cmd="resume"], .hand-tile').count(), 0);
     gate.release();
+    await page.waitForFunction(() => !!window.finishFace);
+    assert(await page.locator('#boot-screen').isVisible());
+    assert.equal(await page.locator('button[data-cmd="resume"], .hand-tile').count(), 0);
+    await page.evaluate(() => window.finishFace());
     await page.locator('button[data-cmd="resume"]:visible').click();
     await page.waitForFunction(() => window.firstHandPainted !== undefined);
     assert.equal(await page.evaluate(() => window.firstHandPainted), true, 'Tile ink missing on the first playable frame');

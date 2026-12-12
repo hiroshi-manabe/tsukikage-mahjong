@@ -95,7 +95,7 @@ Set `BROWSERS=webkit` to select one browser or `SMOKE_URL` to test a deployed bu
 
 ## 牌画
 
-手牌や河、ドラ表示牌、和了画面には、[麻雀牌 SVG](https://github.com/hiroshi-manabe/mahjong-tiles) の絵柄を使っています。リンク先で赤五を含む全37種の原画を見られます。
+手牌や河、ドラ表示牌、和了画面には、[麻雀牌 SVG](https://github.com/hiroshi-manabe/mahjong-tiles) の彫りあり版を使っています。リンク先で赤五を含む全37種の原画を見られます。
 
 ## 発声辞典
 

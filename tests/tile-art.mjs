@@ -11,6 +11,13 @@ async function mountTiles() {
   document.body.replaceChildren(document.getElementById('tile-atlas'), sheet);
   const codes = [...'mpsz'].flatMap(suit =>
     [...(suit === 'z' ? '1234567' : '1234567890')].map(rank => suit + rank));
+  for (const [suit, rank] of codes) {
+    const symbol = document.querySelector(`#tile-atlas #${suit}${rank}`);
+    const image = symbol.querySelector('image');
+    if (suit + rank === 'z5' ? image : image?.id !== `marks-${rank}${suit}`) {
+      throw new Error(`Incorrect engraved face for ${suit}${rank}`);
+    }
+  }
 
   for (const [size, width] of [['hand', 52], ['river', 18], ['indicator', 16], ['mini', 14]]) {
     const group = document.createElement('div');
