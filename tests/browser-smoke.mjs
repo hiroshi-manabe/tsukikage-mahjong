@@ -103,6 +103,20 @@ async function selectLength(page, key) {
   assert(await input.isChecked(), `Could not select ${key}`);
 }
 
+async function checkOpening(page, length) {
+  const intro = page.locator('#round-intro');
+  await intro.waitFor();
+  assert.deepEqual(await intro.locator('.opening-player span:visible').allInnerTexts(), [...'東南西北']);
+  assert.deepEqual(await intro.locator('.opening-seat.self .opening-ribbon:visible').allInnerTexts(), ['あなた']);
+  const portraits = await intro.locator('.opening-art:visible').evaluateAll(art => art.map(el => el.dataset.portrait).sort());
+  assert.deepEqual(portraits, ['0', '1', '2', '3']);
+  assert.equal(await intro.locator('.opening-title').textContent(), length + '東一局');
+
+  // The first draw can enable a discard immediately if the player is East.
+  await page.locator(`#round-intro[hidden], ${handButton}`).first().waitFor({ state: 'attached' });
+  assert(await intro.isHidden(), 'A discard became playable while the opening was on screen');
+}
+
 async function setSwitch(page, name, enabled) {
   const control = page.getByRole('switch', { name, exact: true });
   if ((await control.getAttribute('aria-checked') === 'true') !== enabled) await control.click();
@@ -192,6 +206,7 @@ async function newPlayer(page, url) {
   assert.match(await page.locator('#rule-summary').innerText(), /赤なし/);
   await command(page, 'sit').click();
   await screen(page, 'table');
+  await checkOpening(page, '一局戦');
   assert.equal(tracks.size, 0, 'Browsing tracks or joining with BGM disabled downloaded music');
   await command(page, 'table-menu').click();
   await command(page, 'settings').click();
@@ -256,6 +271,7 @@ async function replacement(page) {
   await command(page, 'sit').click();
   await command(page, 'replace').click();
   await screen(page, 'table');
+  await checkOpening(page, '半荘戦');
   await page.locator('.table-type').filter({ hasText: '半荘戦' }).waitFor();
   assert.notDeepEqual((await saved(page, 'checkpoint')).round.wall, original.round.wall);
   assert.equal((await saved(page, 'checkpoint')).rules.length, 'south');
@@ -269,6 +285,7 @@ async function returningPlayer(page, url) {
   await tabTo(page, command(page, 'resume'));
   await page.keyboard.press('Enter');
   await screen(page, 'table');
+  assert(await page.locator('#round-intro').isHidden(), 'Resuming a checkpoint replayed the opening');
   await page.locator(handButton).first().waitFor();
   assert.deepEqual(await visibleState(page), v1.expected, 'Legacy save lost tiles, choices or scores');
 
@@ -378,7 +395,7 @@ async function touchPlayer(page, url) {
   await selectLength(page, 'east');
   await command(page, 'sit').tap();
   await screen(page, 'table');
-  await page.locator('.table-score').first().waitFor();
+  await checkOpening(page, '東風戦');
   assert.equal(await page.locator('.table-score:visible').count(), 4);
   await page.getByRole('button', { name: '卓を拡大', exact: true }).tap();
   assert.equal(await page.locator('[data-cmd="expand"]').getAttribute('aria-pressed'), 'true');

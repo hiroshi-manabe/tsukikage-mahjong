@@ -151,6 +151,27 @@ function pack(bounds, width) {
   return best || steppedBanks(bounds, width, bank, height);
 }
 
+// A continuation column can force the grid against the outer edge. Slide
+// the main column back towards the scores as a unit, stopping at the first
+// reserved obstacle. This still uses all 30 slots, even on the first turn.
+function alignInnerBank(rows, perpendicular, corners, start) {
+  if (rows[0].col !== 0 || rows[0].y1 <= start) return;
+  const bank = rows.filter(row => row.col === 0);
+  const cross = perpendicular.map(rotate);
+  let shift = bank[0].y1 - start;
+  for (const obstacle of [...cross, ...cross.map(opposite), ...corners]) {
+    if (obstacle.x1 >= bank[0].x2 + GAP || obstacle.x2 + GAP <= bank[0].x1) continue;
+    for (const row of bank) {
+      if (obstacle.y2 <= row.y1) shift = Math.min(shift, row.y1 - obstacle.y2 - GAP);
+    }
+  }
+  if (shift <= EPS) return;
+  for (const row of bank) {
+    row.y1 -= shift;
+    row.y2 -= shift;
+  }
+}
+
 let observed;
 let observer;
 let badges;
@@ -188,6 +209,8 @@ function updateLayout(felt) {
     else high = mid;
   }
   if (!best) return;
+  alignInnerBank(best.horizontal, best.vertical, corners, bounds.hubY + edge);
+  alignInnerBank(best.vertical, best.horizontal, corners.map(rotate), bounds.hubX + edge);
   felt.style.setProperty('--discard-width', best.width + 'px');
   for (const axis of ['horizontal', 'vertical']) {
     best[axis].forEach((p, i) => {

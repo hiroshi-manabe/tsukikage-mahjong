@@ -23,7 +23,7 @@ export function presentationCheckpoint(opponent = false) {
   wall.splice(9, 0, ura);
   return {
     version: 1, rules: { ...DEFAULT_RULES, length: 'single' },
-    names: ['あなた', '紅狐', '白鶴', '夜梟'], firstDealer: 0,
+    names: ['あなた', '旅人', '白鶴', '夜梟'], firstDealer: 0,
     round: { wall, zhuangfeng: 0, jushu: 0, changbang: 0, lizhibang: 0, maxHand: 0,
       defen: [25000, 25000, 25000, 25000] },
     // Five drawn-tile discards and a declined chi leave five discards in each river.

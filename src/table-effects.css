@@ -1,216 +1,185 @@
+#table-fx {
+  container-type: size;
+}
+.call-scene {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent 15%, #0215188a 38%, #0005 65%, transparent);
+}
 .riichi-sweep {
-  --glow: #edc97e;
+  background: linear-gradient(#021c2388, #04101699 68%, #0410164a 82%, transparent);
+}
+
+/* The strip sits on the felt. Scale the lettering with its height so the rack
+   stays clear even on a landscape phone with very little vertical space. */
+.call-band {
+  --band-height: min(56cqh, max(18.56cqw, 39cqh));
   position: absolute;
-  inset: 0;
-  display: grid;
-  align-items: center;
-  background: linear-gradient(0deg, transparent, #00151519 20%, #00151562 55%, transparent 86%);
-  animation: riichi-passage 1370ms linear both;
-}
-.riichi-print {
-  position: relative;
-  height: clamp(95px, 29vh, 275px);
-  width: 100%;
-  isolation: isolate;
-  background: #15282a;
-  transform: skewY(-3deg);
-  border-block: 3px solid #d3aa60;
-  box-shadow:
-    0 -2px 0 #3c3222,
-    0 3px 0 #3c3222,
-    0 6px 20px #08151cbf;
-  overflow: hidden;
-  clip-path: polygon(
-    0 4%,
-    10% 4%,
-    18% 2%,
-    38% 4%,
-    51% 3%,
-    67% 0,
-    75% 2%,
-    100% 0,
-    100% 96%,
-    85% 97%,
-    60% 96%,
-    43% 99%,
-    21% 97%,
-    0 100%
-  );
-}
-.riichi-print::before,
-.riichi-print::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-.riichi-print::before {
-  background: repeating-linear-gradient(173deg, transparent 0 22px, #c8a46a55 23px, transparent 24px 37px);
-  opacity: 0.62;
-}
-.riichi-print::after {
-  inset: 1.5% -20%;
-  border-block: 2px solid #ddbb81;
-  transform: rotate(-0.7deg);
-}
-.riichi-art {
-  position: absolute;
-  right: 0;
-  top: -6%;
-  width: 66%;
-  height: 112%;
-  transform: skewY(3deg) scale(1.12);
-  animation: riichi-pan 1400ms ease-out both;
-}
-.riichi-sumi {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(104deg, #0a191d 1%, #142b2b 21%, #1d302bf2 35%, #162c2990 45%, transparent 57%);
-}
-.riichi-writing {
-  position: absolute;
-  left: clamp(24px, 17vw, 300px);
+  inset-inline: -1%;
   top: 50%;
-  display: grid;
-  justify-items: center;
-  transform: translateY(-50%) skewY(3deg) rotate(-5deg);
-  color: #ffe5ae;
-  text-shadow:
-    1px 3px 0 #64472c,
-    2px 4px 6px #000a;
+  height: var(--band-height);
+  transform: translateY(-50%) rotate(-4deg) scale(1.065);
+  isolation: isolate;
+  background: #0c1728;
+  border-block: max(1px, .28cqw) solid #f3c772;
+  box-shadow: 0 1.5cqw 4cqw #0009;
 }
-.riichi-writing strong {
-  font:
-    400 clamp(56px, 12.4vh, 145px)/1 'Tsukikage Ink',
-    var(--serif);
-  letter-spacing: 0.02em;
+.riichi-sweep .call-band {
+  --band-height: min(71cqh, max(33.2cqw, 55cqh));
+  transform: translateY(-50%) rotate(-3.8deg) scale(1.045);
 }
-.riichi-writing small {
-  font: 700 clamp(11px, 1.9vh, 18px)/1.4 var(--serif);
-  letter-spacing: 0.18em;
-  color: #eee1bd;
-}
-.riichi-writing span {
-  font-size: clamp(9px, 1.8vh, 17px);
-  letter-spacing: 0.5em;
-  margin-left: 0.5em;
-}
-.riichi-stick {
+.call-band .duel-art {
+  --duel-focus: 50% 32%;
   position: absolute;
-  left: 48%;
-  bottom: 15%;
-  width: clamp(56px, 10vw, 158px);
-  height: clamp(5px, 1vh, 10px);
-  background: linear-gradient(#fffbe4, #d4c9af);
-  border-radius: 3px;
-  transform: rotate(-12deg);
-  box-shadow: 1px 3px 3px #171b1499;
+  inset: 0;
+  z-index: -1;
 }
-.riichi-stick::after {
+/* Keep the eyes in the short crop for each caller, including the low-res preview. */
+.call-band [data-portrait="0"] { --duel-focus: 50% 20%; }
+.call-band [data-portrait="2"] { --duel-focus: 50% 11%; }
+.call-band [data-portrait="3"] { --duel-focus: 50% 17%; }
+.riichi-art[data-portrait="1"] { --duel-focus: 50% 53%; }
+.call-band .duel-art::after {
   content: '';
   position: absolute;
-  left: 48%;
-  top: 17%;
-  height: 66%;
-  aspect-ratio: 1;
-  background: #b73323;
-  border-radius: 50%;
+  inset: 0;
+  background: linear-gradient(90deg, #0c1320, #0c1728dd 25%, transparent 60%);
 }
-.call-seal {
+.call-band .riichi-art::after {
+  background: linear-gradient(92deg, #031a227a, transparent 44%);
+}
+
+.call-stroke {
   position: absolute;
-  left: 50%;
-  top: 27%;
-  transform: translateX(-50%) rotate(-5deg);
-  min-width: 64px;
-  padding: 7px 12px;
-  display: grid;
-  justify-items: center;
-  border: 2px solid #efd997;
-  outline: 1px solid #553f26;
-  outline-offset: 2px;
-  background: linear-gradient(130deg, #4c3427, #8e452f);
-  box-shadow: 0 4px 12px #09221ca6;
-  color: #ffebbc;
-  animation: call-land 0.82s ease-out both;
+  left: 9%;
+  top: 9%;
+  transform: rotate(-6deg);
+  font: 800 calc(var(--band-height) * .485)/1.18 var(--score-ink);
+  white-space: nowrap;
+  color: #fff5d8;
+  text-shadow: 0 .45cqw #732610, 0 .45cqw 1cqw #571c00;
+  filter: drop-shadow(0 .32cqw .18cqw #451009);
 }
-.call-seal[data-seat='1'] {
-  left: 77%;
-  top: 42%;
+.riichi-sweep .call-stroke {
+  top: 13%;
+  font: 400 min(17cqw, var(--band-height) * .43)/1.18 var(--score-ink);
+  text-shadow: .11cqw .34cqw #841905, 0 .6cqw 1cqw #3b0700;
 }
-.call-seal[data-seat='3'] {
-  left: 23%;
-  top: 42%;
+.call-stroke::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 10% -24% -4% -44%;
+  background: linear-gradient(95deg, #ed7d20, #b2190a 15%, #de3822 61%, #cd382060);
+  clip-path: var(--kogyoku-stroke);
 }
-.call-seal[data-seat='0'] {
-  top: 64%;
+.riichi-sweep .call-stroke::before {
+  background: linear-gradient(90deg, #a6110b, #d2300a 55%, #ba1500a1 88%, transparent);
 }
-.call-seal b {
-  font:
-    400 clamp(29px, 5vh, 53px)/1 'Tsukikage Ink',
-    var(--serif);
+.call-label {
+  position: absolute;
+  left: 10%;
+  bottom: 7%;
+  display: flex;
+  align-items: center;
+  gap: .5em;
+  padding: .08em 1.09em .08em .8em;
+  font: 600 max(12px, var(--band-height) * .091)/1.3 var(--serif);
+  letter-spacing: .07em;
+  white-space: nowrap;
+  color: #fff3d0;
+  text-shadow: 0 .15cqw .3cqw #000;
+  background: linear-gradient(100deg, #05191d 20%, #041415f5);
+  box-shadow: .2cqw .25cqw .45cqw #18080088;
+  border: max(1px, .105cqw) solid #eac57d;
+  border-left: .56cqw solid #ffd17b;
+  transform: skew(-4deg);
 }
-.call-seal small,
-.call-seal span {
-  font-size: 11px;
+.riichi-sweep .call-label {
+  bottom: 10%;
+  padding: .21em .73em .21em .54em;
+  font-size: max(12px, var(--band-height) * .076);
 }
-@keyframes riichi-passage {
-  0% {
-    clip-path: inset(0 100% 0 0);
-    opacity: 0.4;
+.call-label b {
+  font: 700 .925em system-ui;
+  letter-spacing: .015em;
+  padding-left: .5em;
+  border-left: 1px solid #f7ce76aa;
+  color: #ffe390;
+}
+
+/* Limit the crop on wide, shallow tables so the riichi stick stays in view. */
+@container (aspect-ratio > 3) {
+  .call-band .duel-art {
+    left: auto;
+    width: 290cqh;
+    mask-image: linear-gradient(90deg, transparent, black 23%);
   }
-  15%,
-  82% {
-    clip-path: inset(0);
-    opacity: 1;
-  }
-  100% {
-    clip-path: inset(0 0 0 100%);
-    opacity: 0.1;
-  }
+  .call-stroke { left: 14%; }
+  .call-label { left: 15%; }
 }
-@keyframes riichi-pan {
-  from {
-    scale: 1.09;
-    translate: 1.6% 0;
-  }
-  to {
-    scale: 1;
-    translate: 0;
-  }
-}
-@keyframes call-land {
-  0% {
-    scale: 1.3;
-    opacity: 0;
-  }
-  18%,
-  82% {
-    scale: 1;
-    opacity: 1;
-  }
-  100% {
-    scale: 0.99;
-    opacity: 0;
-  }
-}
-@media (max-width: 530px) {
-  .riichi-writing {
+@container (aspect-ratio < 1) {
+  .call-scene .call-band { --band-height: min(60cqw, 46cqh); }
+  .riichi-art[data-portrait="1"] { --duel-focus: 77% 50%; }
+  .call-scene .call-stroke {
     left: 7%;
+    top: 22%;
+    font-size: min(17cqw, var(--band-height) * .34);
   }
-  .riichi-art {
-    width: 68%;
-  }
-  .riichi-writing strong {
-    font-size: clamp(50px, 16vw, 77px);
-  }
-  .riichi-print {
-    height: clamp(90px, 20vh, 165px);
+  .call-scene .call-label {
+    bottom: 6%;
+    left: 8%;
+    padding: .18em .6em;
+    font-size: 4.35cqw;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .riichi-sweep,
-  .riichi-art,
-  .call-seal {
-    animation: none !important;
+
+@media (prefers-reduced-motion: no-preference) {
+  .call-scene { animation: call-passage var(--call-duration) linear both; }
+  .call-band { animation: call-slash .27s cubic-bezier(.17, .72, .29, 1); }
+  .call-stroke { animation: call-stamp .3s ease-out; }
+  .call-band::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(105deg, transparent 28%, #ffc95052, transparent 38%);
+    mix-blend-mode: screen;
+    animation: call-glint .65s ease-out both;
   }
+  .riichi-art[data-portrait="1"]::before {
+    content: '';
+    position: absolute;
+    left: 76%;
+    top: 67%;
+    width: 5cqw;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    box-shadow: 0 0 3cqw 1cqw #ffcd7566;
+    background: radial-gradient(white, #ffd36d45 42%, transparent 64%);
+    mix-blend-mode: screen;
+    animation: call-spark .55s .16s ease-out both;
+  }
+}
+@keyframes call-passage {
+  0% { opacity: .4; }
+  14% { opacity: .94; }
+  23%, 87% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes call-slash {
+  from { clip-path: polygon(0 0, 0 0, 0 100%, 0 100%); }
+  to { clip-path: polygon(0 0, 120% 0, 100% 100%, 0 100%); }
+}
+@keyframes call-stamp {
+  from { scale: 1.28; opacity: 0; }
+}
+@keyframes call-glint {
+  from { transform: translateX(-40%); opacity: 0; }
+  35% { opacity: .9; }
+  to { transform: translateX(72%); opacity: 0; }
+}
+@keyframes call-spark {
+  from { opacity: 0; scale: 0; }
+  24% { opacity: 1; scale: 1; }
+  to { opacity: 0; scale: 2.4; }
 }

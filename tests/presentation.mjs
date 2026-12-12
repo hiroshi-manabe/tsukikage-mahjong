@@ -70,7 +70,19 @@ function watchPerformance() {
     }
     return original.apply(this, arguments);
   };
+  // A short cut-in can finish before Playwright regains control after the discard.
+  // Capture it at render time, including its actual geometry and motion setting.
   const observer = new MutationObserver(() => {
+    const cutIn = document.querySelector('#table-fx .riichi-sweep');
+    if (cutIn && !window.performanceLog.riichi) {
+      const rect = cutIn.getBoundingClientRect();
+      window.performanceLog.riichi = {
+        seat: cutIn.dataset.seat, text: cutIn.innerText,
+        art: cutIn.querySelector('img').getAttribute('src'),
+        visible: rect.width > 0 && rect.height > 0 && getComputedStyle(cutIn).visibility === 'visible',
+        animation: getComputedStyle(cutIn).animationName,
+      };
+    }
     const ink = document.querySelector('dialog[open] [data-show="reading"] [data-ink]')?.textContent;
     if (ink && readings.at(-1) !== ink) readings.push(ink);
   });
@@ -150,13 +162,13 @@ async function skipColdOpening(page, url) {
     await page.locator('[data-cmd="riichi"]').click();
     await discardDraw(page);
     await page.getByRole('button', { name: 'ツモ', exact: true }).click();
-    await page.locator('[data-ink]').filter({ hasText: '自摸' }).waitFor();
+    await page.locator('[data-opening] [data-ink]').filter({ hasText: 'ツモ' }).waitFor();
     await page.getByText('役の音声を読み込み中…', { exact: true }).waitFor();
     await page.locator('[data-score="skip"]:visible').click();
     await page.locator(scene + '[data-show="settled"]').waitFor({ timeout: 1500 });
     release();
     await page.waitForFunction(() => window.performanceLog.decoded.includes('yaku/riichi.mp3'));
-    assert.deepEqual(await page.evaluate(() => window.performanceLog.readings), ['自摸']);
+    assert.deepEqual(await page.evaluate(() => window.performanceLog.readings), ['ツモ']);
     assert.equal(await page.evaluate(() => window.performanceLog.played.filter(c => c.narrator).length), 0);
   } finally {
     release();
@@ -220,11 +232,14 @@ async function desktop(page, url, directory, delayedSprite, expectedFailures) {
   await riichi.click();
   assert.equal(await page.locator('.hand-tile.drawn[data-action] [data-face]').getAttribute('data-face'), 'z1');
   await discardDraw(page);
-  const cutIn = page.locator('#table-fx .riichi-sweep.actor-0');
-  await cutIn.waitFor();
-  assert.match(await cutIn.innerText(), /東家.*あなた/);
-  assert.match(await cutIn.locator('img').getAttribute('src'), /duel-0\.webp$/);
+  const effect = await (await page.waitForFunction(() => window.performanceLog.riichi)).jsonValue();
+  assert.equal(effect.seat, '0');
+  assert(effect.visible);
+  assert.notEqual(effect.animation, 'none');
+  assert.match(effect.text, /東家.*あなた/);
+  assert.match(effect.art, /fox-riichi\.webp$/);
   if (directory) {
+    const cutIn = page.locator('#table-fx .riichi-sweep.actor-0');
     await cutIn.locator('img').evaluate(img => img.decode());
     await page.waitForFunction(() => Number(getComputedStyle(document.querySelector('.riichi-sweep')).opacity) > 0.98);
     await capture(page, directory, 'riichi.png');
@@ -241,11 +256,20 @@ async function desktop(page, url, directory, delayedSprite, expectedFailures) {
   const reading = page.locator(scene + '[data-show="reading"]');
   await reading.waitFor();
   assert(await page.evaluate(() => window.tableRecording?.paused), 'Table music continued into the winning hand');
-  assert.match(await reading.locator('[data-ink]').innerText(), /自摸/);
+  assert.match(await reading.locator('[data-ink]').innerText(), /ツモ/);
+  // Check the animated hand in the production bundle, before the sheet
+  // replaces the perspective transform with the flat review layout.
+  const faces = await reading.locator('.win-hand .mj-tile').evaluateAll(tiles =>
+    tiles.map(tile => {
+      const r = tile.getBoundingClientRect();
+      return r.width > 0 && r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight;
+    }));
+  assert.equal(faces.length, 14);
+  assert(faces.every(Boolean), 'The win animation clipped a tile');
   if (delayedSprite) {
     const waiting = reading.locator('.score-ordinal[data-loading]');
     await waiting.waitFor();
-    assert.equal(await reading.locator('[data-ink]').innerText(), '自摸');
+    assert.equal(await reading.locator('[data-ink]').innerText(), 'ツモ');
     await reading.locator('[data-ink]').filter({ hasText: '門前清自摸和' }).waitFor({ timeout: 35000 });
     await waiting.waitFor();
     assert.equal(await reading.locator('[data-ink]').innerText(), '門前清自摸和');
@@ -263,7 +287,7 @@ async function desktop(page, url, directory, delayedSprite, expectedFailures) {
   assert.equal(await sheet.locator('.delta').count(), 4);
   assert.equal(await sheet.locator('.win-hand .mj-tile').count(), 14);
   const log = await page.evaluate(() => window.performanceLog);
-  assert.deepEqual(log.readings, ['自摸', ...yaku.map(([name]) => name)]);
+  assert.deepEqual(log.readings, ['ツモ', ...yaku.map(([name]) => name)]);
   const clips = log.played.filter(cue => cue.narrator);
   assert.equal(clips.length, yaku.length);
   for (const [index, [name, han]] of yaku.entries()) {
@@ -316,21 +340,18 @@ async function desktop(page, url, directory, delayedSprite, expectedFailures) {
 async function reducedMotion(page, url, touch) {
   await resume(page, url);
   await discardDraw(page, touch);
-  // Capture the temporary overlay and its computed style in the same frame.
-  const cutIn = await (await page.waitForFunction(() => {
-    const el = document.querySelector('#table-fx .riichi-sweep.actor-1');
-    return el && { text: el.innerText, art: el.querySelector('img').getAttribute('src'),
-      animation: getComputedStyle(el).animationName };
-  })).jsonValue();
-  assert.match(cutIn.text, /南家.*紅狐/);
-  assert.match(cutIn.art, /duel-1\.webp$/);
+  const cutIn = await (await page.waitForFunction(() => window.performanceLog.riichi)).jsonValue();
+  assert.equal(cutIn.seat, '1');
+  assert(cutIn.visible);
+  assert.match(cutIn.text, /南家.*旅人/);
+  assert.match(cutIn.art, /duel-0\.webp$/);
   assert.equal(cutIn.animation, 'none');
   await page.locator('.bet-anchor.seat-1 .bet').waitFor();
   assert.equal(await page.locator('.nameplate.seat-1 .riichi-pin').innerText(), '立直');
   await discardDraw(page, touch);
   const sheet = page.locator(scene + '[data-show="settled"]');
   await sheet.waitFor();
-  assert.match(await sheet.locator('.score-nameplate').innerText(), /紅狐/);
+  assert.match(await sheet.locator('.score-nameplate').innerText(), /旅人/);
   assert.match(await sheet.locator('.yaku-lines').innerText(), /ダブル立直/);
   const next = page.getByRole('button', { name: '次へ', exact: true });
   await next.click({ trial: true });

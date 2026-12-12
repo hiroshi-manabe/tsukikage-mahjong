@@ -1,0 +1,141 @@
+@font-face {
+  font-family: 'Kaisei Tokumin';
+  src: url('./art/kaisei-kana.woff?inline') format('woff');
+  font-weight: 800;
+  font-display: block;
+  unicode-range: U+30A0-30FF;
+}
+/* The game's 么 spelling is absent from Yuji Boku. */
+@font-face {
+  font-family: 'Ma Shan Zheng';
+  src: url('./art/ma-shan-zheng.woff?inline') format('woff');
+  unicode-range: U+4E48;
+  font-display: block;
+}
+:root {
+  --kogyoku-action: 'Tsukikage Brush', var(--serif);
+  --score-ink: 'Kaisei Tokumin', 'Tsukikage Ink', 'Ma Shan Zheng', var(--serif);
+  --kogyoku-stroke: polygon(0 17%, 24% 9%, 14% 6%, 84% 0, 76% 6%, 100% 9%, 92% 29%, 100% 60%,
+    91% 71%, 98% 90%, 52% 95%, 69% 97%, 8% 100%, 14% 92%, 0 83%, 8% 60%);
+}
+
+/* A fresh deal always introduces the four winds from East, regardless of dealer. */
+#round-intro {
+  position: absolute;
+  inset: 0;
+  z-index: 16;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  container-type: size;
+  color: #fff4d2;
+  background: linear-gradient(#03172150, #06111590), url('/art/moon-lake.webp') center / cover, #102730;
+}
+.opening-lineup {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1%;
+  width: min(84%, 158cqh);
+  height: min(76%, 54cqw);
+}
+.opening-seat {
+  position: relative;
+  overflow: hidden;
+  transform: skew(-4deg);
+  top: -3.5cqh;
+  border: 1px solid #ebc788;
+  box-shadow: 0 1cqw 2cqw #0009;
+}
+.opening-seat:nth-child(even) { top: 3.5cqh; }
+.opening-seat.self { border: 3px solid #ffdf8b; box-shadow: 0 0 2cqw #ffa43388; }
+.opening-art, .opening-art::after { position: absolute; inset: 0; }
+.opening-art { --duel-focus: 56% center; }
+.opening-art::after {
+  content: '';
+  background: linear-gradient(0deg, #06151bf7, transparent 47%);
+}
+.opening-ribbon {
+  position: absolute;
+  left: 0;
+  top: 4%;
+  font: 600 min(2cqw, 3.6cqh)/1.55 var(--serif);
+  background: linear-gradient(90deg,#9d1c0a,#ce3511);
+  clip-path: polygon(0 0,100% 0,89% 50%,100% 100%,0 100%);
+  padding: .2em 1.25em .2em .4em;
+  color: #fff;
+}
+.opening-player {
+  position: absolute;
+  bottom: 5%;
+  text-align: center;
+  width: 100%;
+  font: 400 min(2.8cqw, 5cqh)/1.25 var(--serif);
+  letter-spacing: .08em;
+  text-shadow: 0 .1em .15em #000, 0 0 .3em #000;
+}
+.self .opening-player { color: #ffdf95; }
+.opening-player span {
+  font-family: var(--score-ink);
+  padding: .08em .14em;
+  margin-right: .3em;
+  border: 1px solid #d0a96b;
+  background: #081115bc;
+  color: #ffe19f;
+}
+.opening-seat:first-child .opening-player span { color: #ff9c78; }
+.opening-player strong {
+  display: block;
+  font: 700 .78em/1.38 system-ui, sans-serif;
+  letter-spacing: .03em;
+  color: #fff2ce;
+}
+.opening-title {
+  position: absolute;
+  top: 54%;
+  translate: 0 -50%;
+  rotate: -4deg;
+  width: min(76%, 140cqh);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1em;
+  isolation: isolate;
+  font: 400 min(7.5cqw, 13cqh)/1.36 var(--score-ink);
+  text-shadow: 0 .06em .1em #000;
+}
+.opening-title::before {
+  content: '';
+  position: absolute;
+  inset: 0 -7%;
+  z-index: -1;
+  background: linear-gradient(90deg, transparent, #10191d 18%, #0e1516 80%, transparent);
+  clip-path: var(--kogyoku-stroke);
+}
+.opening-title span { color: #ffdf95; font-size: .36em; }
+@container (max-aspect-ratio: 1/1) {
+  .opening-lineup {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    width: 89%;
+    height: min(82%, 140cqw);
+    gap: 2cqw;
+  }
+  .opening-seat:nth-child(n) { transform: none; top: auto; }
+  .opening-player { font-size: min(5cqw, 4.4cqh); }
+  .opening-seat:nth-child(-n+2) .opening-player { bottom: min(9cqw, 22%); }
+  .opening-seat:nth-child(-n+2) .opening-art::after {
+    background: linear-gradient(0deg, #09181eff, #09181e99 28%, transparent 68%);
+  }
+  .opening-ribbon { font-size: 3.6cqw; }
+  .opening-seat:nth-child(n+3) .opening-ribbon { top: auto; bottom: 32%; }
+  .opening-title { top: 50%; width: 94%; font-size: 12cqw; gap: .45em; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .opening-seat { animation: seat-arrive .32s ease-out backwards; }
+  .opening-seat:nth-child(2) { animation-delay: 40ms; }
+  .opening-seat:nth-child(3) { animation-delay: 80ms; }
+  .opening-seat:nth-child(4) { animation-delay: 120ms; }
+  .opening-title { animation: round-stamp .28s .2s ease-out backwards; }
+  @keyframes seat-arrive { from { translate: 0 10%; opacity: 0; } }
+  @keyframes round-stamp { from { scale: 1.4; opacity: 0; } }
+}

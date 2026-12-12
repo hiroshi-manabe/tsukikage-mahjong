@@ -2,10 +2,11 @@ import { prepareRivers } from './river-layout.js';
 import { tile, tileName } from './tiles.js';
 import { bonusTile, bonusCount } from './dora.js';
 import { icon } from './icons.js';
+import { artIndex, characterName, duelArt } from './duel-art.js';
 import './melds.css';
 
 const kanji = '〇一二三四五六七八九';
-export const names = ['あなた', '紅狐', '白鶴', '夜梟'];
+export const names = ['あなた', '旅人', '白鶴', '夜梟'];
 export const lengths = { single: '一局戦', east: '東風戦', south: '半荘戦' };
 export const format = (value) => Number(value).toLocaleString('ja-JP');
 export const roundName = (state) => state.roundWind + kanji[state.handNumber] + '局';
@@ -15,10 +16,25 @@ export const escape = (value) =>
     /[&<>"']/g,
     (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char],
   );
-export const portrait = (id) =>
-  `<img class="portrait" src="${import.meta.env.BASE_URL}art/player-${Number(id)}.webp" width="44" height="44" alt="">`;
+export const portrait = (players, id) =>
+  `<img class="portrait" src="${import.meta.env.BASE_URL}art/player-${artIndex(players, id)}.webp" width="44" height="44" alt="">`;
 const windBadge = (player) =>
   `<span class="wind ${player.wind === '東' ? 'dealer' : ''}">${player.wind}</span>`;
+
+export function openingHTML(s) {
+  const lineup = [...'東南西北'].map((wind) => {
+    const p = s.players.find(player => player.wind === wind);
+    const name = p.id === 0 ? characterName(s.players, p.id) : p.name;
+    return `<div class="opening-seat${p.id === 0 ? ' self' : ''}">
+      ${duelArt(s.players, p.id, 'opening-art')}
+      ${p.id === 0 ? '<span class="opening-ribbon">あなた</span>' : ''}
+      <div class="opening-player"><span>${wind}</span>${escape(name)}<strong>${format(p.score)}</strong></div>
+    </div>`;
+  }).join('');
+  const [round, honba] = openingTitle(s).split('　');
+  return `<div class="opening-lineup">${lineup}</div>
+    <div class="opening-title"><span>${lengths[s.rules.length]}</span>${round}${honba ? `<span>${honba}</span>` : ''}</div>`;
+}
 
 function tilePiece(code, size, sideways = false, solid = true) {
   const face = tile(code, { size, sideways });
@@ -78,13 +94,13 @@ function river(player, last) {
   return `<div class="river-anchor seat-${player.id}"><div class="river" data-inspect-seat="${player.id}" aria-label="${escape(player.name)}の捨て牌">${rows.join('')}</div></div>`;
 }
 
-function seatBadge(p, current, declaration = '') {
+function seatBadge(players, p, current, declaration = '') {
   return `<button type="button" class="nameplate seat-${p.id} ${current ? 'current' : ''}" data-river-owner="${p.id}" aria-label="${escape(p.name)}の捨て牌を見る、${format(p.score)}点${p.riichi ? '、立直' : ''}">
-    ${declaration ? `<strong class="seat-declaration">${declaration}</strong>` : ''}${portrait(p.id)}<div class="seat-text"><div class="seat-name">${windBadge(p)}<span>${escape(p.name)}</span></div>
+    ${declaration ? `<strong class="seat-declaration">${declaration}</strong>` : ''}${portrait(players, p.id)}<div class="seat-text"><div class="seat-name">${windBadge(p)}<span>${escape(p.name)}</span></div>
     </div>${p.riichi && !declaration ? '<span class="riichi-pin" aria-hidden="true">立直</span>' : ''}</button>`;
 }
 
-function opponent(p, current, declaration, revealed) {
+function opponent(players, p, current, declaration, revealed) {
   const backs = Array.from({ length: Math.max(0, Math.min(14, p.concealedCount)) }, () =>
     tile('_', { size: 'back' }),
   ).join('');
@@ -97,7 +113,7 @@ function opponent(p, current, declaration, revealed) {
   const slots = p.melds.reduce((total, m) => total + .2 +
     .91 * ((m.added ? 3 : m.tiles.length) + (m.concealed ? 0 : .34)), p.concealedCount + meldGap);
   const scale = Math.min(1, 13 / Math.max(1, slots));
-  return `<div class="rack-anchor seat-${p.id}" style="--rack-scale:${scale.toFixed(4)}"><div class="opponent-hand seat-${p.id}" data-inspect-seat="${p.id}" aria-label="${escape(p.name)}の手牌"><div class="concealed${lowered ? ' laid-hand' : ''}">${laid}</div>${melding}</div></div>${seatBadge(p, current, declaration)}`;
+  return `<div class="rack-anchor seat-${p.id}" style="--rack-scale:${scale.toFixed(4)}"><div class="opponent-hand seat-${p.id}" data-inspect-seat="${p.id}" aria-label="${escape(p.name)}の手牌"><div class="concealed${lowered ? ' laid-hand' : ''}">${laid}</div>${melding}</div></div>${seatBadge(players, p, current, declaration)}`;
 }
 
 function drawSeat(s, p, announced, settled) {
@@ -109,7 +125,7 @@ function drawSeat(s, p, announced, settled) {
 }
 
 export function feltHTML(s, last, announced = 0, drawSettled = false) {
-  prepareRivers(() => [1, 3].map(id => seatBadge({ ...s.players[id], riichi: true })).join(''));
+  prepareRivers(() => [1, 3].map(id => seatBadge(s.players, { ...s.players[id], riichi: true })).join(''));
   const { players } = s;
   const compass = players.map((p) =>
     `<button type="button" class="center-seat seat-${p.id}${s.turn === p.id ? ' current' : ''}" data-river-owner="${p.id}" aria-label="${escape(p.name)}、${p.wind}家、${format(p.score)}点、捨て牌を見る">
@@ -126,7 +142,7 @@ export function feltHTML(s, last, announced = 0, drawSettled = false) {
       .slice(1)
       .map((p) => {
         const { declaration, revealed } = drawSeat(s, p, announced, drawSettled);
-        return opponent(p, s.turn === p.id, declaration, revealed);
+        return opponent(players, p, s.turn === p.id, declaration, revealed);
       })
       .join('')}
     <div class="ground"><div class="compass" aria-label="持ち点・局・残り枚数"><div class="compass-ring">${compass}<div class="round-display"><b>${roundName(s)}</b><div aria-label="残り ${s.remaining} 枚"><strong>${s.remaining}</strong></div></div></div></div>
@@ -152,7 +168,7 @@ function callButtons(actions, riichi, picker) {
     const group = actions.filter(a => a.type === type);
     if (!group.length) continue;
     if (type === 'riichi') {
-      buttons.push('<button class="call-btn primary" data-cmd="riichi">立直</button>');
+      buttons.push('<button class="call-btn primary" data-cmd="riichi">リーチ</button>');
       continue;
     }
     const choice = group[0];
@@ -197,7 +213,7 @@ export function rackHTML(s, { riichi, picker, selected, confirm, showHints, auto
   else if (s.actions.length) message = '鳴くか選択';
   const callBar = s.phase === 'playing' ? callButtons(s.actions, riichi, picker)
     : '<button class="call-btn primary" data-cmd="result">結果を見る</button>';
-  return `<div class="rack-header">${seatBadge(self, s.turn === 0, declaration)}
+  return `<div class="rack-header">${seatBadge(s.players, self, s.turn === 0, declaration)}
     <div class="turn-message ${active || s.actions.length ? 'active' : ''}"><i></i>${message}</div></div>
     <div class="rack-pieces"><output class="wait-preview" hidden aria-live="polite"></output><div class="hand${lowered ? ' laid-hand' : ''}">${tiles}</div><div class="own-melds">${tableMelds(self)}</div></div>
     <div class="rack-foot"><div class="hand-state">${icon('layers')}${s.furiten ? `<span class="warning">${escape(s.furitenReason || 'フリテン')}</span>` : ''}${showHints ? `<span>${s.shanten === -1 ? '和了形' : s.shanten === 0 ? '聴牌' : s.shanten + ' 向聴'}</span>${s.waits?.length ? '<span class="waits">待ち ' + s.waits.map((v) => tile(v, { size: 'mini' })).join('') + '</span>' : ''}` : '手牌'}</div>
@@ -225,7 +241,7 @@ export function scoresHTML(s, log, tab) {
     `<div class="roster">${s.players
       .map(
         (p) => `<div class="player ${p.id === 0 ? 'self' : ''}">
-    ${portrait(p.id)}<div class="player-info"><div>${windBadge(p)}<b>${escape(p.name)}</b></div><small>${p.id === 0 ? 'PLAYER' : 'CPU'}${p.riichi ? ' · 立直' : ''}</small></div>
+    ${portrait(s.players, p.id)}<div class="player-info"><div>${windBadge(p)}<b>${escape(p.name)}</b></div><small>${p.id === 0 ? 'PLAYER' : 'CPU'}${p.riichi ? ' · 立直' : ''}</small></div>
     <strong>${format(p.score)}</strong></div>`,
       )
       .join('')}</div>`

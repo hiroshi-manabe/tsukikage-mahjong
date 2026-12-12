@@ -21,27 +21,28 @@ function toolsHTML() {
 }
 
 function goldButton(cmd, label) {
-  return `<button class="salon-gold" data-cmd="${cmd}"><i class="button-flower" aria-hidden="true">✥</i><span>${label}</span><i class="button-flower" aria-hidden="true">✥</i></button>`;
+  return `<button class="salon-gold" data-cmd="${cmd}"><span>${label}</span></button>`;
 }
 
 export function titleHTML(checkpoint, hasFinal) {
   return `<div class="title-stage">
-    <div class="title-landscape" aria-hidden="true"><div class="drifting-leaves"><i></i><i></i><i></i></div></div>
-    <div class="salon-frame" aria-hidden="true"></div>
+    <div class="title-landscape" role="img" aria-label="席主　紅狐"><div class="drifting-leaves"><i></i><i></i><i></i></div></div>
     <div class="title-main">
       <div class="title-wordmark">
-        <p class="wordmark-kicker"><i></i>四人打ちリーチ麻雀<i></i></p>
-        <h1 aria-label="月影麻雀"><span>月影</span><span>麻雀</span></h1>
-        <p class="wordmark-reading" lang="en">Tsukikage Mahjong</p>
+        <h1 aria-label="月影麻雀">月影麻雀</h1>
+        <p>四人打ちリーチ麻雀</p>
       </div>
       <div class="title-play">
-        ${goldButton(checkpoint ? 'resume' : 'choose', checkpoint ? 'つづきから' : '対局をはじめる')}
+        ${goldButton(checkpoint ? 'resume' : 'choose', checkpoint ? 'つづきから' : '対局開始')}
         ${checkpoint ? `<p class="resume-round">${checkpointLabel(checkpoint)}</p><button class="another-table" data-cmd="choose">${icon('layers')} 別の卓を選ぶ</button>` : ''}
       </div>
-      <div class="title-library"><button data-cmd="help">${icon('circle-help')}遊び方</button><i></i><button data-cmd="yaku">${icon('book-open')}役一覧</button>${hasFinal ? `<i></i><button data-cmd="last-result">${icon('history')}前回の成績</button>` : ''}</div>
+      <div class="title-library">
+        <button data-cmd="help">${icon('circle-help')}遊び方</button>
+        <button data-cmd="yaku">${icon('book-open')}役一覧</button>
+        ${hasFinal ? `<button data-cmd="last-result">${icon('history')}前回の成績</button>` : ''}
+      </div>
     </div>
     <div class="title-tools">${toolsHTML()}</div>
-    <div class="salon-sign" aria-label="席主　紅狐"><span>席主</span><b>紅狐</b></div>
     <button class="foyer-credits" data-cmd="credits">クレジット</button>
   </div>`;
 }
@@ -56,17 +57,17 @@ export function ruleSummary(rules) {
 
 export function selectionHTML(rules) {
   return `<div class="selection-stage">
-    <div class="salon-frame" aria-hidden="true"></div>
     <div class="selection-bar"><button class="salon-back" data-cmd="title">${icon('door-open')}タイトルへ</button>${toolsHTML()}</div>
     <div class="selection-inner">
-      <header class="selection-heading"><p class="wordmark-kicker"><i></i>四人打ち・CPU対局<i></i></p><h1 tabindex="-1">卓を選ぶ</h1></header>
+      <header class="selection-heading"><p>四人打ち・CPU対局</p><h1 tabindex="-1">卓を選ぶ</h1></header>
       <fieldset class="room-cards"><legend class="sr-only">対局形式</legend>${rooms
         .map(
           ({ key, description, span }) => `<label class="room-card">
         <input type="radio" name="length" value="${key}" aria-label="${lengths[key]}" ${rules.length === key ? 'checked' : ''}>
         <span class="room-card-face">
           <span class="room-art room-art-${key}"></span>
-          <span class="room-caption"><span class="room-span">${span}</span><strong>${lengths[key]}</strong><span class="room-desc">${description}</span></span>
+          <span class="room-span">${span}</span>
+          <span class="room-caption"><strong>${lengths[key]}</strong><span class="room-desc">${description}</span></span>
           <span class="room-check" aria-hidden="true">${icon('check')}</span>
         </span>
       </label>`,

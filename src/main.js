@@ -4,6 +4,7 @@ import './dialogs.css';
 import './foyer.css';
 import './match-shell.css';
 import './decisions.css';
+import './kogyoku.css';
 import { mountScoreShow, stopScoreShow, yakuCues } from './win-show.js';
 import { clearEffects, discardOrigin, playTableEvent, installInspection } from './table-effects.js';
 import { menuTitles, menuHTML, railHTML, updateRail } from './match-menu.js';
@@ -16,7 +17,7 @@ import { sound } from './sound.js';
 import { bonusTile } from './dora.js';
 import { tile, tileName } from './tiles.js';
 import { icon } from './icons.js';
-import { feltHTML, lengths, names, openingTitle, rackHTML, roundName } from './table.js';
+import { feltHTML, lengths, names, openingTitle, openingHTML, rackHTML, roundName } from './table.js';
 import { dialogBody, dialogTitles, readRules } from './dialogs.js';
 
 const $ = (selector) => document.querySelector(selector);
@@ -79,7 +80,7 @@ let riichi = false;
 let callPicker = null;
 let lastDiscard = null;
 let riverSeat = 0;
-let introTimer;
+const intro = $('#round-intro');
 let autoTimer;
 let dialogName = '';
 let dialogOpener = null;
@@ -285,13 +286,13 @@ function reportEvent(s, resume) {
     text = s.honba + '本場　配牌';
     lastDiscard = null;
     if (!resume) {
-      const felt = $('#felt');
-      felt.dataset.intro = openingTitle(s);
-      clearTimeout(introTimer);
-      introTimer = setTimeout(() => {
-        delete felt.dataset.intro;
-      }, 1900);
+      intro.innerHTML = openingHTML(s);
+      intro.hidden = false;
+      $('#announce').textContent = openingTitle(s);
     }
+  } else if (!intro.hidden) {
+    intro.hidden = true;
+    intro.replaceChildren();
   }
   if (e.type === 'discard' || e.type === 'riichi') {
     lastDiscard = { player: e.player };
@@ -375,6 +376,13 @@ async function start(resume) {
   const request = musicLoad = new AbortController();
   setScreen('table');
   void document.fonts.load("32px 'Tsukikage Ink'", '立直').catch(() => {});
+  // Every cut-in includes a tiny local preview. Warm the large artwork
+  // without making the first hand wait for five more downloads.
+  for (const asset of ['duel-0', 'duel-1', 'duel-2', 'duel-3', 'fox-riichi']) {
+    const image = new Image();
+    image.fetchPriority = 'low';
+    image.src = import.meta.env.BASE_URL + 'art/' + asset + '.webp';
+  }
   $('#foyer').replaceChildren();
   match?.dispose();
   clearEffects();
@@ -389,14 +397,14 @@ async function start(resume) {
   pendingSheet = false;
   // Keep a prior game recoverable until the replacement worker has dealt a hand.
   let awaitingNewDeal = !resume;
-  clearTimeout(introTimer);
-  delete $('#felt').dataset.intro;
+  intro.hidden = true;
+  intro.replaceChildren();
   $('.table-type').textContent = lengths[(resume?.rules || rules).length];
   $('#felt').replaceChildren();
   showTableLoading(!!resume, () => start(resume));
   $('#rack').innerHTML = '';
   match = createMatch(
-    { rules, names, speedMs: speedMs[prefs.speed], resume },
+    { rules, names, speedMs: speedMs[prefs.speed], dealMs: 1750, resume },
     receive,
     (save) => {
       if (awaitingNewDeal && save) {
@@ -566,7 +574,6 @@ document.addEventListener('click', (e) => {
     return;
   }
   if (b.dataset.action) {
-    delete $('#felt').dataset.intro;
     if ('hand' in b.dataset && prefs.confirm && selected !== +b.dataset.hand) {
       selected = +b.dataset.hand;
       renderRack();

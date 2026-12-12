@@ -8,9 +8,9 @@
 
 ## 卓に着く
 
-1. タイトルで「対局をはじめる」を選びます。
+1. タイトルで「対局開始」を選びます。
 2. ひと局だけなら「一局戦」、東場を一巡するなら「東風戦」、東場と南場を打つなら「半荘戦」を選びます。赤ドラなどの取り決めは「卓のルール」で変更できます。
-3. 「この卓に着く」を選ぶと配牌が始まります。
+3. 「この卓に着く」を選ぶと、[開局画面](docs/round.webp)に東家から順に四人の席と持ち点が並びます。「あなた」の札が付いた紅狐が自分の席です。旧版で中断した対局を再開したときは、元の席と肖像を引き継ぎます。
 
 回線が遅いときは、ゲームの読み込み、配牌、保存した局面の復元がどこまで進んだかを画面で確認できます。卓の準備が長引いたら「タイトルに戻る」を選べます。
 
@@ -41,9 +41,9 @@
 
 ## 立直と和了
 
-立直した人の絵と筆文字が卓を横切り、その席の声で宣言します。和了時には、和了者の発声に続いて読み手が成立役を一つずつ読み上げます。録音の到着を待つ間は「役の音声を読み込み中…」と表示されます。読み込み中や演出中も「次へ」で進めます。「結果を表示」を押すと、翻・符・点数と四人の点棒移動をすぐに確認できます。
+リーチ・チー・ポン・カンを宣言すると、その席の肖像と文字が発声に合わせて卓を横切ります。和了時には、和了者の発声に続いて読み手が成立役を一つずつ読み上げます。録音の到着を待つ間は「役の音声を読み込み中…」と表示されます。読み込み中や演出中も「次へ」で進めます。「結果へ」を押すと、[翻・符・点数と四人の点棒移動](docs/score.webp)をすぐに確認できます。「もう一度」で役を聞き直せます。
 
-![立直を宣言する旅人と卓上の牌](docs/riichi.webp)
+![立直棒を置く紅狐と卓上の牌](docs/riichi.webp)
 
 ![和了した手と一気通貫の筆文字](docs/win.webp)
 
@@ -108,7 +108,7 @@ Set `BROWSERS=webkit` to select one browser or `SMOKE_URL` to test a deployed bu
 - The four seat voices and the Japanese yaku announcer use **VOICEVOX Nemo**. The audio files have separate usage and redistribution terms. [Audio credits and terms](third_party/audio.md)
 - Table music uses “Oboro” by PeriTune and “Airport Lounge” by Kevin MacLeod, both under CC BY 4.0. [Music credits and sources](third_party/music.md)
 - The title illustration, room prints, woven table surface and player portraits were generated for this game. [Artwork details](docs/artwork.md)
-- The title uses Yuji Syuku. Yaku and calls use Yuji Boku with Ma Shan Zheng for the pon glyph. [Font source and license](third_party/notices.md#display-typeface)
+- The title and action buttons use Yuji Syuku. Call and yaku banners use Kaisei Tokumin ExtraBold for katakana, Yuji Boku for kanji and Ma Shan Zheng for 么. [Font source and license](third_party/notices.md#display-typeface)
 - Rule and interface references included [Tenhou’s manual](https://tenhou.net/man/), [Majiang’s configurable rules](https://kobalab.net/majiang/rule.html), and the [Japan Professional Mahjong Association’s competition regulations](https://npm2001.com/about/regulations/).
 
 The original game code is available under the [MIT License](LICENSE).

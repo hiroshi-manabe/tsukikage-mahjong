@@ -4,14 +4,17 @@ ImageGen generated the title illustration, room prints, table cloth, landscape a
 
 | Where it appears | Illustration |
 | --- | --- |
-| Title screen | Red fox at a moonlit table. [Salon at night](../public/art/salon-night.webp) |
+| Title screen | [The fox host holding the red dragon](../public/art/fox-host.webp), with the moon and lanterns behind her. |
+| Fox riichi declaration | [The fox setting down a riichi stick](../public/art/fox-riichi.webp). |
 | Single-hand match | Red-crowned crane and pine. [Crane print](../public/art/room-single.webp) |
 | East-only match | A torii at sunset. [Torii print](../public/art/room-east.webp) |
 | East–South match | A castle beneath the moon. [Castle print](../public/art/room-south.webp) |
-| Drawn hands | Mountain lake beneath a full moon. [Lake landscape](../public/art/moon-lake.webp) |
+| Round opening and drawn hands | Mountain lake beneath a full moon. [Lake landscape](../public/art/moon-lake.webp) |
 | Mahjong table | Woven green cloth with bamboo and a narrow gold wave at the edges. [Table cloth](../public/art/brocade-table.webp) |
-| Riichi and scoring | Four action portraits, cut from a single illustration to keep their lighting and palette consistent. [Traveler](../public/art/duel-0.webp) · [Fox](../public/art/duel-1.webp) · [Crane](../public/art/duel-2.webp) · [Owl](../public/art/duel-3.webp) |
+| Seat introductions, calls and scoring | Four action portraits, cut from a single illustration to keep their lighting and palette consistent. [Traveler](../public/art/duel-0.webp) · [Fox](../public/art/duel-1.webp) · [Crane](../public/art/duel-2.webp) · [Owl](../public/art/duel-3.webp) |
 | Player seats | The traveler, fox, crane and owl were cropped from a single 2 × 2 illustration. [Portrait assets](../public/art/) |
+
+New games assign the fox to the human player and the traveler to the player on the right. Saved matches from the earlier edition keep their original seats. The full illustrations have small, embedded WebP previews in `src/art/` so each character can appear before the larger image arrives.
 
 ## Action portraits prompt
 
@@ -29,7 +32,7 @@ ImageGen generated the title illustration, room prints, table cloth, landscape a
 
 > A professional set of four beautifully detailed and immediately legible Japanese art portraits, placed on a strict 2 by 2 grid of 4 equal SQUARE quadrants filling the entire square canvas. Each panel is a full-bleed independent art piece, no gutters no borders no type no symbols! Japanese modern woodblock / shin-hanga aesthetic with textured matte paper and ink outlines, strong bold simple silhouettes, premium handcrafted quality, detailed, recognizable even as small game avatars. TOP LEFT: a Japanese traveler in a broad ochre straw kasa hat, seen in three-quarter profile, cool emerald-teal haori, face in shadow, solid muted blue teal background. TOP RIGHT: a gorgeous red fox with bright pointed ears and white cheeks looking left, reddish terracotta background. BOTTOM LEFT: a tranquil elegant white red-crowned Japanese crane head in profile, charcoal and white feathers, long beak, midnight denim muted sky-blue background. BOTTOM RIGHT: a beautiful brown eagle owl facing the viewer with golden eyes and feathery ear tufts, warm golden ochre background. All 4 portraits are close ups of head and upper shoulders, centered within each quadrant, harmonious ink print style. NO TEXT, no lettering, no white margins.
 
-## Salon title prompt
+## Earlier [salon title](../public/art/salon-night.webp) prompt
 
 > Use case: illustration-story. Create a premium, cinematic, original Japanese illustrated video game title-screen key art. Full bleed extra-wide landscape 16:9. An atmospheric evening at a Japanese mountainside mahjong salon, looking through its open veranda to a luminous large moon, layered midnight teal mountains, mist, a river glimmering under starlight. On the RIGHT side only, an elegant, expressive red fox with a real beautiful fox head, alert gentle eyes, white muzzle, wearing a sophisticated midnight indigo haori patterned with small muted gold botanical leaves and a terracotta inner kimono. The fox sits like a relaxed Japanese mahjong host behind a handsome dark lacquered wooden tabletop with orderly ivory and honey-backed mahjong tiles in a straight row. Focus on the host's expressive fox face in three-quarter view looking left toward the player, head centered at x=76%, y=42%; make this an iconic, charismatic character portrait, not cartoon mascots. Tail and draped kimono fabric, warm glancing light at the collar. Japanese maple leaves, vermilion and orange at upper right partially framing a large glowing pale ivory full moon at x=65%,y=22%, moon glow bounced off distant clouds. A hanging wooden lantern adds warm candlelit detail on far right. Left 42% mostly quiet deep forest/petrol blue shadows, soft atmospheric pines, and dim night sky with plenty of dark negative space for a real game menu overlay. Rich printmaking aesthetic: hand-painted gouache and fine Japanese woodblock line, subtle paper texture and bold painterly shapes, sophisticated contemporary Japanese key art, lyrical detail, strong dark/light separation, dramatic yet inviting moonlit scene. Fill entire frame including left side with landscape. No humans, no lettering, no typography, no logo, no seals, no UI panels, no mockup, no watermark, no border.
 

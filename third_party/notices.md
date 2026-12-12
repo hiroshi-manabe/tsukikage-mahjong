@@ -4,9 +4,11 @@
 
 The bundled `public/fonts/tsukikage-display.woff` contains a subset of Yuji Syuku for the Japanese title and match-selection lettering. Calligraphy by Yuji Kataoka. Copyright 2021 The Yuji Project Authors. The font is distributed under the SIL Open Font License, Version 1.1. [Yuji project](https://github.com/Kinutafontfactory/Yuji) · [Yuji Syuku distribution](https://github.com/google/fonts/tree/main/ofl/yujisyuku) · [Bundled license](Yuji-OFL.txt)
 
-The win and declaration lettering in `public/fonts/tsukikage-ink.woff` uses a subset of Yuji Boku, also by Yuji Kataoka under the same license. It covers every scored yaku in the bundled engine. [Yuji Boku distribution](https://github.com/google/fonts/tree/main/ofl/yujiboku) · [Bundled license](Yuji-OFL.txt)
+The win and declaration lettering in `public/fonts/tsukikage-ink.woff` uses a subset of Yuji Boku, also by Yuji Kataoka under the same license. [Yuji Boku distribution](https://github.com/google/fonts/tree/main/ofl/yujiboku) · [Bundled license](Yuji-OFL.txt)
 
-For the traditional pon declaration 碰 (U+78B0), `public/fonts/tsukikage-pon.woff` contains one glyph from Ma Shan Zheng. Copyright 2018 The Ma Shan Zheng Project Authors. Distributed under the SIL Open Font License, Version 1.1. [Ma Shan Zheng distribution](https://github.com/google/fonts/tree/main/ofl/mashanzheng) · [Bundled license](Ma-Shan-Zheng-OFL.txt)
+The glyph 么 (U+4E48) in `src/art/ma-shan-zheng.woff` is from Ma Shan Zheng. The earlier 碰 (U+78B0) subset in `public/fonts/tsukikage-pon.woff` is from the same project. Copyright 2018 The Ma Shan Zheng Project Authors. Distributed under the SIL Open Font License, Version 1.1. [Ma Shan Zheng distribution](https://github.com/google/fonts/tree/main/ofl/mashanzheng) · [Bundled license](Ma-Shan-Zheng-OFL.txt)
+
+The katakana in call and yaku banners use a subset of Kaisei Tokumin ExtraBold in `src/art/kaisei-kana.woff`. Copyright 2020 The Kaisei Project Authors. Distributed under the SIL Open Font License, Version 1.1. [Kaisei project](https://github.com/Font-Kai/Kaisei) · [Bundled license](Kaisei-OFL.txt)
 
 ## Riichi rules engine and computer opponents
 

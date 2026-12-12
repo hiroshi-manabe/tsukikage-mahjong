@@ -28,9 +28,9 @@ body[data-screen='table'] {
   height: 52px;
   padding: 0 max(env(safe-area-inset-right), 2.3vw) 0 max(env(safe-area-inset-left), 2.3vw);
   gap: clamp(8px, 1.5vw, 25px);
-  color: #e7d7a8;
-  background: linear-gradient(100deg, #101e20, #23302c 47%, #142121);
-  border-bottom: 2px solid #947d4e;
+  color: #ffde96;
+  background: linear-gradient(100deg, #061719, #122a2d 47%, #081518);
+  border-bottom: 1px solid #c19451;
   box-shadow:
     0 1px 0 #162522,
     0 2px 8px #061112a6;

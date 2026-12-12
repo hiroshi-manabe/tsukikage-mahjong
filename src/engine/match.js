@@ -101,6 +101,7 @@ export function createLocalMatch(options = {}, publish = () => {}, save = () => 
   let current = null
   let started = false
   let disposed = false
+  let dealTimer
   let sequence = 0
   let speed = options.speedMs ?? 210
   let restoring = Boolean(previous)
@@ -181,7 +182,10 @@ export function createLocalMatch(options = {}, publish = () => {}, save = () => 
       if (standings) save(null)
       publish(current)
     }
-    if (forcedDiscard) done(choices[0].reply)
+    // Hold the first draw until the opening has been shown. Never delay
+    // replay of a checkpoint or let a CPU discard behind the lineup.
+    if (msg.qipai && !restoring && options.dealMs > 0) dealTimer = setTimeout(done, options.dealMs)
+    else if (forcedDiscard) done(choices[0].reply)
     else if (done && choices.length === 0) done()
   }
 
@@ -205,6 +209,7 @@ export function createLocalMatch(options = {}, publish = () => {}, save = () => 
       disposed = true
       pending = []
       callback = null
+      clearTimeout(dealTimer)
       game.stop()
     },
   }

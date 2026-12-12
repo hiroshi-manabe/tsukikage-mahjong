@@ -15,369 +15,291 @@
 }
 .title-stage,
 .selection-stage {
-  --cream: #f4e6bf;
-  --salon-gold: #ddbe84;
+  --cream: #fff4d2;
+  --gilt: #ffdb89;
+  --glass: #061619d9;
   position: relative;
   isolation: isolate;
   min-height: 100vh;
-  min-height: 100svh;
+  min-height: 100dvh;
   color: var(--cream);
-  background: #0d1c20;
+  background: #09181a;
 }
 .title-stage {
   display: flex;
   align-items: center;
   overflow: hidden;
-}
-.title-landscape,
-.title-landscape::after,
-.selection-stage::before {
-  position: absolute;
-  inset: 0;
-  z-index: -2;
-  pointer-events: none;
+  padding: max(54px, 11svh) 0 max(40px, 4svh);
 }
 .title-landscape {
-  background-color: #0e2227;
-  background-image: url('/art/salon-night.webp'), url('./art/salon-preview.webp?inline');
-  background-size: cover;
-  background-position: 66% center;
-  background-repeat: no-repeat;
-  animation: salon-reveal 1.25s ease-out both;
-}
-.title-landscape::after {
-  content: '';
-  z-index: 0;
-  background:
-    linear-gradient(90deg, #061417b8 0%, #07161980 28%, transparent 59%),
-    linear-gradient(0deg, #08141683 0%, transparent 23%, transparent 88%, #09151943);
-}
-.salon-frame {
   position: absolute;
+  inset: 0;
   z-index: -1;
-  inset: clamp(10px, 1.45vw, 24px);
-  border: 1px solid #d9ba7780;
-  pointer-events: none;
-}
-.salon-frame::after,
-.salon-frame::before {
-  content: '';
-  position: absolute;
-  width: 26px;
-  height: 26px;
-  border-color: #f1d89a;
-  border-style: solid;
-}
-.salon-frame::before {
-  left: 3px;
-  top: 3px;
-  border-width: 1px 0 0 1px;
-}
-.salon-frame::after {
-  right: 3px;
-  bottom: 3px;
-  border-width: 0 1px 1px 0;
+  background-image:
+    linear-gradient(0deg, #020c1566, transparent 45%),
+    url('/art/fox-host.webp'),
+    url('./art/fox-host-preview.webp?inline');
+  background-position: 56% 29%;
+  background-size: cover;
+  animation: salon-reveal 1.25s ease-out both;
 }
 .title-tools {
   position: absolute;
-  right: clamp(25px, 3.7vw, 65px);
-  top: clamp(23px, 3.3vw, 55px);
+  top: max(18px, 3.5svh, env(safe-area-inset-top));
+  right: max(22px, 2.5vw, env(safe-area-inset-right));
 }
 .salon-tools {
   display: flex;
   gap: 9px;
+}
+.salon-tool,
+.salon-back,
+.another-table,
+.selection-rules button,
+.title-library {
+  background: var(--glass);
+  border: 1px solid #edbe7fbb;
+  box-shadow: 0 2px 8px #060c0da6;
+  backdrop-filter: blur(5px);
 }
 .salon-tool {
   display: grid;
   place-items: center;
   width: 42px;
   height: 42px;
-  color: #f2e4c6;
-  background: #122325bf;
-  border: 1px solid #d3c19982;
   border-radius: 50%;
-  box-shadow: 0 2px 8px #07101333;
-  backdrop-filter: blur(5px);
-}
-.salon-tool .icon {
-  width: 19px;
-  height: 19px;
 }
 .salon-tool:hover,
 .salon-back:hover,
-.title-library button:hover,
-.another-table:hover {
-  color: #ffedbb;
-  background: #27342dba;
+.another-table:hover,
+.selection-rules button:hover,
+.title-library button:hover {
+  color: #fff4ca;
+  background: #91301ee6;
 }
 .title-main {
-  margin-left: clamp(48px, 8.3vw, 166px);
-  padding: 110px 0 116px;
-  text-align: center;
   display: flex;
   flex-direction: column;
   align-items: center;
+  width: 50%;
+  margin-left: 4%;
+  text-align: center;
   animation: menu-reveal 0.7s ease-out both;
 }
-.wordmark-kicker {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
+
+/* Scale the crescent, seal and lettering together, independent of the menu below. */
+.title-wordmark {
+  width: 4.2em;
+  font-size: min(11.9vw, 21svh);
+  transform: translateX(-0.04em) rotate(-4deg);
+}
+.title-wordmark h1,
+.selection-heading h1 {
   margin: 0;
-  color: #e2c68a;
-  font-size: clamp(11px, 1vw, 14px);
-  font-weight: 600;
-  letter-spacing: 0.23em;
-}
-.wordmark-kicker i {
-  display: inline-block;
-  width: 30px;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, #c5a66a);
-}
-.wordmark-kicker i:last-child {
-  transform: rotate(180deg);
+  font: 400 1em/1.25 'Tsukikage Brush', var(--serif);
+  white-space: nowrap;
+  color: var(--gilt);
+  background: linear-gradient(#fffcdf 10%, #ffdb7a 58%, #f1ac50 80%);
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 0.004em #ffecaf;
+  filter: drop-shadow(0 0.035em 0.017em #000c);
 }
 .title-wordmark h1 {
-  font:
-    400 clamp(68px, 7.9vw, 147px)/1.27 'Tsukikage Brush',
-    var(--serif);
-  margin: 8px 0 0;
-  letter-spacing: -0.075em;
-  white-space: nowrap;
-  color: #f4e7c3;
-  text-shadow:
-    0 3px 1px #35291599,
-    0 6px 26px #061215;
+  position: relative;
+  letter-spacing: -0.09em;
 }
-.title-wordmark h1 span:first-child {
-  color: #fff1cf;
-}
-.wordmark-reading {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 13px;
-  font:
-    500 clamp(11px, 1.1vw, 17px)/1.45 Georgia,
-    serif;
-  text-transform: uppercase;
-  letter-spacing: 0.32em;
-  color: #f2d399;
-  margin: 4px 0 0;
-  padding-left: 0.3em;
-}
-.wordmark-reading::before,
-.wordmark-reading::after {
+.title-wordmark h1::before {
   content: '';
-  display: block;
-  width: 5px;
-  height: 5px;
-  border: 1px solid #bea471;
-  transform: rotate(45deg);
+  position: absolute;
+  z-index: -1;
+  right: 6%;
+  top: -0.43em;
+  width: 1.6em;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  box-shadow: 0.168em 0.067em #e7ae42;
+  transform: rotate(33deg);
+}
+.title-wordmark h1::after {
+  content: '月影';
+  position: absolute;
+  right: -0.85em;
+  top: 66%;
+  padding: 0.2em;
+  writing-mode: vertical-rl;
+  font: 400 0.122em/1 'Tsukikage Ink', var(--serif);
+  letter-spacing: 0.03em;
+  -webkit-text-fill-color: #ffddae;
+  background: #bc2618;
+  border: 1px solid #ffbd7a;
+  transform: rotate(6deg);
+}
+.title-wordmark p {
+  margin: 1.07em 0 0;
+  font: 500 max(13px, 0.141em)/1.3 var(--serif);
+  letter-spacing: 0.28em;
+  color: #fff1be;
+  text-shadow: 0 1px 4px #000, 0 0 8px #000;
 }
 .title-play {
   display: flex;
   flex-direction: column;
-  align-items: stretch;
-  width: clamp(255px, 25.5vw, 430px);
-  margin-top: clamp(30px, 5.2vh, 66px);
+  align-items: center;
+  margin-top: min(4vw, 7svh);
 }
 .salon-gold {
-  --notch: 7px;
-  position: relative;
-  isolation: isolate;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 18px;
-  min-height: 58px;
-  padding: 10px 18px;
-  border: 0;
-  color: #332a1d;
-  background: linear-gradient(105deg, #fff0bf, #cfac68 52%, #efdaa6);
-  clip-path: polygon(
-    var(--notch) 0,
-    calc(100% - var(--notch)) 0,
-    100% var(--notch),
-    100% calc(100% - var(--notch)),
-    calc(100% - var(--notch)) 100%,
-    var(--notch) 100%,
-    0 calc(100% - var(--notch)),
-    0 var(--notch)
-  );
-  font: 650 clamp(18px, 1.65vw, 25px)/1.4 var(--serif);
-  letter-spacing: 0.1em;
+  justify-content: center;
+  gap: 0.52em;
+  min-width: 8em;
+  min-height: 46px;
+  padding: 0.34em 1em;
+  border: 2px solid #ffde84;
+  border-radius: 0.15em;
+  box-shadow:
+    inset 0 0 0 0.065em #8c301d,
+    inset 0 0 0 0.095em #ffdf8d,
+    0 0.12em 0.3em #18090390,
+    0 0 0.4em #ff9b354a;
+  color: #fff6d6;
+  background: linear-gradient(170deg, #ff9c47, #c63417 30%, #811515 70%, #cf4822);
+  font: 400 clamp(24px, min(3.58vw, 6.35svh), 65px)/1 'Tsukikage Brush', var(--serif);
+  letter-spacing: 0.16em;
+  white-space: nowrap;
+  text-shadow: 0 2px 2px #351807;
 }
-.salon-gold::before,
 .salon-gold::after {
   content: '';
-  position: absolute;
-  z-index: -1;
-  inset: 2px;
-  clip-path: inherit;
-  background: #74613c;
+  flex-shrink: 0;
+  width: 0.24em;
+  height: 0.24em;
+  border: solid #ffda82;
+  border-width: 0.08em 0.08em 0 0;
+  transform: rotate(45deg);
+  filter: drop-shadow(0 1px 1px #351807);
 }
-.salon-gold::after {
-  inset: 3px;
-  background: linear-gradient(105deg, #f7e6b4 0%, #e4c793 52%, #ebd5a4 100%);
-}
-.salon-gold:not(:disabled):hover,
+.salon-gold:hover,
 .salon-gold:focus-visible {
-  color: #241d15;
-  filter: brightness(1.09);
+  filter: brightness(1.15);
 }
-.salon-gold:focus-visible {
-  outline: 0;
-}
-.salon-gold:focus-visible::before {
-  background: #2a2014;
-  inset: 1px;
-}
-.salon-gold:focus-visible::after {
-  inset: 5px;
-}
-.salon-gold > span {
-  white-space: nowrap;
-}
-.button-flower {
-  font:
-    400 16px Georgia,
-    serif;
-  color: #836831;
-  letter-spacing: 0;
+.salon-gold:active {
+  transform: translateY(2px);
 }
 .resume-round {
-  font-size: 12px;
+  font-size: clamp(12px, 1.2vw, 17px);
   letter-spacing: 0.05em;
-  color: #f1dcb2;
-  margin: 8px 0 0;
-  text-shadow: 0 1px 5px #000;
+  color: #fff1be;
+  margin: 9px 0;
+  text-shadow: 0 1px 5px #000, 0 0 8px #000;
 }
-.another-table {
+.another-table,
+.title-library button,
+.foyer-credits,
+.salon-back,
+.selection-rules button {
   display: inline-flex;
-  gap: 9px;
   align-items: center;
   justify-content: center;
-  align-self: center;
-  color: #f1e0b7;
-  padding: 6px 13px;
-  margin-top: 8px;
+  gap: 0.45em;
+  min-height: 40px;
+  padding: 6px 14px;
   font-size: 14px;
-  background: #0a1c20a3;
-  border: 1px solid #b9a67b72;
-  border-radius: 2px;
-}
-.another-table .icon {
-  width: 15px;
-  height: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  border-radius: 5px;
 }
 .title-library {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-top: 20px;
+  margin-top: min(6.5vw, 11.5svh);
+  border-radius: 100px;
+  border-color: #f0c890;
+  overflow: hidden;
 }
-.title-library button,
-.foyer-credits,
-.salon-back {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  color: #e3dfcc;
-  font-size: 14px;
-  font-weight: 500;
-  text-shadow: 0 2px 4px #000;
-  letter-spacing: 0.05em;
+.title-play:has(.resume-round) + .title-library {
+  margin-top: 2.5svh;
 }
 .title-library button {
-  min-height: 36px;
-  padding: 4px 8px;
-  border-radius: 3px;
+  min-width: 7.5em;
+  min-height: max(42px, 2.75em);
+  padding-inline: 1.2em;
+  border-radius: 0;
+  font-size: clamp(14px, 1.55vw, 23px);
 }
-.title-library .icon {
-  width: 16px;
-  height: 16px;
-  color: #dbbf87;
+.title-library button + button {
+  border-left: 1px solid #dca66899;
 }
-.title-library > i {
-  height: 13px;
-  width: 1px;
-  background: #a799747a;
+.title-library button:focus-visible {
+  outline-offset: -5px;
 }
-.salon-sign {
-  position: absolute;
-  right: clamp(38px, 5vw, 90px);
-  bottom: clamp(42px, 6.5vh, 80px);
-  display: flex;
-  align-items: baseline;
-  gap: 7px;
-  color: #fff0cd;
-  text-shadow: 0 1px 5px #20150c;
-  padding: 3px 4px 4px 19px;
-  border-bottom: 1px solid #dfc58fa8;
-  background: linear-gradient(90deg, transparent, #1914108c);
-}
-.salon-sign span {
-  font: 500 11px var(--serif);
-  letter-spacing: 0.14em;
-}
-.salon-sign b {
-  font: 500 20px var(--serif);
-  letter-spacing: 0.12em;
+.title-library .icon,
+.selection-rules .icon,
+.salon-back .icon,
+.another-table .icon {
+  width: 1.1em;
+  height: 1.1em;
+  color: var(--gilt);
 }
 .foyer-credits {
   position: absolute;
-  bottom: clamp(22px, 3vw, 42px);
-  left: clamp(25px, 3.5vw, 60px);
-  min-height: 30px;
-  padding: 4px 8px;
-  font-size: 11px;
-  color: #cdcbb8;
+  bottom: max(6px, 2svh, env(safe-area-inset-bottom));
+  left: max(8px, 2vw, env(safe-area-inset-left));
+  color: #ffebc7;
+  font-size: 12px;
+  text-shadow: 0 1px 4px #000, 0 0 8px #000;
 }
+
 .selection-stage {
   display: flex;
   flex-direction: column;
-  padding: clamp(24px, 3vw, 40px) clamp(25px, 4vw, 72px) clamp(32px, 4vw, 58px);
-  background: #112327;
-}
-.selection-stage::before {
-  content: '';
+  padding: max(22px, 3.5svh, env(safe-area-inset-top)) max(5vw, 26px) max(35px, 6svh, env(safe-area-inset-bottom));
   background:
-    linear-gradient(180deg, #0c2025ce 0%, #0e1d22dd 78%, #101b1ee0),
+    linear-gradient(#06151b88, #0915185c 50%, #041012cf),
     url('/art/moon-lake.webp') center/cover;
 }
 .selection-bar {
   display: flex;
   justify-content: space-between;
   align-items: center;
-}
-.salon-back {
-  border: 1px solid #bca47773;
-  border-radius: 3px;
-  padding: 8px 13px;
-  background: #16272b9e;
+  z-index: 1;
 }
 .selection-inner {
-  width: min(100%, 905px);
+  width: min(100%, 1050px);
   margin: auto;
-  padding: 15px 0;
 }
 .selection-heading {
+  width: fit-content;
+  margin-inline: auto;
   text-align: center;
-  margin-bottom: clamp(18px, 3vh, 36px);
+  margin-bottom: clamp(18px, 4svh, 42px);
+  font-size: clamp(42px, 5.1vw, 78px);
 }
 .selection-heading h1 {
-  font:
-    400 clamp(38px, 4.2vw, 67px)/1.35 'Tsukikage Brush',
-    var(--serif);
-  margin: 4px 0 0;
-  color: var(--cream);
+  transform: rotate(-3deg);
   letter-spacing: 0.025em;
+}
+.selection-heading p {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1em;
+  margin: 0 0 0.35em;
+  color: #ffe0a7;
+  font-size: clamp(11px, 1.1vw, 16px);
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-shadow: 0 1px 3px #000;
+}
+.selection-heading p::before,
+.selection-heading p::after {
+  content: '';
+  width: 2.6em;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #e9bb68);
+}
+.selection-heading p::after {
+  transform: rotate(180deg);
 }
 .room-cards {
   border: 0;
@@ -408,25 +330,24 @@
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  min-height: clamp(245px, 42.5vh, 370px);
-  border: 1px solid #b0a98d83;
-  box-shadow: 0 6px 16px #06121466;
-  background: #203536;
-  color: #fff1d0;
-  transition:
-    border-color 0.18s,
-    transform 0.18s;
+  min-height: clamp(224px, 44svh, 411px);
+  border: 1px solid #ebc688;
+  box-shadow: 0 8px 20px #0008;
+  background: #0c2022;
+  transform: skewX(-4deg);
 }
 .room-art,
 .room-art::after {
   position: absolute;
   inset: 0;
-  z-index: -2;
+  z-index: -1;
 }
 .room-art {
+  inset-inline: -8%;
   background-position: center 45%;
   background-size: cover;
-  transition: transform 0.3s;
+  transform: skewX(4deg);
+  transition: scale 0.3s;
 }
 .room-art-single {
   background-image: url('/art/room-single.webp'), url('./art/room-single-preview.webp?inline');
@@ -441,27 +362,18 @@
 }
 .room-art::after {
   content: '';
-  background: linear-gradient(0deg, #0e1b1bf7 0%, #0f1d1ed6 23%, #101f1e0a 60%);
-}
-.room-card-face::after {
-  content: '';
-  position: absolute;
-  inset: 5px;
-  border: 1px solid #eee3bb6b;
-  pointer-events: none;
+  background: linear-gradient(0deg, #061012f7 0%, #08181bd6 20%, transparent 55%);
 }
 .room-card input:checked + .room-card-face {
-  border-color: #f1cd83;
-  box-shadow:
-    0 0 0 2px #d8b46b,
-    0 8px 19px #041211a8;
+  border-color: #fff1bf;
+  box-shadow: 0 0 0 2px #ffd67a, 0 0 22px #ffba4b8c, 0 8px 20px #0008;
 }
 .room-card input:focus-visible + .room-card-face {
-  outline: 3px solid white;
+  outline: 2px solid white;
   outline-offset: 5px;
 }
 .room-card:hover .room-art {
-  transform: scale(1.035);
+  scale: 1.035;
 }
 .room-check {
   position: absolute;
@@ -470,10 +382,10 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  width: 23px;
-  height: 23px;
-  border: 1px solid #f8eac082;
-  background: #1123218c;
+  width: 24px;
+  height: 24px;
+  border: 1px solid #fff0c4;
+  background: #091819aa;
 }
 .room-check .icon {
   visibility: hidden;
@@ -481,69 +393,65 @@
   height: 16px;
 }
 .room-card input:checked + .room-card-face .room-check {
-  background: #f0d399;
-  color: #282d22;
-  border-color: #ffeabd;
+  background: #ffda89;
+  color: #4b230d;
 }
 .room-card input:checked + .room-card-face .room-check .icon {
   visibility: visible;
 }
+.room-span {
+  position: absolute;
+  left: -1px;
+  top: 14px;
+  padding: 0.42em 1.7em 0.42em 1em;
+  background: var(--glass);
+  clip-path: polygon(0 0, 100% 0, 90% 50%, 100% 100%, 0 100%);
+  font-size: clamp(12px, 1.2vw, 17px);
+  font-weight: 600;
+  letter-spacing: 0.1em;
+}
+.room-card input:checked + .room-card-face .room-span {
+  background: linear-gradient(95deg, #a81e0b, #cc3815);
+  color: #fff9ea;
+}
 .room-caption {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  padding: 18px 18px 19px;
-  width: 100%;
-}
-.room-span {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.11em;
-  color: #eed3a0;
+  gap: 3px;
+  padding: 20px 22px;
+  text-shadow: 0 2px 4px #000;
+  transform: skewX(4deg);
 }
 .room-caption strong {
-  font:
-    400 clamp(30px, 2.8vw, 45px)/1.32 'Tsukikage Brush',
-    var(--serif);
+  font: 400 clamp(34px, 4vw, 54px)/1.2 'Tsukikage Brush', var(--serif);
   letter-spacing: 0.04em;
 }
+.room-card input:checked + .room-card-face strong {
+  color: var(--gilt);
+}
 .room-desc {
-  font-size: 12px;
-  color: #e2e6d8;
-  margin-top: 3px;
+  font-size: clamp(12px, 1.15vw, 15px);
 }
 .seating {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 20px;
-  padding: 22px 0 0;
+  padding-top: clamp(24px, 4.5svh, 44px);
 }
 .selection-rules {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
-  color: #bec8bc;
-  font-size: 12px;
-}
-.selection-rules button {
-  display: flex;
-  gap: 7px;
-  align-items: center;
-  border: 1px solid #8f977d88;
-  background: #1d302fc9;
-  border-radius: 3px;
-  min-height: 41px;
-  padding: 6px 13px;
-  color: #e6ddc5;
+  font-size: 13px;
+  text-shadow: 0 1px 4px #000;
 }
 .seating .salon-gold {
-  width: 240px;
-  flex-shrink: 0;
-  min-height: 51px;
-  font-size: 20px;
+  font-size: clamp(21px, 2.2vw, 31px);
+  letter-spacing: 0.09em;
 }
+
 .table-exit {
   display: flex;
   align-items: center;
@@ -581,267 +489,6 @@
     transform: translateY(0);
   }
 }
-@media (min-width: 1500px) {
-  .selection-inner {
-    width: min(100%, 1040px);
-  }
-}
-@media (max-width: 850px) and (min-aspect-ratio: 1/1) {
-  .title-main {
-    margin-left: 5.5vw;
-  }
-  .title-wordmark h1 {
-    font-size: 8.2vw;
-  }
-  .title-play {
-    width: 240px;
-  }
-  .room-caption {
-    padding: 13px;
-  }
-}
-@media (max-aspect-ratio: 4/5) {
-  .title-stage {
-    flex-direction: column;
-    justify-content: flex-end;
-    align-items: center;
-  }
-  .title-landscape {
-    background-position: 76% 40%;
-    inset: 0 0 27%;
-  }
-  .title-landscape::after {
-    background: linear-gradient(0deg, #0d1c20 0%, #0d1c2099 10%, transparent 33%);
-  }
-  .title-main {
-    margin: 0;
-    padding: clamp(265px, 48svh, 580px) 12px clamp(62px, 9svh, 94px);
-    margin-top: auto;
-    width: 100%;
-    background: linear-gradient(0deg, #0d1c20 20%, transparent 65%);
-  }
-  .title-wordmark h1 {
-    font-size: clamp(59px, 13.7vw, 108px);
-    margin-top: 2px;
-  }
-  .wordmark-reading {
-    font-size: clamp(10px, 2.6vw, 16px);
-    margin-top: 1px;
-  }
-  .wordmark-kicker {
-    font-size: 11px;
-  }
-  .title-play {
-    margin-top: clamp(20px, 3.2svh, 36px);
-    width: min(78%, 350px);
-  }
-  .title-library {
-    margin-top: 12px;
-  }
-  .salon-sign {
-    right: 7%;
-    bottom: auto;
-    top: 39%;
-    writing-mode: vertical-rl;
-    align-items: center;
-    padding: 8px 3px;
-    gap: 4px;
-    border: 0;
-    background: #152222b0;
-  }
-  .salon-sign span {
-    font-size: 9px;
-  }
-  .salon-sign b {
-    font-size: 15px;
-  }
-}
-@media (max-width: 650px) {
-  .selection-stage {
-    padding: 21px 20px 28px;
-  }
-  .selection-bar .salon-tool,
-  .title-tools .salon-tool {
-    width: 35px;
-    height: 35px;
-  }
-  .selection-bar .salon-back {
-    font-size: 12px;
-    padding: 6px 10px;
-  }
-  .selection-inner {
-    padding: 13px 0 0;
-    max-width: 480px;
-  }
-  .selection-heading {
-    margin-bottom: 14px;
-  }
-  .selection-heading h1 {
-    font-size: 37px;
-  }
-  .room-cards {
-    grid-template-columns: 1fr;
-    gap: 10px;
-  }
-  .room-card-face {
-    min-height: clamp(96px, 15svh, 143px);
-    background: #172d2e;
-  }
-  .room-art {
-    right: 47%;
-    background-size: cover;
-  }
-  .room-art-single {
-    background-position: 50% 32%;
-  }
-  .room-art-east {
-    background-position: 50% 46%;
-  }
-  .room-art-south {
-    background-position: 50% 34%;
-  }
-  .room-art::after {
-    background: linear-gradient(90deg, transparent 45%, #172d2e55 74%, #172d2e 100%);
-  }
-  .room-caption {
-    padding: 10px 9px 10px 49%;
-  }
-  .room-caption strong {
-    font-size: 32px;
-  }
-  .room-desc {
-    font-size: 11px;
-  }
-  .room-span {
-    font-size: 10px;
-  }
-  .room-check {
-    right: auto;
-    left: 11px;
-    top: 11px;
-    width: 18px;
-    height: 18px;
-  }
-  .room-check .icon {
-    width: 13px;
-    height: 13px;
-  }
-  .seating {
-    flex-direction: column;
-    gap: 14px;
-    padding-top: 14px;
-  }
-  .selection-rules {
-    gap: 9px;
-    justify-content: center;
-    font-size: 11px;
-  }
-  .selection-rules button {
-    min-height: 33px;
-    padding: 4px 8px;
-    font-size: 12px;
-  }
-  .seating .salon-gold {
-    width: min(100%, 330px);
-    min-height: 47px;
-  }
-}
-@media (max-height: 540px) and (orientation: landscape) {
-  .title-main {
-    padding: 48px 0 47px;
-  }
-  .title-wordmark h1 {
-    font-size: clamp(49px, 9.5vh, 70px);
-    margin: 0;
-  }
-  .title-play {
-    margin-top: 13px;
-    width: 230px;
-  }
-  .salon-gold {
-    min-height: 42px;
-    font-size: 17px;
-    padding: 5px 14px;
-  }
-  .title-library {
-    margin-top: 5px;
-  }
-  .title-tools {
-    top: 18px;
-    right: 23px;
-  }
-  .foyer-credits {
-    bottom: 13px;
-  }
-  .selection-stage {
-    padding: 14px 27px 20px;
-  }
-  .selection-inner {
-    padding: 0;
-  }
-  .selection-heading {
-    margin: -24px 0 9px;
-  }
-  .selection-heading h1 {
-    font-size: 30px;
-  }
-  .selection-heading .wordmark-kicker {
-    font-size: 9px;
-  }
-  .room-cards {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .room-card-face {
-    min-height: clamp(120px, 46vh, 230px);
-  }
-  .room-art {
-    inset: 0;
-  }
-  .room-art-single {
-    background-position: 50% 29%;
-  }
-  .room-art::after {
-    background: linear-gradient(0deg, #0e1b1bf5, transparent 82%);
-  }
-  .room-caption {
-    padding: 9px 13px;
-  }
-  .room-caption strong {
-    font-size: 25px;
-  }
-  .room-desc {
-    font-size: 10px;
-  }
-  .seating {
-    flex-direction: row;
-    padding-top: 10px;
-  }
-  .seating .salon-gold {
-    min-height: 40px;
-    width: 195px;
-    font-size: 17px;
-    gap: 5px;
-    padding-inline: 12px;
-  }
-  .selection-rules {
-    gap: 6px;
-    font-size: 11px;
-  }
-  .selection-rules button {
-    min-height: 34px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .title-landscape,
-  .title-main {
-    animation: none;
-  }
-  .room-art,
-  .room-card-face {
-    transition: none;
-  }
-}
-
 .drifting-leaves {
   position: absolute;
   inset: 0;
@@ -910,96 +557,241 @@
     transform: translate3d(-10vw, 28vh, 0) rotate(230deg);
   }
 }
-@media (max-width: 370px) and (orientation: portrait) {
-  .salon-gold {
-    gap: 4px;
-    padding-inline: 11px;
-    font-size: 17px;
+
+@media (max-aspect-ratio: 1/1) {
+  .title-stage {
+    align-items: flex-end;
+    padding-bottom: calc(max(42px, 6svh) + env(safe-area-inset-bottom));
+  }
+  .title-landscape {
+    background-position: 74% center;
   }
   .title-main {
-    padding: 40svh 10px 40px;
+    width: 100%;
+    margin-left: 0;
+    filter: drop-shadow(0 0 8px #000c);
+  }
+  .title-wordmark {
+    font-size: min(21vw, 13svh);
+    transform: translateX(-0.1em) rotate(-4deg);
+  }
+  .title-main:has(.resume-round) .title-wordmark {
+    font-size: min(20.5vw, 10.5svh);
+  }
+  .title-wordmark h1::before {
+    top: -0.24em;
+    box-shadow: 0.143em 0.095em #ecbc50;
+  }
+  .title-wordmark h1::after {
+    font-size: 0.143em;
+    right: -0.5em;
+  }
+  .title-wordmark p {
+    font-size: max(12px, 0.162em);
   }
   .title-play {
-    margin-top: 16px;
+    margin-top: min(6vw, 4svh);
+  }
+  .title-play:has(.resume-round) {
+    margin-top: 2svh;
+  }
+  .title-play .salon-gold {
+    font-size: clamp(23px, min(7vw, 4.5svh), 43px);
   }
   .title-library {
-    margin-top: 6px;
+    margin-top: min(7vw, 4.4svh);
   }
-  .room-caption {
-    padding-block: 5px;
+  .title-tools {
+    left: max(15px, env(safe-area-inset-left));
+    right: auto;
   }
-  .room-caption strong {
-    font-size: 27px;
-  }
-  .room-desc {
-    font-size: 11px;
-    letter-spacing: -0.02em;
+  .foyer-credits {
+    bottom: max(0px, env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%);
   }
 }
-@media (max-height: 710px) and (max-width: 650px) and (orientation: portrait) {
+@media (max-aspect-ratio: 1/2) {
+  .title-landscape {
+    background-position: 78% center;
+  }
+}
+@media (max-width: 650px) {
+  .title-library button {
+    min-width: 0;
+    padding-inline: 2.9vw;
+    font-size: clamp(12px, 3.6vw, 16px);
+  }
   .selection-stage {
-    padding: 14px 17px 19px;
-  }
-  .selection-heading {
-    margin-bottom: 10px;
-  }
-  .selection-heading h1 {
-    font-size: 30px;
+    padding: max(14px, env(safe-area-inset-top)) 5vw max(18px, env(safe-area-inset-bottom));
   }
   .selection-inner {
-    padding: 6px 0 0;
+    max-width: 480px;
+    padding-top: 8px;
+  }
+  .selection-heading {
+    margin-bottom: 2svh;
+    font-size: clamp(34px, 5svh, 44px);
   }
   .room-cards {
-    gap: 8px;
+    grid-template-columns: 1fr;
+    gap: clamp(10px, 1.8svh, 18px);
   }
   .room-card-face {
-    min-height: clamp(83px, 14.5svh, 102px);
+    min-height: clamp(78px, 15.2svh, 155px);
+    align-items: center;
+    transform: none;
+  }
+  .room-art {
+    inset-inline: 0 46%;
+    background-position: center 34%;
+    transform: none;
+  }
+  .room-art::after {
+    background: linear-gradient(90deg, transparent 50%, #0c2022 100%);
+  }
+  .room-span {
+    top: 8px;
+    font-size: 11px;
+  }
+  .room-caption {
+    padding: 8px 4px 8px 46%;
+    transform: none;
+  }
+  .room-caption strong {
+    font-size: clamp(27px, 7.7vw, 38px);
+  }
+  .room-desc {
+    font-size: clamp(11px, 3vw, 14px);
+  }
+  .room-check {
+    width: 20px;
+    height: 20px;
+    right: 7px;
+    top: 7px;
   }
   .seating {
-    gap: 8px;
-    padding-top: 10px;
+    flex-direction: column;
+    gap: 1.5svh;
+    padding-top: 2.2svh;
+  }
+  .selection-rules {
+    justify-content: center;
+    font-size: 11px;
+    gap: 7px;
+  }
+  .selection-rules button,
+  .salon-back {
+    padding: 4px 8px;
+    font-size: 12px;
   }
   .seating .salon-gold {
-    min-height: 42px;
+    width: min(80%, 298px);
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .drifting-leaves {
-    display: none;
+@media (max-height: 540px) and (orientation: landscape) {
+  .title-stage {
+    padding-block: 16px 34px;
+  }
+  .title-main:has(.resume-round) .title-wordmark {
+    font-size: min(11.9vw, 17svh);
+  }
+  .title-library,
+  .title-play {
+    margin-top: 4svh;
+  }
+  .title-play .salon-gold {
+    font-size: min(5vw, 6.35svh);
+  }
+  .title-library button {
+    min-height: 36px;
+    min-width: 0;
+    padding-inline: min(1.6vw, 12px);
+    font-size: clamp(11px, 2.15vw, 14px);
+  }
+  .foyer-credits {
+    bottom: 0;
+    min-height: 32px;
+  }
+  .title-tools {
+    top: 12px;
+  }
+  .resume-round {
+    margin: 5px 0;
+  }
+  .another-table {
+    min-height: 34px;
+    font-size: 12px;
+  }
+  .selection-stage {
+    padding: 10px max(5vw, env(safe-area-inset-left), env(safe-area-inset-right)) 14px;
+  }
+  .selection-inner {
+    max-width: none;
+    padding: 0;
+  }
+  .selection-heading {
+    margin: -35px auto 2.5svh;
+    font-size: 30px;
+  }
+  .selection-heading p {
+    font-size: 9px;
+  }
+  .room-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .room-card-face {
+    min-height: 48svh;
+    align-items: flex-end;
+  }
+  .room-art {
+    inset-inline: -6%;
+    background-position: center 30%;
+  }
+  .room-art::after {
+    background: linear-gradient(0deg, #081718f5, transparent 82%);
+  }
+  .room-span {
+    top: 9px;
+    font-size: 11px;
+  }
+  .room-caption {
+    padding: 9px 10px;
+  }
+  .room-caption strong {
+    font-size: 25px;
+  }
+  .room-desc {
+    font-size: 10px;
+  }
+  .seating {
+    flex-direction: row;
+    padding-top: 14px;
+  }
+  .seating .salon-gold {
+    width: auto;
+    font-size: 19px;
+  }
+  .selection-rules {
+    gap: 6px;
+    font-size: 11px;
   }
 }
-#felt[data-intro]::after {
-  content: attr(data-intro);
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  z-index: 4;
-  pointer-events: none;
-  border-block: 1px solid #bca272;
-  box-shadow: 0 4px 18px #07151966;
-  background: linear-gradient(95deg, #112625e0, #1a302ddf, #122421f0);
-  padding: 0.13em 0.9em 0.22em;
-  color: #f4e8c6;
-  font:
-    400 clamp(28px, 5cqw, 55px)/1.35 'Tsukikage Brush',
-    var(--serif);
-  letter-spacing: 0.13em;
-  white-space: nowrap;
-  animation: round-opening 1.9s ease both;
-}
-@keyframes round-opening {
-  0% {
-    opacity: 0;
-    transform: translate(-50%, -44%);
+@media (max-width: 350px) and (orientation: portrait) {
+  .resume-round {
+    margin-block: 5px;
   }
-  10%,
-  90% {
-    opacity: 1;
-    transform: translate(-50%, -50%);
+  .room-card-face {
+    min-height: 14.5svh;
   }
-  100% {
-    opacity: 0;
-    transform: translate(-50%, -56%);
+  .selection-stage {
+    padding-inline: 4vw;
+  }
+  .selection-rules {
+    gap: 5px;
+  }
+  .selection-rules button {
+    padding-inline: 5px;
   }
 }
 @media (max-width: 565px) {
@@ -1007,9 +799,21 @@
     font-size: 12px;
   }
 }
+@media (forced-colors: active) {
+  .title-wordmark h1,
+  .selection-heading h1 {
+    -webkit-text-fill-color: currentColor;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
-  #felt[data-intro]::after {
+  .title-landscape,
+  .title-main {
     animation: none;
-    transform: translate(-50%, -50%);
+  }
+  .room-art {
+    transition: none;
+  }
+  .drifting-leaves {
+    display: none;
   }
 }

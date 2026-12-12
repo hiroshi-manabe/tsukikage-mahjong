@@ -131,7 +131,8 @@ async function verify(browser, engine) {
   const skip = page.locator('[data-score="skip"]');
   const replay = page.locator('[data-score="replay"]');
   const take = page.locator('[data-ink]');
-  await expected('[data-ink]', '栄和');
+  await expected('[data-ink]', 'ロン');
+  assert(await page.locator('[data-ink]').isVisible());
   await expected('[data-ink]', '立直');
   await snapshot('reading');
   assert((await page.locator('#dialog').boundingBox()).width >= 940);
@@ -155,8 +156,8 @@ async function verify(browser, engine) {
     return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
   }));
   const [self, right, across, left] = positions;
-  assert(across.y < left.y && left.y === right.y && right.y < self.y);
-  assert(left.x < self.x && self.x === across.x && across.x < right.x);
+  assert(right.y < self.y && self.y < across.y && across.y < left.y);
+  assert(positions.every(row => row.x === self.x));
   await replay.click();
   await expected('[data-ink]', '立直');
   // Consecutive rons replace content in the same open dialog, cancelling the previous voice.
@@ -193,6 +194,34 @@ async function verify(browser, engine) {
     assert.equal(await page.locator('.reading-yaku').count(), 0);
     assert.deepEqual(await page.locator('.yaku-lines dt').allTextContents(), ['場風 ' + wind, '自風 ' + wind, '役牌 白']);
   }
+  // A correct CSS font stack can still fall back if the bundled subset lacks a glyph.
+  if (engine === 'chromium') {
+    const kana = 'KaiseiTokumin-ExtraBold', kanji = 'YujiBoku-Regular';
+    const lettering = {
+      'ダブル立直': { [kana]: 3, [kanji]: 2 },
+      'ドラ': { [kana]: 2 },
+      '赤ドラ': { [kanji]: 1, [kana]: 2 },
+      '裏ドラ': { [kanji]: 1, [kana]: 2 },
+    };
+    const yaku = Object.keys(lettering).map(name => ({ name, han: name === 'ダブル立直' ? 2 : 1 }));
+    await page.evaluate(yaku => window.present('result', false, { yaku, han: 5, points: 8000 }), yaku);
+    await replay.click();
+    const client = await page.context().newCDPSession(page);
+    await client.send('DOM.enable');
+    await client.send('CSS.enable');
+    const { root } = await client.send('DOM.getDocument', { depth: 0 });
+    const { nodeId } = await client.send('DOM.querySelector', { nodeId: root.nodeId, selector: '[data-ink]' });
+    for (const [name, counts] of Object.entries(lettering)) {
+      await expected('[data-ink]', name);
+      await page.evaluate(() => document.fonts.ready);
+      const { fonts } = await client.send('CSS.getPlatformFontsForNode', { nodeId });
+      assert.deepEqual(Object.fromEntries(fonts.map(f => [f.postScriptName, f.glyphCount])), counts, name);
+      await snapshot(name);
+      await page.evaluate(() => window.endVoice());
+    }
+    await client.detach();
+    await replay.waitFor();
+  }
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.evaluate(() => window.present());
   assert(await replay.isVisible(), 'Reduced motion should initially open the settlement');
@@ -214,6 +243,24 @@ async function verify(browser, engine) {
     }, { width, height }, { timeout: 3500 });
     await next.click({ trial: true });
     if (width !== 844) await snapshot('settled-' + width);
+  }
+  await page.evaluate(() => window.present('result', false, {
+    kind: 'tsumo', title: 'ツモ', winner: 0, points: 24000, han: 9, fu: 20,
+    deltas: [25300, -8100, -8100, -8100],
+    yaku: ['立直', '一発', '門前清自摸和', '平和', '一気通貫', 'ドラ', '裏ドラ']
+      .map((name, i) => ({ name, han: i === 4 || i === 6 ? 2 : 1 })),
+  }));
+  for (const size of [{ width: 375, height: 515 }, { width: 320, height: 480 }]) {
+    await page.setViewportSize(size);
+    await page.waitForFunction(({ width, height }) => {
+      const box = selector => document.querySelector(selector).getBoundingClientRect();
+      const award = box('.score-award');
+      const close = box('.dialog-title button');
+      return innerWidth === width && innerHeight === height &&
+        (award.right < close.left || award.top > close.bottom) &&
+        box('.score-pay-title').bottom <= box('.score-controls').top + 1;
+    }, size, { timeout: 3500 });
+    await snapshot('payments-' + size.width);
   }
   await page.setViewportSize({ width: 820, height: 820 });
   await page.evaluate(() => window.present('result', false, { kind: 'draw', title: '流局', revealed: [], deltas: [0, 0, 0, 0] }));

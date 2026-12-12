@@ -42,10 +42,13 @@ function yakuValue(yaku) {
 }
 
 function handRow(tiles, melds, id, win = false) {
+  // Reserve space for turned tiles and gaps, but count a stacked kan only once.
+  const slots = melds.reduce((sum, m) =>
+    sum + m.tiles.length - Number(!!m.added) + (m.concealed ? .15 : .49), tiles.length);
   const faces = tiles.map((v, i) => tile(v, {
     size: win ? 'hand' : 'mini', classes: win && i === tiles.length - 1 ? 'winning-tile' : '',
   }));
-  return `<div class="win-hand">${faces.join('')}${melds.map((m) => meldHTML(m, id, win ? 'hand' : 'mini')).join('')}</div>`;
+  return `<div class="win-hand" style="--slots:${slots}">${faces.join('')}${melds.map((m) => meldHTML(m, id, win ? 'hand' : 'mini')).join('')}</div>`;
 }
 
 function indicators(label, tiles) {
@@ -59,46 +62,47 @@ function payments(s) {
   if (r.kind !== 'draw') {
     const deposits = r.deltas.reduce((sum, d) => sum + d, 0);
     const honba = r.deltas[r.winner] - r.points - deposits;
+    if (r.kind === 'ron') extras.push('放銃 ' + escape(s.players[r.loser].name));
     if (honba > 0) extras.push('本場 ' + format(honba) + '点');
     if (deposits > 0) extras.push('供託 ' + format(deposits) + '点');
   }
-  return `<section class="score-pay"><div class="score-pay-title"><h4>点棒移動</h4>${extras.length ? '<span>' + extras.join('　') + '</span>' : ''}</div><div class="deltas">${s.players.map((p) => {
-    const d = s.result.deltas[p.id];
-    return `<div class="delta" data-seat="${p.id}"><span><b>${escape(p.wind)}</b> ${escape(p.name)}</span><strong class="${d > 0 ? 'gain' : d < 0 ? 'loss' : ''}">${signed(d)}</strong><small>${format(p.score + d)} 点</small></div>`;
-  }).join('')}</div></section>`;
-}
-
-function roundLabel(s) {
-  return `<span class="score-round">${roundName(s)}<i></i>${s.honba} 本場</span>`;
+  return `<section class="score-pay" aria-label="点棒移動"><div class="deltas">${s.players.map((p) => {
+    const d = r.deltas[p.id];
+    return `<div class="delta${r.kind !== 'draw' && r.winner === p.id ? ' winner' : ''}" data-seat="${p.id}">
+      ${portrait(s.players, p.id)}<span><span class="score-unit">${escape(p.wind)}家 </span>${escape(p.name)}</span>
+      <small>${format(p.score + d)}<span class="score-unit"> 点</span></small>
+      <strong class="${d > 0 ? 'gain' : d < 0 ? 'loss' : 'even'}">${signed(d)}</strong></div>`;
+  }).join('')}</div>${extras.length ? '<div class="score-pay-title">' + extras.join('　') + '</div>' : ''}</section>`;
 }
 
 function winScene(s, rules) {
   const r = s.result;
   const winner = s.players[r.winner];
-  const limit = limitName(r, rules);
+  const limit = limitName(r, rules) || '和了';
   const stamp = r.kind === 'ron' ? 'ロン' : 'ツモ';
-  const seat = winner.wind === '東' ? '親' : '子';
-  const tileRow = handRow(r.hand, r.melds, r.winner, true);
-  return `<div class="score-scroll">
-    <div class="score-hero${r.yakuman || r.han >= 13 ? ' is-yakuman' : ''}">
-      ${duelArt(r.winner, 'score-art')}<span class="score-aureole" aria-hidden="true"></span>
-      <div class="score-nameplate"><b>${escape(winner.name)}</b><span>${escape(winner.wind)}家 · ${seat}</span></div>
-      ${roundLabel(s)}
-      <div class="score-inscription"><span class="score-inkwash" aria-hidden="true"></span>
-        <div class="score-performance" aria-live="polite" aria-atomic="true"><span class="score-ordinal"></span><strong class="score-brush" data-ink></strong><span class="score-value" data-ink-value></span></div>
-        <div class="score-verdict total"><div class="score-call"><span>${stamp}</span> ${limit ? escape(limit) : '和了'}</div><strong>${format(r.points)}<small>点</small></strong>
-          <span class="score-fu">${r.yakuman ? '役満和了' : `${r.fu ? r.fu + ' 符　' : ''}${r.han} 翻`}${r.kind === 'ron' ? '　／　放銃 ' + escape(s.players[r.loser].name) : '　／　ツモ和了'}</span>
-        </div>
+  const points = format(r.points);
+  const breakdown = r.yakuman ? limit : `${r.fu ? r.fu + ' 符　' : ''}${r.han} 翻`;
+  return `<div class="score-hero">
+      ${duelArt(s.players, r.winner, 'score-art')}
+      <div class="score-performance" aria-live="polite" aria-atomic="true">
+        <span class="score-ordinal"></span><strong class="score-brush" data-ink></strong><span class="score-value" data-ink-value></span>
       </div>
-    </div>
-    <div class="score-details">
-      <section class="score-hand-section"><div class="score-section-head"><h4>和了形</h4>
-        <div class="score-dora">${indicators('ドラ表示', s.dora)}${indicators('裏ドラ表示', r.uraDora)}</div></div>${tileRow}</section>
+      <div class="score-player">${escape(winner.wind)}家　${escape(winner.name)}</div>
       <div class="score-reading-track" aria-hidden="true">${r.yaku.map(() => '<i></i>').join('')}</div>
-      <div class="score-review"><section><h4>成立役</h4>
-        <dl class="yaku-lines">${r.yaku.map((y) => `<div><dt>${escape(y.name)}</dt><dd>${yakuValue(y)}</dd></div>`).join('')}</dl>
-      </section>${payments(s)}</div>
-    </div></div>`;
+    </div>
+    <div class="score-scroll">
+      <div class="score-verdict total">${portrait(s.players, r.winner)}
+        <div class="score-nameplate">${roundName(s)} ${escape(winner.wind)}家${s.honba ? ` <span>${s.honba}本場</span>` : ''}<br>${escape(winner.name)}　${stamp}</div>
+        <div class="score-award" style="--figures:${limit.length + points.length * .7}">${limit} <strong>${points}</strong> <span>点</span></div>
+      </div>
+      ${handRow(r.hand, r.melds, r.winner, true)}
+      <div class="score-review">
+        <section class="score-yaku" aria-label="成立役">
+          <dl class="yaku-lines">${r.yaku.map((y) => `<div><dt>${escape(y.name)}</dt><dd>${yakuValue(y)}</dd></div>`).join('')}</dl>
+          <div class="score-total"><span>合計</span><span>${breakdown}</span></div>
+        </section>${payments(s)}
+      </div>
+    </div>`;
 }
 
 function drawSeats(s) {
@@ -127,8 +131,9 @@ function drawScene(s) {
     : `<div class="score-reveals">${r.revealed.map(p =>
         `<section><h4>${escape(s.players[p.id].wind)}家　${escape(s.players[p.id].name)}</h4>${handRow(p.hand, p.melds, p.id)}</section>`
       ).join('')}</div>`;
-  return `<div class="score-scroll"><div class="score-hero score-draw-hero">
-    <img class="score-art" src="${import.meta.env.BASE_URL}art/moon-lake.webp" alt="">${roundLabel(s)}
+  return `<img class="score-art" src="${import.meta.env.BASE_URL}art/moon-lake.webp" alt="">
+    <div class="score-scroll"><div class="score-draw-hero">
+    <span class="score-round">${roundName(s)}　${s.honba} 本場</span>
     <div class="score-draw-title"><h3 class="score-brush" data-long="${r.title.length > 3}">${escape(r.title)}</h3><p aria-live="polite" aria-atomic="true">${detail}</p></div>
     </div><div class="score-details">${hands}${payments(s)}</div></div>`;
 }
@@ -142,19 +147,23 @@ export function resultHTML(s, rules) {
   if (!s.result) return '';
   const win = s.result.kind !== 'draw';
   const replay = win ? '役をもう一度' : s.result.title === '流局' ? '宣言をもう一度' : '';
-  return `<article class="score-scene" data-show="settled">${win ? winScene(s, rules) : drawScene(s)}
-    <div class="score-controls">${replay ? `<button type="button" data-score="replay">${icon('circle-play')}${replay}</button><button type="button" data-score="skip">${icon('fast-forward')}結果を表示</button>` : ''}${nextButton(s)}</div></article>`;
+  return `<article class="score-scene ${win ? 'score-win' : 'score-draw'}" data-show="settled">${win ? winScene(s, rules) : drawScene(s)}
+    <div class="score-controls">
+      ${replay ? `<button type="button" data-score="replay" aria-label="${replay}">もう一度</button><button type="button" data-score="skip">結果へ${icon('chevron-right')}</button>` : ''}
+      ${win ? `<div class="score-dora">${indicators('ドラ表示', s.dora)}${indicators('裏ドラ表示', s.result.uraDora)}</div>` : ''}
+      ${nextButton(s)}
+    </div></article>`;
 }
 
 export function finalHTML(s) {
   const champion = s.standings.find((p) => p.rank === 1);
   const self = s.standings.find((p) => p.id === 0);
-  return `<article class="score-scene"><div class="score-scroll"><div class="score-hero score-final-hero">
-    ${duelArt(champion.id, 'score-art')}<span class="score-aureole" aria-hidden="true"></span>
-    <div class="score-nameplate"><b>${escape(s.players[champion.id].name)}</b><span>首位</span></div>
+  return `<article class="score-scene score-final">${duelArt(s.players, champion.id, 'score-art')}
+    <div class="score-scroll"><div class="score-final-hero">
+    <div class="score-player">首位　${escape(s.players[champion.id].name)}</div>
     <div class="score-final-title"><span>あなたの順位</span><h3 class="score-brush">${inkDigits[self.rank]}位</h3></div>
     </div><div class="score-details standings"><div class="score-standing-label"><h4>最終順位</h4><span>持ち点 ／ 成績</span></div>
-      ${s.standings.map((p) => `<div class="standing ${p.id === 0 ? 'self' : ''}"><b>${p.rank}<small>位</small></b>${portrait(p.id)}<span>${escape(s.players[p.id].name)}</span><span class="standing-score">${format(p.score)}<small> 点</small></span><strong>${p.points > 0 ? '+' : ''}${p.points.toFixed(1)}</strong></div>`).join('')}
+      ${s.standings.map((p) => `<div class="standing ${p.id === 0 ? 'self' : ''}"><b>${p.rank}<small>位</small></b>${portrait(s.players, p.id)}<span>${escape(s.players[p.id].name)}</span><span class="standing-score">${format(p.score)}<small> 点</small></span><strong>${p.points > 0 ? '+' : ''}${p.points.toFixed(1)}</strong></div>`).join('')}
     </div></div><div class="score-controls"><button data-cmd="title">${icon('door-open')}タイトルへ</button><button data-cmd="choose" class="score-primary">次の対局を選ぶ${icon('chevron-right')}</button></div></article>`;
 }
 
@@ -238,7 +247,8 @@ export function mountScoreShow(dialog, name, s, { autoplay = true, onSeats } = {
     if (skipFocused) (scene.querySelector('[data-action]') || scene.querySelector('[data-score="replay"]')).focus({ preventScroll: true });
   }
 
-  function showInk(text, amount, label) {
+  function showInk(text, amount, label, opening = false) {
+    scene.toggleAttribute('data-opening', opening);
     ink.textContent = text;
     ink.style.setProperty('--glyphs', [...text].length);
     value.textContent = amount;
@@ -302,7 +312,7 @@ export function mountScoreShow(dialog, name, s, { autoplay = true, onSeats } = {
     sound.prepareYaku(cues, signal);
     if (intro) {
       const ron = s.result.kind === 'ron';
-      showInk(ron ? '栄和' : '自摸', ron ? 'ロン' : 'ツモ', '和了');
+      showInk(ron ? 'ロン' : 'ツモ', '', '和了', true);
       await Promise.all([dwell(1150, signal), withLoadingCaption(() => sound.waitForOpeningYaku(cues[0], signal))]);
     }
     for (const [i, yaku] of cues.entries()) {
