@@ -1,6 +1,6 @@
 ## Tile faces
 
-The artwork comes from [Japanese Mahjong Tiles](https://github.com/hiroshi-manabe/mahjong-tiles) by hiroshi-manabe. We use the [engraved designs at revision 089af3d](https://github.com/hiroshi-manabe/mahjong-tiles/tree/089af3d0c21cf503088797cab74c694c8c32f8c5/engraved), including the standard undotted red fives. The white dragon is blank. The game renders the tile bodies and backs in CSS.
+The artwork comes from [Japanese Mahjong Tiles](https://github.com/hiroshi-manabe/mahjong-tiles) by hiroshi-manabe. We use the [engraved designs at revision 8f52595](https://github.com/hiroshi-manabe/mahjong-tiles/tree/8f52595fea9261c1895af4cdec08c228cdc0b13b/engraved), including the standard undotted red fives. The white dragon is blank. The game renders the tile bodies and backs in CSS.
 
 To regenerate the artwork, install the WebP command-line encoder `cwebp` and run `npm ci` in a checkout of that tile revision for its SVG renderer. Then run this command from the game repository.
 
