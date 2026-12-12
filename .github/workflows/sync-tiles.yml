@@ -1,0 +1,72 @@
+name: Sync engraved tiles
+on:
+  schedule:
+    - cron: '23 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sync-tiles
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    outputs:
+      revision: ${{ steps.generate.outputs.revision }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: hiroshi-manabe/mahjong-tiles
+          ref: main
+          path: tile-source
+          # Compare the pinned revision to this snapshot, including across many commits.
+          fetch-depth: 0
+          sparse-checkout: /engraved/*.svg
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Check the 37 engraved sources
+        id: check
+        run: node scripts/sync-tiles.mjs tile-source --check
+      - name: Install the game's pinned renderer and WebP encoder
+        if: steps.check.outputs.revision
+        run: |
+          npm ci --ignore-scripts
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends webp
+      - name: Validate and render the changed tiles
+        if: steps.check.outputs.revision
+        id: generate
+        run: node scripts/sync-tiles.mjs tile-source
+      - uses: actions/upload-artifact@v7
+        if: steps.generate.outputs.revision
+        with:
+          name: engraved-candidate
+          path: |
+            public/tiles/faces.svg
+            third_party/tiles.md
+          if-no-files-found: error
+          retention-days: 7
+
+  # Forward the tested build to Pages in this run. A push from GITHUB_TOKEN
+  # will not start another push workflow.
+  publish:
+    needs: prepare
+    if: needs.prepare.outputs.revision
+    uses: ./.github/workflows/pages.yml
+    with:
+      tile_revision: ${{ needs.prepare.outputs.revision }}
+    permissions:
+      contents: write
+      pages: write
+      id-token: write

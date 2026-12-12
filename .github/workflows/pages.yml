@@ -3,12 +3,18 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      tile_revision:
+        required: true
+        type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: pages
+  # A scheduled update must never replace a queued game push.
+  group: ${{ inputs.tile_revision && 'tile-build' || 'game-build' }}
   cancel-in-progress: false
 
 jobs:
@@ -16,6 +22,12 @@ jobs:
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        if: inputs.tile_revision
+        with:
+          name: engraved-candidate
       - uses: actions/setup-node@v6
         with:
           node-version: 24
@@ -31,6 +43,18 @@ jobs:
             echo "deb https://archive.ubuntu.com/ubuntu ${VERSION_CODENAME} main universe" | sudo tee /etc/apt/sources.list.d/browser-dependencies.list
           fi
       - run: npx playwright install --with-deps chromium firefox webkit
+      - name: Compare changed faces at hand and discard sizes
+        if: inputs.tile_revision
+        run: |
+          sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+          git show HEAD:public/tiles/faces.svg > "$RUNNER_TEMP/before.svg"
+          node scripts/compare-tiles.mjs "$RUNNER_TEMP/before.svg" "$RUNNER_TEMP/tiles.png"
+      - uses: actions/upload-artifact@v7
+        if: inputs.tile_revision
+        with:
+          name: tile-comparison-${{ inputs.tile_revision }}
+          path: ${{ runner.temp }}/tiles.png
+          if-no-files-found: error
       - name: Verify music playback with a virtual audio output
         run: |
           if ! command -v pulseaudio >/dev/null; then
@@ -59,16 +83,65 @@ jobs:
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist
-  deploy:
+  record:
     needs: build
+    if: inputs.tile_revision && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
+      contents: write
+    outputs:
+      commit: ${{ steps.push.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: engraved-candidate
+          path: ${{ runner.temp }}/candidate
+      - name: Commit only the two verified files
+        id: push
+        env:
+          REVISION: ${{ inputs.tile_revision }}
+        run: |
+          [[ "$REVISION" =~ ^[a-f0-9]{40}$ ]]
+          cp "$RUNNER_TEMP/candidate/public/tiles/faces.svg" public/tiles/faces.svg
+          cp "$RUNNER_TEMP/candidate/third_party/tiles.md" third_party/tiles.md
+          git add -- public/tiles/faces.svg third_party/tiles.md
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Sync engraved tiles from hiroshi-manabe/mahjong-tiles@${REVISION}"
+          # A concurrent main update must reject this commit and block deployment.
+          git push origin HEAD:refs/heads/main
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+  deploy:
+    needs: [build, record]
+    if: >-
+      !cancelled() && needs.build.result == 'success' &&
+      (needs.record.result == 'success' || (!inputs.tile_revision && needs.record.result == 'skipped'))
+    runs-on: ubuntu-latest
+    concurrency: pages
+    permissions:
+      contents: read
       pages: write
       id-token: write
     environment:
       name: github-pages
       url: ${{ steps.publish.outputs.page_url }}
     steps:
+      - name: Check that this build is still current
+        id: current
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED: ${{ needs.record.outputs.commit || github.sha }}
+        run: |
+          head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [[ "$head" == "$EXPECTED" ]]; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "A newer commit is on main. Skipping this deployment." >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Publish game
+        if: steps.current.outputs.publish == 'true'
         id: publish
         uses: actions/deploy-pages@v4

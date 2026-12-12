@@ -19,7 +19,9 @@
     "lucide": "npm:lucide-static@0.468.0"
   },
   "devDependencies": {
+    "@resvg/resvg-js": "2.6.2",
     "playwright": "1.65.2",
+    "saxes": "6.0.0",
     "vite": "8.4.2"
   }
 }
