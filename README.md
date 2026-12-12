@@ -93,6 +93,10 @@ npm run test:browser
 
 Set `BROWSERS=webkit` to select one browser or `SMOKE_URL` to test a deployed build. The Pages workflow builds and deploys `dist/` on a push to `main`.
 
+## 牌画
+
+手牌や河、ドラ表示牌、和了画面には、[麻雀牌 SVG](https://github.com/hiroshi-manabe/mahjong-tiles) の絵柄を使っています。リンク先で赤五を含む全37種の原画を見られます。
+
 ## 発声辞典
 
 リーチ麻雀のゲーム内発声を集めた関連データベースです。役名や対局中の発声を、かな読み・発音・アクセントとともに収録しています。[リーチ麻雀 発声辞典](https://github.com/hiroshi-manabe/riichi-voice-lexicon)
@@ -100,7 +104,7 @@ Set `BROWSERS=webkit` to select one browser or `SMOKE_URL` to test a deployed bu
 ## Credits
 
 - Game logic and opponents use Satoshi Kobayashi’s [majiang-core](https://github.com/kobalab/majiang-core) and [majiang-ai](https://github.com/kobalab/majiang-ai). [Dependency notices](third_party/notices.md)
-- Tile faces use FluffyStuff’s Regular set (CC0). [Tile credits](third_party/tiles.md)
+- Tile faces come from [Japanese Mahjong Tiles](https://github.com/hiroshi-manabe/mahjong-tiles). [Tile credits and import instructions](third_party/tiles.md)
 - The four seat voices and the Japanese yaku announcer use **VOICEVOX Nemo**. The audio files have separate usage and redistribution terms. [Audio credits and terms](third_party/audio.md)
 - Table music uses “Oboro” by PeriTune and “Airport Lounge” by Kevin MacLeod, both under CC BY 4.0. [Music credits and sources](third_party/music.md)
 - The title illustration, room prints, woven table surface and player portraits were generated for this game. [Artwork details](docs/artwork.md)

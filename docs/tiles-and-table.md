@@ -16,7 +16,7 @@
 
 エイチームの『麻雀 雷神 -Rising- HD』公式画面では、大きな手牌と小さな河の両方で、筒子の藍と朱のまとまりが目に入る。とくに手前の六筒は、上の二個と下の四個を色でも読める。[開発元の紹介](https://www.a-tm.co.jp/news/service-3666/)・[iPad版の公式画面](https://apps.apple.com/jp/app/id388624969)
 
-牌画は萬子・筒子・索子・字牌・赤五をすべて FluffyStuff の Regular に統一した。白は無地。手牌・河・副露・ドラ・和了画面で同じ原画を使う。[FluffyStuff Regular](https://github.com/FluffyStuff/riichi-mahjong-tiles/tree/26e127ba2117f45cdce5ea0225748cc0cfad3169/Regular)
+手牌・河・副露・ドラ表示牌・和了画面には、[麻雀牌 SVG](https://github.com/hiroshi-manabe/mahjong-tiles) の絵柄を使う。白は無地で、三種の赤五は点のない標準版を採用した。背景が透明な原画を卓上の立体的な牌に重ね、向きや厚みは置き方に合わせて描画する。
 
 ## 河
 

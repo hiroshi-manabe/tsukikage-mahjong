@@ -30,6 +30,6 @@ export function tile(code, { size = 'hand', sideways = false, classes = '' } = {
   for (const name of String(classes).split(/\s+/)) {
     if (/^[a-zA-Z0-9_-]+$/.test(name)) classNames.push(name);
   }
-  const face = (back || value === 'z5') ? '' : `<svg class="mj-tile__ink" viewBox="0 0 72 96" aria-hidden="true" focusable="false"><use href="#${value}"></use></svg>`;
+  const face = (back || value === 'z5') ? '' : `<svg class="mj-tile__ink" viewBox="0 0 120 160" aria-hidden="true" focusable="false"><use href="#${value}"></use></svg>`;
   return `<span class="${classNames.join(' ')}" role="img" aria-label="${tileName(value)}"${back ? '' : ` data-face="${value}"`}><span class="mj-tile__face">${face}</span></span>`;
 }
