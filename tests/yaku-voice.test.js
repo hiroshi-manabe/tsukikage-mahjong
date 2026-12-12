@@ -25,6 +25,8 @@ test('every scored Japanese label and dora count has a distinct narration cue', 
   const score = { l: 0, shoupai: 'm123456789p123z11', fenpei: [0, 0, 0, 0], hupai };
   const { yaku } = roundResult(model, { hule: score });
   assert.ok(yaku.length >= 94, 'all known labels should be exercised');
+  assert.deepEqual(yaku.filter(item => item.name.includes('么')).map(item => item.name).sort(),
+    ['断么九', '混全帯么九', '純全帯么九'].sort());
   const cues = yaku.map(item => {
     const cue = yakuClip(item);
     assert.ok(cue, `missing ${item.name} ${item.han}`);

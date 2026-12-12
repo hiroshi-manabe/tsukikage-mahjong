@@ -82,7 +82,7 @@ export function roundResult(model, msg) {
     winner, loser: selfDraw ? null : model.player_id[score.baojia],
     points: score.defen, fu: score.fu || 0, han: score.fanshu || 0, yakuman: score.damanguan || 0,
     yaku: score.hupai.map(y => ({
-      name: y.name.replace(/^翻牌 /, '役牌 '),
+      name: y.name.replace(/^翻牌 /, '役牌 ').replaceAll('幺', '么'),
       han: typeof y.fanshu === 'number' ? y.fanshu : 0,
       yakuman: typeof y.fanshu === 'string' ? y.fanshu.length : 0,
     })),

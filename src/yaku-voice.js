@@ -11,11 +11,11 @@ const clips = {
   '地和': [5916, 641, 'chiihou'], // チꜜーホー
   '門前清自摸和': [6607, 461, 'menzen-tsumo'], // ツꜜモ
   '平和': [7118, 456, 'pinfu'], // ピンフ
-  '断幺九': [7624, 588, 'tanyao'], // タンヤオ
+  '断么九': [7624, 588, 'tanyao'], // タンヤオ
   '一盃口': [8262, 820, 'iipeikou'], // イーペꜜーコー
   '三色同順': [9132, 714, 'sanshoku-doujun'], // サꜜンショク
   '一気通貫': [9896, 972, 'ittsu'], // イꜜッキ ツーカン
-  '混全帯幺九': [10918, 525, 'chanta'], // チャꜜンタ
+  '混全帯么九': [10918, 525, 'chanta'], // チャꜜンタ
   '七対子': [11493, 747, 'chiitoitsu'], // チートꜜイツ
   '対々和': [12290, 570, 'toitoi'], // トイトイ
   '三暗刻': [12910, 825, 'sanankou'], // サンアꜜンコー
@@ -24,7 +24,7 @@ const clips = {
   '混老頭': [15702, 760, 'honroutou'], // ホンロꜜートー
   '小三元': [16512, 866, 'shousangen'], // ショーサꜜンゲン
   '混一色': [17428, 644, 'honitsu'], // ホンイツ
-  '純全帯幺九': [18122, 618, 'junchan'], // ジュンチャン
+  '純全帯么九': [18122, 618, 'junchan'], // ジュンチャン
   '二盃口': [18790, 798, 'ryanpeikou'], // リャンペꜜーコー
   '清一色': [19638, 655, 'chinitsu'], // チンイツ
   '国士無双十三面': [20343, 1742, 'kokushi-13'], // コクシムꜜソー ジューサンメンマチ
@@ -101,6 +101,7 @@ const clips = {
 };
 
 export function yakuClip({ name, han } = {}) {
-  const key = ['ドラ', '赤ドラ', '裏ドラ'].includes(name) ? `${name} ${han}` : name;
+  const label = name?.replaceAll('幺', '么');
+  const key = ['ドラ', '赤ドラ', '裏ドラ'].includes(label) ? `${label} ${han}` : label;
   return Object.hasOwn(clips, key) ? clips[key] : null;
 }
